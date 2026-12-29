@@ -2,6 +2,7 @@ import NumberFlow from '@number-flow/react';
 import { cn } from '@/utils';
 
 export { default as Modal } from './Modal';
+export { default as Segmented } from './Segmented';
 export { default as Tabs, TabPanel } from './Tabs';
 export { default as Badge } from './badge/Badge';
 export { default as Button } from './button/Button';
@@ -145,10 +146,7 @@ export function Switch({ checked, onChange, label, description, disabled }) {
         <span className="block text-sm font-medium">{label}</span>
         {description && <span className="mt-0.5 block text-xs text-ink-2">{description}</span>}
       </span>
-      <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} onClick={() => onChange(!checked)}
-        className={cn('relative h-7 w-12 shrink-0 rounded-full border transition-colors duration-200', checked ? 'border-transparent bg-accent' : 'border-line-2 bg-well-2')}>
-        <span className={cn('absolute left-[3px] top-1/2 h-5 w-5 -translate-y-1/2 rounded-full bg-white shadow-theme-sm transition-transform duration-200 ease-out-soft', checked && 'translate-x-5')} />
-      </button>
+      <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} onClick={() => onChange(!checked)} className="switch"><span /></button>
     </label>
   );
 }

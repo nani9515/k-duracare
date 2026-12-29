@@ -12,7 +12,11 @@ export default function Tabs({ tabs, value, onChange, label = 'Sections', id = '
     const measure = () => {
       const active = el?.querySelector('[aria-selected="true"]');
       if (!active) return;
-      setThumb({ x: active.offsetLeft, w: active.offsetWidth });
+      setThumb((was) => ({
+        left: active.offsetLeft,
+        right: Math.max(el.scrollWidth, el.clientWidth) - active.offsetLeft - active.offsetWidth,
+        dir: was && was.left !== active.offsetLeft ? (active.offsetLeft > was.left ? 'right' : 'left') : was?.dir,
+      }));
       if (active.offsetLeft < el.scrollLeft || active.offsetLeft + active.offsetWidth > el.scrollLeft + el.clientWidth) {
         el.scrollTo({ left: active.offsetLeft - 24, behavior: 'smooth' });
       }
@@ -36,7 +40,7 @@ export default function Tabs({ tabs, value, onChange, label = 'Sections', id = '
 
   return (
     <div ref={bar} role="tablist" aria-label={label} onKeyDown={onKeyDown} className={cn('tab-bar no-print', className)}>
-      {thumb && <span aria-hidden className="tab-thumb" style={{ width: thumb.w, transform: `translateX(${thumb.x}px)` }} />}
+      {thumb && <span aria-hidden data-dir={thumb.dir} className="tab-thumb" style={{ left: thumb.left, right: thumb.right }} />}
       {tabs.map(({ id: tabId, label: text, icon: Icon, count }) => {
         const selected = tabId === value;
         return (

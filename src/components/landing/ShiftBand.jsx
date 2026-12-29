@@ -31,7 +31,7 @@ export const clock = (hour) => {
 };
 export { lightAt };
 
-const LENS = { width: 60, height: 132, radius: 26 };
+const LENS = { width: 60, height: 112, radius: 26 };
 
 /** A day of shifts under a glass lens. The control is a native range input. */
 export default function ShiftBand({ hour, onChange }) {
@@ -46,9 +46,9 @@ export default function ShiftBand({ hour, onChange }) {
           {SHIFTS.map((shift) => {
             const on = active.includes(shift);
             return (
-              <div key={shift.name} className="relative h-[1.35rem] overflow-hidden rounded-full bg-well-2">
+              <div key={shift.name} className="relative h-[1.05rem] overflow-hidden rounded-full bg-well-2">
                 {shift.spans.map(([from, to]) => (
-                  <span key={from} className={cn('absolute inset-y-0 rounded-full transition-opacity duration-300', shift.color, on ? 'opacity-100' : 'opacity-35')}
+                  <span key={from} className={cn('absolute inset-y-0 rounded-full transition-opacity duration-300', shift.color, on ? 'opacity-100' : 'opacity-40')}
                     style={{ left: `${(from / 24) * 100}%`, width: `${((to - from) / 24) * 100}%` }} />
                 ))}
               </div>
@@ -71,9 +71,9 @@ export default function ShiftBand({ hour, onChange }) {
       <div className="mt-1 flex justify-between text-xs text-ink-2" aria-hidden>
         {['12 am', '6 am', '12 pm', '6 pm', '12 am'].map((t, i) => <span key={i}>{t}</span>)}
       </div>
-      <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
+      <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
         {SHIFTS.map((s) => (
-          <li key={s.name} className={cn('flex items-center gap-2 transition-colors', active.includes(s) ? 'font-semibold text-ink' : 'text-ink-3')}>
+          <li key={s.name} className={cn('flex items-center gap-2 transition-colors', active.includes(s) ? 'font-semibold text-ink' : 'text-ink-2')}>
             <span className={cn('h-2.5 w-2.5 rounded-full', s.color, !active.includes(s) && 'opacity-40')} aria-hidden />{s.name}
           </li>
         ))}

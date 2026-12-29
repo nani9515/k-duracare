@@ -69,7 +69,7 @@ export default function Sidebar() {
         {isMobileOpen && <button type="button" onClick={() => setIsMobileOpen(false)} className="icon-btn" aria-label="Close navigation"><X className="h-5 w-5" /></button>}
       </div>
 
-      <nav aria-label="Main" className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-4">
+      <nav aria-label="Main" className="nav-glide custom-scrollbar min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-4">
         {sections.map((section, index) => (
           <div key={section.title || index} className={index ? 'mt-4' : ''}>
             {section.title && (wide

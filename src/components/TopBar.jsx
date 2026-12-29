@@ -16,6 +16,8 @@ const DOT = { critical: 'bg-crit', high: 'bg-crit', medium: 'bg-warn', info: 'bg
 /** Button plus glass panel. Closes on Esc, outside press, or when focus leaves. */
 function Popover({ label, button, buttonClassName, className, children }) {
   const [open, setOpen] = useState(false);
+  const [shown, setShown] = useState(false);
+  if (open && !shown) setShown(true);
   const root = useRef(null);
   const trigger = useRef(null);
 
@@ -36,8 +38,8 @@ function Popover({ label, button, buttonClassName, className, children }) {
   return (
     <div className="relative" ref={root}>
       <button ref={trigger} type="button" aria-label={label} aria-expanded={open} onClick={() => setOpen((o) => !o)} className={buttonClassName}>{button}</button>
-      {open && (
-        <div className={cn('popover glass-strong fixed inset-x-3 top-20 z-50 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-3xl p-3 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-3', className)}>
+      {shown && (
+        <div data-closing={open ? undefined : ''} inert={!open} onAnimationEnd={(e) => { if (e.target === e.currentTarget && !open) setShown(false); }} className={cn('popover glass-strong fixed inset-x-3 top-20 z-50 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-3xl p-3 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-3', className)}>
           {children(() => setOpen(false))}
         </div>
       )}

@@ -5,8 +5,7 @@ import { toast } from 'react-hot-toast';
 import { departments, employees as initialEmployees } from '../data/employees';
 import { useAuth } from '../context/AuthContext';
 import PageBreadcrumb from '../components/common/PageBreadcrumb';
-import { Avatar, DataTable, EmptyState, Field, Meter, Modal, Pill } from '../components/ui';
-import { cn } from '@/utils';
+import { Avatar, DataTable, EmptyState, Field, Meter, Modal, Pill, Segmented } from '../components/ui';
 
 const SHIFT_TONE = { Morning: 'warn', Evening: 'info', Night: 'plum', General: 'ok' };
 const STATUS_TONE = { Active: 'ok', 'On Leave': 'info', Inactive: 'crit', Probation: 'warn' };
@@ -73,9 +72,7 @@ export default function Employees() {
         </div>
         <select aria-label="Department" value={dept} onChange={filter(setDept)} className="input-field min-h-12 w-auto"><option value="ALL">All departments</option>{departments.map((d) => <option key={d.id}>{d.name}</option>)}</select>
         <select aria-label="Shift" value={shift} onChange={filter(setShift)} className="input-field min-h-12 w-auto"><option value="ALL">All shifts</option>{SHIFTS.map((s) => <option key={s}>{s}</option>)}</select>
-        <div className="tab-bar" role="group" aria-label="View">
-          {[['list', List, 'List'], ['grid', LayoutGrid, 'Cards']].map(([id, Icon, label]) => <button key={id} type="button" aria-pressed={view === id} aria-label={label} onClick={() => setView(id)} className={cn('grid h-10 w-11 place-items-center rounded-xl transition-colors', view === id ? 'bg-raised text-accent-ink' : 'text-ink-2 hover:text-ink')}><Icon className="h-4.5 w-4.5" aria-hidden /></button>)}
-        </div>
+        <Segmented label="View" value={view} onChange={setView} options={[{ id: 'list', label: 'List', icon: List, iconOnly: true }, { id: 'grid', label: 'Cards', icon: LayoutGrid, iconOnly: true }]} />
       </div>
 
       {!filtered.length && <div className="surface"><EmptyState icon={Users} title="No one matches" action={<button type="button" onClick={reset} className="btn-secondary">Clear filters</button>}>Try a shorter name or another department.</EmptyState></div>}

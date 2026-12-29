@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
+import NumberFlow from '@number-flow/react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Pause, Play } from 'lucide-react';
+import { ArrowRight, Clock3, Pause, Play } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import ThemeToggleButton from '../components/common/ThemeToggleButton';
 import DisplayOptions from '../components/shell/DisplayOptions';
+import HospitalDay from '../components/landing/HospitalDay';
 import ShiftBand, { clock, lightAt, momentAt } from '../components/landing/ShiftBand';
 import RolePreview from '../components/landing/RolePreview';
+import { useTheme } from '../context/ThemeContext';
 import { Pill } from '../components/ui';
+import { cn } from '@/utils';
 
 const COVERS = [
   ['Attendance', 'Punch in and out, see your own month at a glance, and ask for a correction when a punch is missed.'],
@@ -17,37 +21,40 @@ const COVERS = [
   ['Safety', 'Camera health, zones and safety events, always reviewed by a person before anything is decided.'],
 ];
 
-function HeroFilm() {
-  const ref = useRef(null);
-  const [playing, setPlaying] = useState(false);
-
-  useEffect(() => {
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
-    if (!calm) ref.current?.play().then(() => setPlaying(true)).catch(() => {});
-  }, []);
-
-  const toggle = () => {
-    if (playing) ref.current.pause(); else ref.current.play();
-    setPlaying(!playing);
-  };
-
-  return (
-    <>
-      <div className="hero-film absolute inset-0" aria-hidden>
-        <video ref={ref} muted loop playsInline preload="none" poster="/images/landing/corridor.jpg" className="h-full w-full object-cover">
-          <source src="/videos/cam-icu-01.mp4" type="video/mp4" />
-        </video>
-      </div>
-      <button type="button" onClick={toggle} className="glass icon-btn absolute bottom-6 right-5 z-10 hidden rounded-full lg:inline-grid" aria-label={playing ? 'Pause background film' : 'Play background film'}>
-        {playing ? <Pause className="h-4.5 w-4.5" /> : <Play className="h-4.5 w-4.5" />}
-      </button>
-    </>
-  );
-}
+const hourNow = () => { const d = new Date(); return d.getHours() + Math.floor(d.getMinutes() / 15) / 4; };
 
 export default function Landing() {
   const { user } = useAuth();
-  const [hour, setHour] = useState(() => { const d = new Date(); return d.getHours() + Math.floor(d.getMinutes() / 15) / 4; });
+  const { theme } = useTheme();
+  const [hour, setHour] = useState(hourNow);
+  const [touring, setTouring] = useState(false);
+  const [moving, setMoving] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [overHero, setOverHero] = useState(true);
+  const hero = useRef(null);
+  const firstTheme = useRef(theme);
+
+  // Switching theme takes the hospital with it: night for dark, mid-morning for light.
+  useEffect(() => {
+    if (firstTheme.current === theme) return;
+    firstTheme.current = theme;
+    setTouring(false);
+    setHour(theme === 'dark' ? 21.5 : 10);
+  }, [theme]);
+
+  useEffect(() => {
+    if (!touring) return undefined;
+    const timer = setInterval(() => setHour((h) => (h + 0.25) % 24), 260);
+    return () => clearInterval(timer);
+  }, [touring]);
+
+  useEffect(() => {
+    const seen = new IntersectionObserver(([entry]) => setOverHero(entry.isIntersecting), { rootMargin: '-60px 0px -90% 0px' });
+    seen.observe(hero.current);
+    return () => seen.disconnect();
+  }, []);
+
+  const choose = (h) => { setTouring(false); setHour(h); };
+  const minutes = Math.round((hour % 1) * 60);
   const cta = user ? { to: '/dashboard', label: 'Open my workspace' } : { to: '/login', label: 'Sign in' };
   const light = lightAt(hour);
 
@@ -56,7 +63,7 @@ export default function Landing() {
       <div className="backdrop-sky" aria-hidden />
 
       <header className="fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-6">
-        <div className="glass mx-auto flex h-16 max-w-[80rem] items-center gap-3 rounded-[1.4rem] px-3">
+        <div className={cn('glass mx-auto flex h-16 max-w-[84rem] items-center gap-3 rounded-[1.4rem] px-3 transition-colors duration-500', overHero && 'dark hero-live')}>
           <a href="#top" className="flex min-w-0 flex-1 items-center gap-3 rounded-xl">
             <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-white"><img src="/images/logo/kanakadurga-hospital.jpg" alt="" width="44" height="44" className="h-full w-full object-cover object-top" /></span>
             <span className="truncate font-semibold">Kanakadurga Hospital</span>
@@ -72,29 +79,43 @@ export default function Landing() {
       </header>
 
       <main id="top">
-        <section className="relative isolate overflow-hidden">
-          <HeroFilm />
-          <div className="relative mx-auto grid min-h-[min(100dvh,60rem)] max-w-[80rem] items-center gap-10 px-5 pb-14 pt-28 sm:px-8 lg:grid-cols-[1.02fr_1fr] lg:gap-14">
-            <div>
-              <h1 className="max-w-[13ch] text-[clamp(2.75rem,6vw,4.9rem)] font-semibold leading-[1.02] tracking-[-0.035em]">Care never clocks out</h1>
-              <p className="mt-6 max-w-[34rem] text-lg text-ink sm:text-xl">
-                K-DuraCare helps the people of Kanakadurga Hospital know who is on shift, what needs doing, and who to turn to, at any hour.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link to={cta.to} className="btn-primary min-h-13 px-7 text-base">{cta.label}<ArrowRight className="h-4.5 w-4.5" aria-hidden /></Link>
-                <a href="#roles" className="btn-secondary min-h-13 px-6 text-base">See your role</a>
+        <section ref={hero} className="p-1.5 sm:p-2.5">
+          <div className="dark hero-live relative isolate flex min-h-[calc(100dvh-0.75rem)] flex-col overflow-hidden rounded-[1.75rem] sm:min-h-[max(44rem,calc(100dvh-1.25rem))] sm:rounded-[2.25rem]">
+            <HospitalDay hour={hour} running={moving} />
+            <div className="hero-shade" aria-hidden />
+
+            <div className="relative mx-auto w-full max-w-[84rem] flex-1 px-5 pt-28 sm:px-8 lg:pt-[clamp(7rem,17vh,11rem)]">
+              <h1 aria-label="Care never clocks out" className="rise text-[clamp(3.4rem,8.6vw,8.25rem)] font-semibold leading-[0.92] tracking-[-0.05em]">
+                <span aria-hidden style={{ '--i': 0 }}>Care</span> <span aria-hidden style={{ '--i': 1 }}>never</span><br aria-hidden />
+                <span aria-hidden style={{ '--i': 2 }}>clocks</span> <span aria-hidden style={{ '--i': 3 }}>out</span>
+              </h1>
+              <div className="rise mt-6 max-w-[25.5rem] sm:mt-8">
+                <span style={{ '--i': 4 }}>
+                  <p className="text-lg text-white sm:text-xl">Know who is on shift, what needs doing, and who to turn to, at any hour of the day or night.</p>
+                  <span className="mt-7 flex flex-wrap gap-3">
+                    <Link to={cta.to} className="btn min-h-14 bg-white px-7 text-base text-brand-800 hover:bg-brand-50">{cta.label}<ArrowRight className="h-4.5 w-4.5" aria-hidden /></Link>
+                    <a href="#roles" className="btn glass min-h-14 px-6 text-base text-white">See your role</a>
+                  </span>
+                </span>
               </div>
             </div>
+            <div className="h-56 sm:h-64 lg:h-10" aria-hidden />
 
-            <section aria-label="A day of shifts" className="glass hero-panel rounded-[2rem] p-5 sm:p-8">
-              <div className="flex items-baseline justify-between gap-4">
-                <h2 className="text-lg font-semibold">A day at the hospital</h2>
-                <output className="text-2xl font-semibold tabular-nums tracking-tight sm:text-3xl">{clock(hour)}</output>
+            <section aria-label="A day at the hospital" className="glass relative m-2 grid items-center gap-x-10 gap-y-3 rounded-[1.4rem] p-4 sm:m-4 sm:rounded-[1.75rem] sm:p-6 lg:grid-cols-[13rem_minmax(0,1fr)_17rem]">
+              <div>
+                <output className="flex items-baseline gap-1.5 text-[2.75rem] font-semibold leading-none tracking-[-0.04em] tabular-nums sm:text-6xl" aria-label={clock(hour)}>
+                  <span aria-hidden><NumberFlow value={Math.floor(hour) % 12 || 12} /><span>:</span><NumberFlow value={minutes} format={{ minimumIntegerDigits: 2 }} /></span>
+                  <span aria-hidden className="text-lg font-medium tracking-normal">{hour < 12 ? 'am' : 'pm'}</span>
+                </output>
+                <div className="mt-3 flex items-center gap-1">
+                  <button type="button" onClick={() => setTouring((t) => !t)} className="btn-ghost btn-sm -ml-2 text-white">{touring ? <Pause className="h-4 w-4" aria-hidden /> : <Play className="h-4 w-4" aria-hidden />}{touring ? 'Pause' : 'Play the day'}</button>
+                  <button type="button" onClick={() => choose(hourNow())} className="btn-ghost btn-sm text-white"><Clock3 className="h-4 w-4" aria-hidden />Now</button>
+                </div>
               </div>
-              <div className="mt-4"><ShiftBand hour={hour} onChange={setHour} /></div>
-              <p className="mt-5 min-h-[4.6rem] border-t border-line pt-4 text-ink">{momentAt(hour)}</p>
-              <p className="text-sm text-ink-2">Drag the glass to move through the day.</p>
+              <ShiftBand hour={hour} onChange={choose} />
+              <p key={momentAt(hour)} className="min-h-[4.5rem] animate-fade-in text-white lg:min-h-0">{momentAt(hour)}</p>
             </section>
+            <button type="button" aria-pressed={!moving} aria-label="Pause background motion" onClick={() => setMoving((m) => !m)} className="glass icon-btn absolute right-4 top-24 rounded-full text-white">{moving ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}</button>
           </div>
         </section>
 
