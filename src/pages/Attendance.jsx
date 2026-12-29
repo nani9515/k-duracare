@@ -145,7 +145,7 @@ function Coverage({ rows }) {
         <div className="custom-scrollbar overflow-x-auto p-5 sm:p-6" tabIndex={0} role="region" aria-label="Occupancy by hour">
           <table className="w-full min-w-[44rem] border-separate border-spacing-1 text-sm">
             <thead><tr><th scope="col" className="text-left font-medium text-ink-2">Department</th>{HOURS.map((h) => <th key={h} scope="col" className="font-medium tabular-nums text-ink-2">{h}:00</th>)}</tr></thead>
-            <tbody>{rows.slice(0, 6).map((d) => <tr key={d.dept}><th scope="row" className="whitespace-nowrap pr-4 text-left font-medium">{d.dept}</th>{HOURS.map((h, i) => { const v = Math.round(Math.min(100, Math.max(40, d.coverage + Math.sin(i + (d.dept.charCodeAt(0) % 6)) * 15))); return <td key={h} className="h-11 min-w-12 rounded-xl text-center font-semibold tabular-nums" style={{ background: `color-mix(in oklch, var(--accent) ${Math.round((v - 60) * 1.05) + 6}%, var(--well))`, color: v > 88 ? 'var(--on-accent)' : 'var(--ink)' }}>{v}</td>; })}</tr>)}</tbody>
+            <tbody>{rows.slice(0, 6).map((d) => <tr key={d.dept}><th scope="row" className="whitespace-nowrap pr-4 text-left font-medium">{d.dept}</th>{HOURS.map((h, i) => { const v = Math.round(Math.min(100, Math.max(40, d.coverage + Math.sin(i + (d.dept.charCodeAt(0) % 6)) * 15))); return <td key={h} className="h-11 min-w-12 rounded-xl text-center font-semibold tabular-nums" style={{ background: `color-mix(in oklch, var(--accent) ${v > 92 ? 100 : Math.max(4, Math.round((v - 55) * 0.9))}%, var(--well))`, color: v > 92 ? 'var(--on-accent)' : 'var(--ink)' }}>{v}</td>; })}</tr>)}</tbody>
           </table>
         </div>
       </Card>

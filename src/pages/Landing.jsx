@@ -66,7 +66,7 @@ export default function Landing() {
         <div className={cn('glass mx-auto flex h-16 max-w-[84rem] items-center gap-3 rounded-[1.4rem] px-3 transition-colors duration-500', overHero && 'dark hero-live')}>
           <a href="#top" className="flex min-w-0 flex-1 items-center gap-3 rounded-xl">
             <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-white"><img src="/images/logo/kanakadurga-hospital.jpg" alt="" width="44" height="44" className="h-full w-full object-cover object-top" /></span>
-            <span className="truncate font-semibold">Kanakadurga Hospital</span>
+            <span className="max-w-28 text-sm font-semibold leading-tight lg:max-w-none lg:text-base">Kanakadurga Hospital</span>
           </a>
           <nav aria-label="Page" className="hidden items-center gap-1 md:flex">
             <a href="#roles" className="btn-ghost">For each role</a>

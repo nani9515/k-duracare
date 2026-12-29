@@ -10,7 +10,7 @@ export default function Segmented({ options, value, onChange, label, className }
     const el = bar.current;
     const measure = () => {
       const on = el.querySelector('[aria-pressed="true"]');
-      if (on) setThumb((was) => ({ left: on.offsetLeft, right: el.scrollWidth - on.offsetLeft - on.offsetWidth, dir: was && was.left !== on.offsetLeft ? (on.offsetLeft > was.left ? 'right' : 'left') : was?.dir }));
+      if (on) setThumb((was) => ({ left: on.offsetLeft, right: el.clientWidth - on.offsetLeft - on.offsetWidth, dir: was && was.left !== on.offsetLeft ? (on.offsetLeft > was.left ? 'right' : 'left') : was?.dir }));
     };
     measure();
     const ro = new ResizeObserver(measure);

@@ -14,7 +14,7 @@ export default function Tabs({ tabs, value, onChange, label = 'Sections', id = '
       if (!active) return;
       setThumb((was) => ({
         left: active.offsetLeft,
-        right: Math.max(el.scrollWidth, el.clientWidth) - active.offsetLeft - active.offsetWidth,
+        right: el.clientWidth - active.offsetLeft - active.offsetWidth,
         dir: was && was.left !== active.offsetLeft ? (active.offsetLeft > was.left ? 'right' : 'left') : was?.dir,
       }));
       if (active.offsetLeft < el.scrollLeft || active.offsetLeft + active.offsetWidth > el.scrollLeft + el.clientWidth) {

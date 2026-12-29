@@ -24,7 +24,7 @@ function AccessByRole() {
       <div className="surface p-3">
         <div className="relative mb-2"><Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" aria-hidden /><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Find a role" placeholder="Find a role" className="input-field pl-11" /></div>
         <ul className="custom-scrollbar flex gap-1 overflow-x-auto lg:max-h-[38rem] lg:flex-col lg:overflow-y-auto">
-          {shown.map((r) => <li key={r} className="shrink-0"><button type="button" aria-pressed={role === r} onClick={() => setRole(r)} className={cn('flex min-h-11 w-full items-center justify-between gap-4 rounded-xl px-3.5 py-2 text-left text-sm transition-colors', role === r ? 'bg-accent font-semibold text-on-accent' : 'hover:bg-well')}>{r}<span className="tabular-nums opacity-80">{countFor(r)}</span></button></li>)}
+          {shown.map((r) => <li key={r} className="shrink-0"><button type="button" aria-pressed={role === r} onClick={() => setRole(r)} className={cn('flex min-h-11 w-full items-center justify-between gap-4 rounded-xl px-3.5 py-2 text-left text-sm transition-colors', role === r ? 'bg-accent font-semibold text-on-accent' : 'hover:bg-well')}>{r}<span className="tabular-nums opacity-95">{countFor(r)}</span></button></li>)}
         </ul>
       </div>
       <Card>

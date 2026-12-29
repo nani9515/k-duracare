@@ -42,7 +42,7 @@ function Overview({ shifts, onEdit }) {
   return (
     <div className="space-y-5">
       <Card title="Around the clock" description="Each overlap is a handover">
-        <div className="custom-scrollbar overflow-x-auto pb-1">
+        <div className="custom-scrollbar overflow-x-auto pb-1" tabIndex={0} role="region" aria-label="Shifts across 24 hours">
           <div className="relative min-w-[40rem] pb-7 pt-3">
             {[0, 3, 6, 9, 12, 15, 18, 21, 24].map((h) => <span key={h} className="absolute bottom-0 top-0 border-l border-line" style={{ left: `calc(6.5rem + (100% - 8rem) * ${h / 24})` }} aria-hidden><span className="absolute bottom-0 -translate-x-1/2 bg-transparent text-xs tabular-nums text-ink-2">{String(h).padStart(2, '0')}</span></span>)}
             <ul className="relative space-y-2.5">

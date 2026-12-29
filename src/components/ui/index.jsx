@@ -43,7 +43,7 @@ export function Card({ title, description, action, icon: Icon, children, classNa
       {(title || action) && (
         <header className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 pb-1 pt-5 sm:px-6">
           {Icon && <Icon className="h-5 w-5 shrink-0 text-accent" aria-hidden />}
-          <div className="min-w-0 flex-1">
+          <div className="min-w-[min(13rem,100%)] flex-1">
             <h2 className="text-[1.0625rem] font-semibold leading-snug">{title}</h2>
             {description && <p className="mt-0.5 text-xs text-ink-2">{description}</p>}
           </div>
@@ -72,7 +72,7 @@ export function StatStrip({ items, className }) {
           <dd className={cn('mt-1 text-[1.75rem] font-semibold leading-tight tracking-tight tabular-nums', TONES[tone].ink)}>
             <AnimatedNumber value={value} />{suffix && <span className="text-base font-medium text-ink-3">{suffix}</span>}
           </dd>
-          {typeof meter === 'number' && <Meter value={meter} tone={tone === 'neutral' ? 'accent' : tone} className="mt-2" label={label} />}
+          {typeof meter === 'number' && <dd className="mt-2"><Meter value={meter} tone={tone === 'neutral' ? 'accent' : tone} label={label} /></dd>}
           {note && <dd className="mt-1 text-xs text-ink-2">{note}</dd>}
         </div>
       ))}
