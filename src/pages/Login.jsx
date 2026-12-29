@@ -46,7 +46,7 @@ export default function Login() {
     form.current?.querySelector('#password')?.focus();
   };
 
-  const enterAs = (account) => morph(() => { loginAsDemo(account); navigate('/dashboard', { replace: true }); }, () => Boolean(document.querySelector('main h1')) && !document.querySelector('[data-page]'));
+  const enterAs = (account) => morph(() => { loginAsDemo(account); navigate('/dashboard', { replace: true }); }, () => Boolean(document.querySelector('main h1')) && !document.querySelector('[data-page]'), 'page-fade');
 
   const q = query.trim().toLowerCase();
   const groups = GROUPS.map(([title, names]) => [title, names

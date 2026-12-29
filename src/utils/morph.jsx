@@ -5,18 +5,18 @@ const later = (ms) => new Promise((done) => setTimeout(done, ms));
 /**
  * Changes page as one continuous move. Elements that share a `morph-*` class
  * (see index.css) travel from their old place to their new one.
- * `arrived` says when the new page is on screen.
+ * Pass 'page-fade' for a plain cross-fade. `arrived` says when the new page is on screen.
  */
-export async function morph(change, arrived) {
+export async function morph(change, arrived, style = 'page-morph') {
   const root = document.documentElement;
   if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) { change(); return; }
-  root.classList.add('page-morph');
+  root.classList.add(style);
   const move = document.startViewTransition(async () => {
     change();
     for (let i = 0; i < 60 && !arrived(); i++) await later(8);
   });
   await move.finished.catch(() => {});
-  root.classList.remove('page-morph');
+  root.classList.remove(style);
 }
 
 /** A normal link that morphs into the next page. New tabs and modified clicks work as usual. */

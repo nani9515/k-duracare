@@ -623,6 +623,8 @@ select.input-field, select.tail-input { appearance: none; padding-right: 2.25rem
 .theme-changing::view-transition-new(root) { mix-blend-mode: normal; animation: spread 0.6s cubic-bezier(0.4, 0, 0.15, 1) both; }
 @keyframes spread { from { clip-path: circle(0 at var(--from-x, 100%) var(--from-y, 0%)); } to { clip-path: circle(var(--reach, 150vmax) at var(--from-x, 100%) var(--from-y, 0%)); } }
 .theme-changing *:not(.theme-switch, .theme-switch *) { transition: none !important; }
+.page-fade::view-transition-old(root) { animation-duration: 0.25s; }
+.page-fade::view-transition-new(root) { animation-duration: 0.4s; }
 /* Between pages: the hospital and its glass panel travel, everything else fades around them */
 .page-morph .morph-art { view-transition-name: hospital; }
 .page-morph .morph-panel { view-transition-name: glass-panel; }
