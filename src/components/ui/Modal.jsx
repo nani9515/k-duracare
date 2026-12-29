@@ -15,7 +15,7 @@ export default function Modal({ open = true, onClose, title, description, icon: 
   useEffect(() => {
     const el = ref.current;
     if (!el) return undefined;
-    if (open && !el.open) el.showModal();
+    if (open && !el.open) { el.showModal(); el.querySelector('[data-autofocus]')?.focus(); }
     if (!open && el.open) el.close();
     return undefined;
   }, [open]);

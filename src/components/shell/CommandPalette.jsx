@@ -34,7 +34,7 @@ export default function CommandPalette({ open, onClose }) {
       <Command label="Search pages and people" loop>
         <div className="flex items-center gap-3 border-b border-line px-5">
           <Search className="h-5 w-5 shrink-0 text-ink-3" aria-hidden />
-          <Command.Input autoFocus value={query} onValueChange={setQuery}
+          <Command.Input data-autofocus value={query} onValueChange={setQuery}
             placeholder={hasPermission('workforce') ? 'Search pages and people' : 'Search pages'}
             className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-3" />
         </div>
