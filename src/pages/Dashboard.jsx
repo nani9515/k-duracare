@@ -1,457 +1,167 @@
-import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { ArrowRight, Siren, TriangleAlert } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { AreaChart, Area, XAxis, YAxis, ResponsiveContainer, Tooltip, Legend } from 'recharts';
-import {
-  Users, UserCheck, Calendar, AlertTriangle, Video,
-  Sparkles, Send, Bot, ChevronRight, Activity, Clock,
-  ArrowUpRight, ArrowRight,
-} from 'lucide-react';
-import { todayStats, departmentCoverage } from '../data/employees';
+import { departmentCoverage, todayStats } from '../data/employees';
 import { cameraAlerts, cameras } from '../data/cameras';
 import { leaveRequests } from '../data/leaves';
-import { askAI, getStaffingInsights } from '../services/aiService';
-
-// Specialized role-specific dashboards
+import { getStaffingInsights } from '../services/aiService';
+import { Card, Meter, Pill, Ring, TONES } from '../components/ui';
+import { axis, ChartTip, grid, Legend } from '../components/charts';
+import DashboardHero from '../components/dashboards/DashboardHero';
+import AIChat from '../components/AIChat';
 import EmployeeSelfServiceDashboard from '../components/dashboards/EmployeeSelfServiceDashboard';
 import DoctorDashboard from '../components/dashboards/DoctorDashboard';
 import NurseDashboard from '../components/dashboards/NurseDashboard';
+import { LabStaffDashboard, OpdStaffDashboard, OtStaffDashboard, PhysioStaffDashboard, ReceptionDashboard } from '../components/dashboards/ClinicalAlliedDashboards';
 import {
-  OpdStaffDashboard, LabStaffDashboard, OtStaffDashboard,
-  PhysioStaffDashboard, ReceptionDashboard,
-} from '../components/dashboards/ClinicalAlliedDashboards';
-import {
-  HousekeepingSupervisorDashboard, DhobiDashboard,
-  SecuritySupervisorDashboard, SecurityGuardDashboard,
-  AttendanceOfficerDashboard, PayrollOfficerDashboard,
-  ManagementDashboard, HodDashboard,
+  AttendanceOfficerDashboard, DhobiDashboard, HodDashboard, HousekeepingSupervisorDashboard, ManagementDashboard,
+  PayrollOfficerDashboard, SecurityGuardDashboard, SecuritySupervisorDashboard,
 } from '../components/dashboards/OperationsSupportDashboards';
+import { cn } from '@/utils';
 
 const attendanceTrend = [
-  { day: 'Mon', present: 271, absent: 18 },
-  { day: 'Tue', present: 280, absent: 12 },
-  { day: 'Wed', present: 275, absent: 15 },
-  { day: 'Thu', present: 283, absent: 10 },
-  { day: 'Fri', present: 278, absent: 14 },
-  { day: 'Sat', present: 256, absent: 12 },
+  { day: 'Mon', present: 271, absent: 18 }, { day: 'Tue', present: 280, absent: 12 }, { day: 'Wed', present: 275, absent: 15 },
+  { day: 'Thu', present: 283, absent: 10 }, { day: 'Fri', present: 278, absent: 14 }, { day: 'Sat', present: 256, absent: 12 },
   { day: 'Today', present: 278, absent: 12 },
 ];
 
-/* ─── Minimal chart tooltip ─── */
-function ChartTooltip({ active, payload, label }) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="rounded-lg border border-gray-200 bg-white px-3 py-2 shadow-sm dark:border-gray-700 dark:bg-gray-900">
-      <p className="mb-1 text-[11px] font-medium text-gray-400">{label}</p>
-      {payload.map((p, i) => (
-        <p key={i} className="text-xs font-semibold" style={{ color: p.color }}>
-          {p.name}: {p.value}
-        </p>
-      ))}
-    </div>
-  );
-}
+const FEED = [
+  { time: '07:02', event: 'Shift A check-in sweep completed', source: 'Biometric', tone: 'neutral' },
+  { time: '09:12', event: 'OPD high footfall detected by AI', source: 'CAM-OPD-01', tone: 'warn' },
+  { time: '10:05', event: 'Possible unauthorized zone entry', source: 'CAM-ICU-03', tone: 'warn' },
+  { time: '10:42', event: 'Fall event detected — paramedic alerted', source: 'CAM-ICU-03', tone: 'crit' },
+  { time: '11:30', event: 'Camera offline — OT Entrance', source: 'CAM-OT-01', tone: 'crit' },
+  { time: '13:22', event: 'Restricted zone proximity alert', source: 'CAM-ICU-01', tone: 'warn' },
+];
 
-/* ─── Compact stat row item ─── */
-function Stat({ label, value, note, accent }) {
-  return (
-    <div className="flex flex-col gap-1 py-5 px-6 border-r border-gray-100 dark:border-gray-800 last:border-r-0">
-      <span className="text-xs font-medium text-gray-400 dark:text-gray-500">{label}</span>
-      <span className={`text-2xl font-semibold tracking-tight ${accent || 'text-gray-900 dark:text-white'}`}>
-        {value}
-      </span>
-      {note && <span className="text-[11px] text-gray-400 dark:text-gray-500">{note}</span>}
-    </div>
-  );
-}
+const TASKS = {
+  Aayah: { customTitle: 'Ward assistance', assignedArea: 'Ward B Inpatient', tasksList: [{ name: 'Linen change & bed-making in Ward B', done: true }, { name: 'Bedside assistance for Patient 1024', done: true }, { name: 'Pantry meal tray delivery', done: false }] },
+  Sweeper: { customTitle: 'Floors and corridors', assignedArea: 'Corridor A & Ward B', tasksList: [{ name: 'Corridor A floor scrubbing', done: true }, { name: 'Ward B wet mop & sanitizer refill', done: true }, { name: 'Emergency entry dry mop', done: false }] },
+  Scavenger: { customTitle: 'Biomedical waste', assignedArea: 'Waste Storage Yard', tasksList: [{ name: 'Yellow biohazard bag collection from OT', done: true }, { name: 'Red plastic sharps bin audit', done: true }, { name: 'Puncture-proof needle burner check', done: false }] },
+};
 
-/* ─── AI Chat Panel ─── */
-function AIChat() {
-  const [messages, setMessages] = useState([
-    { role: 'assistant', content: "Hello — I'm **K-DuraCare AI**. Ask me about staffing, attendance, leave, payroll, or camera alerts." },
-  ]);
-  const [input, setInput] = useState('');
-  const [loading, setLoading] = useState(false);
-  const chatScrollRef = useRef(null);
-  const historyRef = useRef([]);
-  const isFirstRender = useRef(true);
+const More = ({ to, children }) => <Link to={to} className="btn-ghost btn-sm">{children}<ArrowRight className="h-4 w-4" aria-hidden /></Link>;
 
-  const QUICK = ["Today's staffing status?", 'Departments under-staffed?', 'Pending leave requests?', 'Camera alert summary'];
-
-  useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      return;
-    }
-    if (chatScrollRef.current) {
-      chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
-    }
-  }, [messages]);
-
-  const send = async (text) => {
-    const q = text || input;
-    if (!q.trim() || loading) return;
-    setInput('');
-    setMessages(p => [...p, { role: 'user', content: q }]);
-    setLoading(true);
-    try {
-      const reply = await askAI(q, historyRef.current);
-      historyRef.current = [...historyRef.current, { role: 'user', content: q }, { role: 'model', content: reply }];
-      setMessages(p => [...p, { role: 'assistant', content: reply }]);
-    } catch {
-      setMessages(p => [...p, { role: 'assistant', content: 'Unable to reach AI service. Please try again.' }]);
-    }
-    setLoading(false);
-  };
-
-  const render = (content) =>
-    content.split('\n').map((line, i) => (
-      <span key={i} className="block" dangerouslySetInnerHTML={{ __html: line.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') }} />
-    ));
+function HospitalDashboard() {
+  const { hasPermission } = useAuth();
+  const seesCameras = hasPermission('monitor');
+  const seesActivity = hasPermission('activity');
+  const alerts = cameraAlerts.filter((a) => a.status !== 'Resolved');
+  const pending = leaveRequests.filter((l) => l.status === 'Pending');
+  const issues = getStaffingInsights(departmentCoverage).filter((i) => i.severity !== 'Info');
+  const urgent = alerts.find((a) => a.severity === 'Critical');
+  const coverage = [...departmentCoverage].sort((a, b) => a.coverage - b.coverage);
+  const presentPct = Math.round((todayStats.present / todayStats.total) * 100);
 
   return (
-    <div className="flex flex-col h-full min-h-[380px]">
-      {/* Header */}
-      <div className="flex items-center gap-2.5 pb-4 border-b border-gray-100 dark:border-gray-800 mb-3">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-500 text-white">
-          <Bot className="h-4 w-4" />
+    <div className="space-y-5">
+      <DashboardHero title="Kanakadurga Nursing Home" detail="Here is how the hospital is running today"
+        stats={[
+          { label: 'Total staff', value: todayStats.total, note: 'All departments' },
+          { label: 'On leave', value: todayStats.onLeave, note: `${pending.length} waiting for approval`, tone: 'info' },
+          { label: 'Absent', value: todayStats.absent, note: 'Unplanned', tone: 'warn' },
+          seesCameras
+            ? { label: 'Open alerts', value: alerts.length, note: `${cameras.filter((c) => c.status === 'Online').length} of ${cameras.length} cameras online`, tone: 'crit' }
+            : { label: 'Off or away on duty', value: todayStats.weeklyOff + todayStats.onDuty, note: `${todayStats.weeklyOff} weekly off, ${todayStats.onDuty} external duty` },
+        ]}>
+        <div className="flex items-center gap-6">
+          <Ring size={148} stroke={13} value={presentPct} label={`${presentPct}% of staff present`}><span className="text-4xl font-semibold leading-none tracking-tight tabular-nums">{todayStats.present}</span><span className="mt-1.5 text-sm text-ink-2">present</span></Ring>
+          <dl className="space-y-2.5 text-sm">{[['Of all staff', `${presentPct}%`], ['Weekly off', todayStats.weeklyOff], ['External duty', todayStats.onDuty]].map(([k, v]) => <div key={k}><dt className="text-ink-2">{k}</dt><dd className="text-lg font-semibold leading-tight tabular-nums">{v}</dd></div>)}</dl>
         </div>
-        <div>
-          <p className="text-sm font-semibold text-gray-800 dark:text-white">K-DuraCare AI</p>
-          <p className="text-[11px] text-gray-400">Gemini · Hospital Workforce Grounded</p>
-        </div>
-        <span className="ml-auto flex items-center gap-1.5 text-[11px] text-emerald-600 dark:text-emerald-400">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" /> Online
-        </span>
-      </div>
+      </DashboardHero>
 
-      {/* Messages */}
-      <div ref={chatScrollRef} className="flex-1 overflow-y-auto space-y-3 pr-1 custom-scrollbar">
-        {messages.map((msg, i) => (
-          <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            <div className={`max-w-[88%] rounded-xl px-3.5 py-2.5 text-xs leading-relaxed ${
-              msg.role === 'user'
-                ? 'bg-brand-500 text-white'
-                : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200'
-            }`}>
-              {render(msg.content)}
-            </div>
-          </div>
-        ))}
-        {loading && (
-          <div className="flex gap-1.5 items-center px-3.5 py-2.5 bg-gray-100 dark:bg-gray-800 rounded-xl w-fit">
-            {[0, 200, 400].map(d => (
-              <span key={d} className="h-1.5 w-1.5 rounded-full bg-brand-400 animate-bounce" style={{ animationDelay: `${d}ms` }} />
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Quick prompts */}
-      {messages.length < 3 && (
-        <div className="mt-3 flex flex-wrap gap-1.5 pt-3 border-t border-gray-100 dark:border-gray-800">
-          {QUICK.map(q => (
-            <button key={q} onClick={() => send(q)}
-              className="rounded-full border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-1 text-[11px] text-gray-600 dark:text-gray-300 hover:border-brand-300 dark:hover:border-brand-600 transition-colors">
-              {q}
-            </button>
-          ))}
-        </div>
+      {seesCameras && urgent && (
+        <Link to="/monitor/alerts" className="surface surface-link flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-4 sm:px-6">
+          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-crit text-white"><Siren className="h-6 w-6" aria-hidden /></span>
+          <span className="min-w-0 flex-1 basis-60"><span className="block text-lg font-semibold">{urgent.message}</span><span className="block text-sm text-ink-2">{urgent.camera}, {urgent.time}. Someone needs to check this.</span></span>
+          <span className="font-semibold text-accent-ink">Review</span>
+        </Link>
       )}
 
-      {/* Input */}
-      <div className="mt-3 flex gap-2">
-        <input
-          type="text" value={input}
-          onChange={e => setInput(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && send()}
-          placeholder="Ask anything about hospital operations..."
-          disabled={loading}
-          className="flex-1 h-9 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 text-xs text-gray-800 dark:text-white placeholder:text-gray-400 focus:border-brand-400 focus:outline-none transition-colors"
-        />
-        <button onClick={() => send()} disabled={loading || !input.trim()}
-          className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-500 text-white hover:bg-brand-600 disabled:opacity-40 transition-colors">
-          <Send className="h-3.5 w-3.5" />
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/* ══════════════════════════════════════════
-   MAIN DASHBOARD
-══════════════════════════════════════════ */
-export default function Dashboard() {
-  const { user, hasPermission, ROLES } = useAuth();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-  }, []);
-
-  // Role-based routing
-  if (user?.role === ROLES.DOCTOR || user?.role === 'Doctor / Consultant' || user?.role === 'Doctor') return <DoctorDashboard />;
-  if (user?.role === ROLES.NURSE || user?.role === 'Nurse') return <NurseDashboard isIcu={false} />;
-  if (user?.role === ROLES.ICU_STAFF) return <NurseDashboard isIcu={true} />;
-  if (user?.role === ROLES.OPD_STAFF) return <OpdStaffDashboard />;
-  if (user?.role === ROLES.LAB_STAFF) return <LabStaffDashboard />;
-  if (user?.role === ROLES.OT_STAFF) return <OtStaffDashboard />;
-  if (user?.role === ROLES.PHYSIO_STAFF) return <PhysioStaffDashboard />;
-  if (user?.role === ROLES.RECEPTIONIST) return <ReceptionDashboard />;
-  if (user?.role === ROLES.HOUSEKEEPING_SUPERVISOR) return <HousekeepingSupervisorDashboard />;
-  if (user?.role === ROLES.DHOBI) return <DhobiDashboard />;
-  if (user?.role === ROLES.SECURITY_SUPERVISOR || user?.role === 'Security Operator') return <SecuritySupervisorDashboard />;
-  if (user?.role === ROLES.SECURITY_GUARD) return <SecurityGuardDashboard />;
-  if (user?.role === ROLES.ATTENDANCE_OFFICER) return <AttendanceOfficerDashboard />;
-  if (user?.role === ROLES.PAYROLL_OFFICER) return <PayrollOfficerDashboard />;
-  if (user?.role === ROLES.MANAGEMENT) return <ManagementDashboard />;
-  if (user?.role === ROLES.HOD) return <HodDashboard />;
-  if (user?.role === ROLES.AAYAH) return <EmployeeSelfServiceDashboard customTitle="Aayah Ward Assistance Portal" assignedArea="Ward B Inpatient" tasksList={[{ name: 'Linen change & bed-making in Ward B', done: true }, { name: 'Bedside assistance for Patient 1024', done: true }, { name: 'Pantry meal tray delivery', done: false }]} />;
-  if (user?.role === ROLES.SWEEPER) return <EmployeeSelfServiceDashboard customTitle="Floor Sanitation & Corridor Portal" assignedArea="Corridor A & Ward B" tasksList={[{ name: 'Corridor A floor scrubbing', done: true }, { name: 'Ward B wet mop & sanitizer refill', done: true }, { name: 'Emergency entry dry mop', done: false }]} />;
-  if (user?.role === ROLES.SCAVENGER) return <EmployeeSelfServiceDashboard customTitle="Biomedical Waste Disposal Portal" assignedArea="Waste Storage Yard" tasksList={[{ name: 'Yellow biohazard bag collection from OT', done: true }, { name: 'Red plastic sharps bin audit', done: true }, { name: 'Puncture-proof needle burner check', done: false }]} />;
-  if (user?.role === ROLES.EMPLOYEE || user?.role === 'Staff Employee') return <EmployeeSelfServiceDashboard />;
-
-  // ── Super Admin / HR / Management view ──
-  const criticalAlerts = cameraAlerts.filter(a => a.status !== 'Resolved');
-  const pendingLeave   = leaveRequests.filter(l => l.status === 'Pending');
-  const staffingIssues = getStaffingInsights(departmentCoverage).filter(i => i.severity !== 'Info');
-
-  const todayActivities = [
-    { time: '07:02', event: 'Shift A check-in sweep completed', cam: 'BIOMETRIC', severity: 'info' },
-    { time: '09:12', event: 'OPD high footfall detected by AI', cam: 'CAM-OPD-01', severity: 'medium' },
-    { time: '10:05', event: 'Possible unauthorized zone entry', cam: 'CAM-ICU-03', severity: 'high' },
-    { time: '10:42', event: 'Fall event detected — paramedic alerted', cam: 'CAM-ICU-03', severity: 'critical' },
-    { time: '11:30', event: 'Camera offline — OT Entrance', cam: 'CAM-OT-01', severity: 'high' },
-    { time: '13:22', event: 'Restricted zone proximity alert', cam: 'CAM-ICU-01', severity: 'high' },
-  ];
-
-  const severityDot = { critical: 'bg-red-500', high: 'bg-orange-400', medium: 'bg-amber-400', info: 'bg-gray-300 dark:bg-gray-600' };
-
-  return (
-    <div className="space-y-6 pb-10">
-
-      {/* ── Page heading ── */}
-      <div className="flex items-end justify-between">
-        <div>
-          <p className="text-xs font-medium text-gray-400 dark:text-gray-500 mb-1">
-            {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-          </p>
-          <h1 className="text-xl font-semibold text-gray-900 dark:text-white">
-            Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'},{' '}
-            {user?.name?.split(' ')[0] || 'Administrator'}
-          </h1>
-          <p className="mt-1 text-sm text-gray-400 dark:text-gray-500">
-            Here's what's happening at Kanakadurga Nursing Home today.
-          </p>
-        </div>
-        {criticalAlerts.length > 0 && (
-          <button
-            onClick={() => navigate('/monitor/alerts')}
-            className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-medium text-red-600 hover:bg-red-100 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/15 transition-colors"
-          >
-            <AlertTriangle className="h-3.5 w-3.5" />
-            {criticalAlerts.length} active alerts
-          </button>
-        )}
-      </div>
-
-      {/* ── Key Metrics — single row, minimal ── */}
-      <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] overflow-hidden">
-        <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-y md:divide-y-0 divide-gray-100 dark:divide-gray-800">
-          <Stat
-            label="Total Staff"
-            value={todayStats.total}
-            note="Enrolled across all departments"
-          />
-          <Stat
-            label="Present Today"
-            value={todayStats.present}
-            note={`${Math.round((todayStats.present / todayStats.total) * 100)}% of workforce`}
-            accent="text-brand-600 dark:text-brand-400"
-          />
-          <Stat
-            label="On Leave"
-            value={todayStats.onLeave}
-            note={`${pendingLeave.length} pending approval`}
-          />
-          <Stat
-            label="Open Alerts"
-            value={criticalAlerts.length}
-            note="Requires attention"
-            accent={criticalAlerts.length > 0 ? 'text-red-600 dark:text-red-400' : undefined}
-          />
-        </div>
-      </div>
-
-      {/* ── Secondary quick numbers ── */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {[
-          { label: 'Absent / Unplanned',  value: todayStats.absent },
-          { label: 'Weekly Off',          value: todayStats.weeklyOff },
-          { label: 'On External Duty',    value: todayStats.onDuty },
-          { label: 'Cameras Online',      value: `${cameras.filter(c => c.status === 'Online').length}/${cameras.length}` },
-        ].map(item => (
-          <div key={item.label} className="rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] px-4 py-3.5 flex items-center justify-between">
-            <span className="text-xs text-gray-500 dark:text-gray-400">{item.label}</span>
-            <span className="text-sm font-semibold text-gray-800 dark:text-white">{item.value}</span>
-          </div>
-        ))}
-      </div>
-
-      {/* ── Attendance chart + Alerts ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Chart */}
-        <div className="lg:col-span-2 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] p-6">
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h2 className="text-sm font-semibold text-gray-800 dark:text-white">Attendance this week</h2>
-              <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Daily present vs absent headcount</p>
-            </div>
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#167568]" />
-                <span className="text-[11px] text-gray-500 dark:text-gray-400">Present</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-red-400" />
-                <span className="text-[11px] text-gray-500 dark:text-gray-400">Absent</span>
-              </div>
-              <button onClick={() => navigate('/attendance')} className="flex items-center gap-1 text-xs text-gray-400 hover:text-brand-500 dark:hover:text-brand-400 transition-colors">
-                View full report <ArrowRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-          <div className="h-56">
+      <div className="grid items-stretch gap-5 lg:grid-cols-3">
+        <Card title="Attendance this week" description="People present and absent each day" className="lg:col-span-2" action={<More to="/attendance">Attendance</More>}>
+          <div className="mb-4"><Legend items={[{ label: 'Present', color: 'var(--accent)' }, { label: 'Absent', color: 'var(--crit)' }]} /></div>
+          <div className="h-44" role="img" aria-label="Present staff per day this week, from 256 to 283">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={attendanceTrend} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="gPresent" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#167568" stopOpacity={0.12} />
-                    <stop offset="95%" stopColor="#167568" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient id="gAbsent" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#ef4444" stopOpacity={0.08} />
-                    <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <XAxis dataKey="day" stroke="#98a2b3" fontSize={11} axisLine={false} tickLine={false} />
-                <YAxis stroke="#98a2b3" fontSize={11} axisLine={false} tickLine={false} domain={[220, 300]} />
-                <Tooltip content={<ChartTooltip />} />
-                <Area type="monotone" dataKey="present" name="Present" stroke="#167568" strokeWidth={2} fill="url(#gPresent)" />
-                <Area type="monotone" dataKey="absent" name="Absent" stroke="#ef4444" strokeWidth={1.5} fill="url(#gAbsent)" />
+              <AreaChart data={attendanceTrend} syncId="week" margin={{ top: 6, right: 12, left: -16, bottom: 0 }}>
+                <defs><linearGradient id="present" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--accent)" stopOpacity={0.32} /><stop offset="100%" stopColor="var(--accent)" stopOpacity={0} /></linearGradient></defs>
+                <CartesianGrid {...grid} /><XAxis dataKey="day" hide /><YAxis {...axis} domain={[240, 290]} tickCount={3} />
+                <Tooltip content={<ChartTip />} cursor={{ stroke: 'var(--line-2)' }} />
+                <Area type="monotone" dataKey="present" name="Present" stroke="var(--accent)" strokeWidth={3} fill="url(#present)" activeDot={{ r: 5, stroke: 'var(--raised)', strokeWidth: 2 }} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
-        </div>
-
-        {/* Active alerts */}
-        <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] p-6 flex flex-col">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-semibold text-gray-800 dark:text-white">Active alerts</h2>
-            <span className="rounded-full bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20 px-2 py-0.5 text-[11px] font-medium text-red-600 dark:text-red-400">
-              {criticalAlerts.length} open
-            </span>
+          <div className="mt-2 h-24" role="img" aria-label="Absent staff per day this week, from 10 to 18">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={attendanceTrend} syncId="week" margin={{ top: 6, right: 12, left: -16, bottom: 0 }}>
+                <CartesianGrid {...grid} /><XAxis {...axis} dataKey="day" /><YAxis {...axis} domain={[0, 20]} tickCount={3} />
+                <Tooltip content={<ChartTip />} cursor={{ stroke: 'var(--line-2)' }} />
+                <Area type="monotone" dataKey="absent" name="Absent" stroke="var(--crit)" strokeWidth={2.5} fill="var(--crit)" fillOpacity={0.1} />
+              </AreaChart>
+            </ResponsiveContainer>
           </div>
-          <div className="flex-1 space-y-2">
-            {criticalAlerts.slice(0, 5).map(alert => (
-              <div key={alert.id} className="flex items-start gap-3 py-2.5 border-b border-gray-50 dark:border-gray-800 last:border-0">
-                <div className={`mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full ${
-                  alert.severity === 'Critical' ? 'bg-red-500' :
-                  alert.severity === 'High' ? 'bg-orange-400' : 'bg-amber-400'
-                }`} />
-                <div className="min-w-0">
-                  <p className="text-xs font-medium text-gray-700 dark:text-gray-200 leading-snug">{alert.type}</p>
-                  <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5 font-mono">{alert.cameraId} · {alert.time}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-          <button onClick={() => navigate('/monitor/alerts')} className="mt-4 pt-3 border-t border-gray-100 dark:border-gray-800 flex items-center gap-1 text-xs text-gray-400 hover:text-brand-500 dark:hover:text-brand-400 transition-colors">
-            View all incidents <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      </div>
-
-      {/* ── Department coverage + Activity log ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-        {/* Dept coverage */}
-        <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] p-6">
-          <div className="flex items-center justify-between mb-5">
-            <div>
-              <h2 className="text-sm font-semibold text-gray-800 dark:text-white">Department staffing</h2>
-              <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Coverage vs required headcount</p>
-            </div>
-            <button onClick={() => navigate('/departments')} className="text-xs text-gray-400 hover:text-brand-500 dark:hover:text-brand-400 transition-colors flex items-center gap-1">
-              All departments <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
-          <div className="space-y-4">
-            {departmentCoverage.slice(0, 8).map(d => (
-              <div key={d.dept} className="flex items-center gap-3">
-                <span className="w-28 text-xs text-gray-500 dark:text-gray-400 truncate flex-shrink-0">{d.dept}</span>
-                <div className="flex-1 h-1.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-700 ${
-                      d.coverage >= 90 ? 'bg-brand-500' :
-                      d.coverage >= 75 ? 'bg-amber-400' : 'bg-red-400'
-                    }`}
-                    style={{ width: `${d.coverage}%` }}
-                  />
-                </div>
-                <span className={`text-xs font-medium w-10 text-right tabular-nums ${
-                  d.coverage >= 90 ? 'text-brand-600 dark:text-brand-400' :
-                  d.coverage >= 75 ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400'
-                }`}>{d.coverage}%</span>
-              </div>
-            ))}
-          </div>
-          {staffingIssues.length > 0 && (
-            <div className="mt-5 pt-4 border-t border-gray-100 dark:border-gray-800 space-y-2">
-              {staffingIssues.slice(0, 2).map((issue, i) => (
-                <div key={i} className="flex items-start gap-2">
-                  <AlertTriangle className="h-3.5 w-3.5 text-amber-500 flex-shrink-0 mt-0.5" />
-                  <span className="text-[11px] text-amber-700 dark:text-amber-400 leading-snug">{issue.message}</span>
-                </div>
+        </Card>
+        {seesCameras ? (
+          <Card title="Active alerts" action={<Pill tone="crit">{`${alerts.length} open`}</Pill>} flush className="flex flex-col" bodyClassName="flex flex-1 flex-col">
+            <ul className="flex-1 divide-y divide-line">
+              {alerts.map((a) => (
+                <li key={a.id} className="flex gap-3.5 px-5 py-3 sm:px-6"><span className={cn('mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full', a.severity === 'Critical' ? 'bg-crit' : a.severity === 'High' ? 'bg-warn' : 'bg-ink-3')} aria-hidden /><span className="min-w-0 flex-1"><span className="flex justify-between gap-2 text-sm font-semibold">{a.type}<span className="font-normal text-ink-2">{a.severity}</span></span><span className="block text-xs text-ink-2">{a.camera}, {a.time}</span></span></li>
               ))}
-            </div>
-          )}
-        </div>
-
-        {/* Today's telemetry */}
-        <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] p-6">
-          <div className="flex items-center justify-between mb-5">
-            <div>
-              <h2 className="text-sm font-semibold text-gray-800 dark:text-white">Operational feed</h2>
-              <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Real-time check-ins and vision events</p>
-            </div>
-            <span className="flex items-center gap-1.5 text-[11px] text-emerald-600 dark:text-emerald-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" /> Live
-            </span>
-          </div>
-          <div className="space-y-3">
-            {todayActivities.map((ev, i) => (
-              <div key={i} className="flex items-start gap-3">
-                <span className="font-mono text-[11px] text-gray-400 w-11 flex-shrink-0 pt-0.5">{ev.time}</span>
-                <div className={`mt-1.5 h-1.5 w-1.5 rounded-full flex-shrink-0 ${severityDot[ev.severity]}`} />
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs text-gray-700 dark:text-gray-200 leading-snug">{ev.event}</p>
-                  <p className="text-[11px] font-mono text-gray-400 mt-0.5">{ev.cam}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-          <button onClick={() => navigate('/activity')} className="mt-5 pt-4 border-t border-gray-100 dark:border-gray-800 flex items-center gap-1 text-xs text-gray-400 hover:text-brand-500 dark:hover:text-brand-400 transition-colors w-full">
-            Open full activity workspace <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-        </div>
+            </ul>
+            <div className="border-t border-line p-3"><More to="/monitor/alerts">All incidents</More></div>
+          </Card>
+        ) : (
+          <Card title="Leave to decide" action={<More to="/leave/pending">All</More>} flush><ul className="divide-y divide-line">{pending.map((l) => <li key={l.id} className="px-5 py-3 sm:px-6"><p className="text-sm font-semibold">{l.employeeName}</p><p className="text-xs text-ink-2">{l.department}, {l.leaveType}, {l.days} days</p></li>)}</ul></Card>
+        )}
       </div>
 
-      {/* ── AI Assistant (full width, less imposing) ── */}
-      <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-white/[0.03] p-6">
-        <AIChat />
+      <div className={cn('grid items-start gap-5', seesActivity && 'lg:grid-cols-2')}>
+        <Card title="Department staffing" description="People here compared with people needed, lowest first" action={<More to="/departments">Departments</More>}>
+          <ul className={cn('gap-x-12 space-y-3.5', !seesActivity && 'lg:columns-2')}>
+            {coverage.map((d) => {
+              const tone = d.coverage >= 90 ? 'accent' : d.coverage >= 85 ? 'warn' : 'crit';
+              return <li key={d.dept} className="flex items-center gap-4 text-sm"><span className="w-28 shrink-0 truncate font-medium">{d.dept}</span><Meter value={d.coverage} tone={tone} label={`${d.dept} coverage`} className="h-2.5 flex-1" /><span className="hidden w-14 text-right text-xs tabular-nums text-ink-2 sm:block">{d.present}/{d.required}</span><span className={cn('w-11 text-right font-semibold tabular-nums', TONES[tone].ink)}>{d.coverage}%</span></li>;
+            })}
+          </ul>
+          {issues.length > 0 && <ul className="mt-5 space-y-2 rounded-2xl bg-warn-soft p-4 text-sm text-warn-ink">{issues.map((i) => <li key={i.dept} className="flex gap-2.5"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />{i.message}</li>)}</ul>}
+        </Card>
+        {seesActivity && (
+          <Card title="Today so far" description="Check-ins and camera events" action={<More to="/activity">Activity</More>}>
+            <ol className="relative space-y-5 before:absolute before:bottom-3 before:left-[4.1rem] before:top-3 before:w-px before:bg-line-2">
+              {FEED.map((e) => <li key={e.time} className="relative flex gap-8"><span className="w-12 shrink-0 text-right text-sm font-semibold tabular-nums">{e.time}</span><span className={cn('absolute left-[3.78rem] top-1.5 h-2.5 w-2.5 rounded-full ring-4 ring-raised', TONES[e.tone].solid)} aria-hidden /><span><span className="block text-sm font-medium">{e.event}</span><span className="block text-xs text-ink-2">{e.source}</span></span></li>)}
+            </ol>
+          </Card>
+        )}
       </div>
-
+      <AIChat />
     </div>
   );
+}
+
+export default function Dashboard() {
+  const { user, ROLES } = useAuth();
+  switch (user?.role) {
+    case ROLES.DOCTOR: return <DoctorDashboard />;
+    case ROLES.NURSE: return <NurseDashboard />;
+    case ROLES.ICU_STAFF: return <NurseDashboard isIcu />;
+    case ROLES.OPD_STAFF: return <OpdStaffDashboard />;
+    case ROLES.LAB_STAFF: return <LabStaffDashboard />;
+    case ROLES.OT_STAFF: return <OtStaffDashboard />;
+    case ROLES.PHYSIO_STAFF: return <PhysioStaffDashboard />;
+    case ROLES.RECEPTIONIST: return <ReceptionDashboard />;
+    case ROLES.HOUSEKEEPING_SUPERVISOR: return <HousekeepingSupervisorDashboard />;
+    case ROLES.DHOBI: return <DhobiDashboard />;
+    case ROLES.SECURITY_SUPERVISOR: return <SecuritySupervisorDashboard />;
+    case ROLES.SECURITY_GUARD: return <SecurityGuardDashboard />;
+    case ROLES.ATTENDANCE_OFFICER: return <AttendanceOfficerDashboard />;
+    case ROLES.PAYROLL_OFFICER: return <PayrollOfficerDashboard />;
+    case ROLES.MANAGEMENT: return <ManagementDashboard />;
+    case ROLES.HOD: return <HodDashboard />;
+    case ROLES.AAYAH: return <EmployeeSelfServiceDashboard {...TASKS.Aayah} />;
+    case ROLES.SWEEPER: return <EmployeeSelfServiceDashboard {...TASKS.Sweeper} />;
+    case ROLES.SCAVENGER: return <EmployeeSelfServiceDashboard {...TASKS.Scavenger} />;
+    case ROLES.EMPLOYEE: return <EmployeeSelfServiceDashboard />;
+    default: return <HospitalDashboard />;
+  }
 }

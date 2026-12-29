@@ -34,10 +34,10 @@ function CameraFeedCard({ camera, onClick }) {
   return (
     <div
       onClick={() => onClick(camera)}
-      className="group cursor-pointer overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs transition-all hover:-translate-y-1 hover:shadow-md dark:border-gray-800 dark:bg-white/[0.03]"
+      className="group cursor-pointer overflow-hidden surface transition"
     >
       {/* Video surface */}
-      <div className="relative aspect-video overflow-hidden bg-gray-950">
+      <div className="relative aspect-video overflow-hidden bg-raised">
         {/* Demo Video Stream */}
         {camera.videoUrl ? (
           <video
@@ -67,7 +67,7 @@ function CameraFeedCard({ camera, onClick }) {
         {/* AI detection bounding box */}
         {isOn && camera.aiActive && blink && camera.persons > 0 && (
           <div className="absolute" style={{ top: '30%', left: '20%', width: '35%', height: '40%', border: '1.5px solid rgba(99,102,241,0.7)', borderRadius: 2, boxShadow: '0 0 8px rgba(99,102,241,0.3)' }}>
-            <span className="absolute -top-2 left-1 rounded bg-indigo-500/80 px-1 text-[7px] font-bold uppercase text-white tracking-wide">PERSON</span>
+            <span className="absolute -top-2 left-1 rounded bg-info px-1 text-2xs font-semibold text-on-accent">PERSON</span>
           </div>
         )}
         {/* Corner brackets */}
@@ -87,71 +87,71 @@ function CameraFeedCard({ camera, onClick }) {
         {/* Offline overlay */}
         {!isOn && !camera.videoUrl && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5">
-            <WifiOff className="h-5 w-5 text-gray-600" />
-            <span className="text-[9px] font-bold uppercase tracking-widest text-gray-600">Offline</span>
+            <WifiOff className="h-5 w-5 text-ink-2" />
+            <span className="text-2xs font-semibold text-ink-2">Offline</span>
           </div>
         )}
         {/* Camera ID */}
-        <span className="absolute bottom-1.5 left-2 font-mono text-[8px] text-white/90 drop-shadow-sm">{camera.id}</span>
+        <span className="absolute bottom-1.5 left-2 font-mono text-2xs text-ink">{camera.id}</span>
         {/* Status pill */}
-        <div className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 backdrop-blur-sm">
+        <div className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5">
           <div style={{ width: 5, height: 5, borderRadius: '50%', background: (STATUS_CFG[camera.status] || STATUS_CFG.Offline).dot, boxShadow: isOn ? `0 0 6px ${(STATUS_CFG[camera.status] || STATUS_CFG.Offline).dot}` : 'none' }} />
-          <span className="text-[8px] font-bold uppercase tracking-wide text-white/80">{camera.status}</span>
+          <span className="text-2xs font-semibold text-ink">{camera.status}</span>
         </div>
         {/* Stream Resolution & FPS */}
         {isOn && (
-          <span className="absolute top-2 right-12 font-mono text-[7.5px] text-white/60 tracking-wider">
+          <span className="absolute top-2 right-12 font-mono text-2xs text-ink-2">
             {camera.fps} FPS · {camera.resolution}
           </span>
         )}
         {/* Security Entrance HUD Badge */}
         {camera.securityBadge && isOn && (
           <div className="absolute left-2 top-8 z-10 flex items-center gap-1">
-            <span className={`flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[7.5px] font-bold tracking-wider backdrop-blur-sm border shadow-xs ${
+            <span className={`flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-2xs font-semibold   border  ${
               camera.id === 'CAM-ER-01'
-                ? 'bg-red-950/85 text-red-300 border-red-500/60'
+                ? 'bg-crit text-crit-ink border-crit/30'
                 : camera.id === 'CAM-SEC-01'
-                ? 'bg-amber-950/85 text-amber-300 border-amber-500/60'
-                : 'bg-emerald-950/85 text-emerald-300 border-emerald-500/60'
+                ? 'bg-warn text-warn-ink border-warn/30'
+                : 'bg-ok text-ok-ink border-ok/30'
             }`}>
-              <span className={`h-1.5 w-1.5 rounded-full ${camera.id === 'CAM-ER-01' ? 'bg-red-400 animate-ping' : 'bg-current'}`} />
+              <span className={`h-1.5 w-1.5 rounded-full ${camera.id === 'CAM-ER-01' ? 'bg-crit' : 'bg-current'}`} />
               {camera.securityBadge}
             </span>
           </div>
         )}
         {/* AI badge */}
         {camera.aiActive && isOn && (
-          <div className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-indigo-600/80 px-2 py-0.5 backdrop-blur-sm">
-            <Sparkles className="h-2 w-2 text-white" />
-            <span className="text-[8px] font-bold text-white">AI</span>
+          <div className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-info px-2 py-0.5">
+            <Sparkles className="h-2 w-2 text-ink" />
+            <span className="text-2xs font-semibold text-ink">AI</span>
           </div>
         )}
         {/* Person count */}
         {isOn && camera.persons > 0 && (
-          <span className="absolute bottom-1.5 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[8px] font-medium text-white/70 backdrop-blur-sm">{camera.persons} det.</span>
+          <span className="absolute bottom-1.5 right-2 rounded-full bg-black/60 px-2 py-0.5 text-2xs font-medium text-ink">{camera.persons} det.</span>
         )}
       </div>
 
       {/* Info strip */}
       <div className="px-3 py-2.5">
         <div className="flex items-center justify-between gap-1.5">
-          <p className="truncate text-xs font-semibold text-gray-800 dark:text-white">{camera.name}</p>
+          <p className="truncate text-xs font-semibold text-ink">{camera.name}</p>
           {camera.threatLevel && (
-            <span className={`shrink-0 rounded px-1.5 py-0.2 font-mono text-[8.5px] font-semibold ${
+            <span className={`shrink-0 rounded px-1.5 py-0.2 font-mono text-2xs font-semibold ${
               camera.threatLevel === 'High Priority'
-                ? 'bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400'
+                ? 'bg-crit-soft text-crit-ink'
                 : camera.threatLevel === 'Monitored'
-                ? 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400'
-                : 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400'
+                ? 'bg-warn-soft text-warn-ink'
+                : 'bg-ok-soft text-ok-ink'
             }`}>
               {camera.threatLevel}
             </span>
           )}
         </div>
-        <p className="mt-0.5 text-[10px] text-gray-400 dark:text-gray-500">{camera.location} · {camera.floor}</p>
+        <p className="mt-0.5 text-2xs text-ink-3">{camera.location} · {camera.floor}</p>
         {camera.securityStatus && (
-          <p className="mt-1 flex items-center gap-1 font-mono text-[9px] text-emerald-600 dark:text-emerald-400 truncate">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0 animate-pulse" />
+          <p className="mt-1 flex items-center gap-1 font-mono text-2xs text-ok-ink truncate">
+            <span className="h-1.5 w-1.5 rounded-full bg-ok shrink-0 animate-pulse" />
             {camera.securityStatus}
           </p>
         )}
@@ -163,18 +163,18 @@ function CameraFeedCard({ camera, onClick }) {
 function CameraDetailModal({ camera, onClose }) {
   if (!camera) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 p-4 backdrop-blur-xs" onClick={onClose}>
-      <div className="w-full max-w-2xl rounded-2xl border border-gray-200 bg-white p-7 shadow-theme-xl dark:border-gray-800 dark:bg-gray-900" onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-well p-4" onClick={onClose}>
+      <div className="w-full max-w-2xl surface p-7" onClick={e => e.stopPropagation()}>
         <div className="mb-5 flex items-start justify-between">
           <div>
-            <h3 className="text-lg font-bold text-gray-800 dark:text-white">{camera.name}</h3>
-            <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">{camera.id} · {camera.location} · {camera.floor}</p>
+            <h3 className="text-lg font-semibold text-ink">{camera.name}</h3>
+            <p className="mt-1 text-xs text-ink-3">{camera.id} · {camera.location} · {camera.floor}</p>
           </div>
           <Badge variant="light" color={STATUS_CFG[camera.status]?.badgeColor || 'error'} size="sm">{camera.status}</Badge>
         </div>
 
         {/* Video feed */}
-        <div className="relative mb-5 aspect-video overflow-hidden rounded-xl bg-gray-950">
+        <div className="relative mb-5 aspect-video overflow-hidden rounded-xl bg-raised">
           {camera.videoUrl ? (
             <video
               src={camera.videoUrl}
@@ -187,25 +187,25 @@ function CameraDetailModal({ camera, onClose }) {
           ) : (
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="text-center">
-                <Video className="mx-auto mb-2 h-10 w-10 text-indigo-400/40" />
-                <p className="font-mono text-xs tracking-widest text-indigo-400/50">LIVE FEED — {camera.id}</p>
+                <Video className="mx-auto mb-2 h-10 w-10 text-info-ink" />
+                <p className="font-mono text-xs text-info-ink">LIVE FEED — {camera.id}</p>
               </div>
             </div>
           )}
           <div className="pointer-events-none absolute inset-0 opacity-[0.05]" style={{ backgroundImage: 'repeating-linear-gradient(0deg, rgba(255,255,255,0.15) 0px, rgba(255,255,255,0.15) 1px, transparent 1px, transparent 3px)' }} />
           {(camera.status === 'Online' || Boolean(camera.videoUrl)) && (
-            <div className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1 backdrop-blur-sm">
-              <div className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-500" />
-              <span className="text-[9px] font-bold uppercase tracking-widest text-red-400">REC</span>
+            <div className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1">
+              <div className="h-1.5 w-1.5 animate-pulse rounded-full bg-crit" />
+              <span className="text-2xs font-semibold text-crit-ink">REC</span>
             </div>
           )}
           {camera.securityBadge && (
-            <div className="absolute left-3 top-11 flex items-center gap-1.5 rounded-md bg-black/75 px-2.5 py-1 backdrop-blur-sm border border-white/10 font-mono text-[9px] text-white">
-              <Shield className="h-3 w-3 text-brand-400" />
+            <div className="absolute left-3 top-11 flex items-center gap-1.5 rounded-md bg-black/75 px-2.5 py-1 border border-line font-mono text-2xs text-ink">
+              <Shield className="h-3 w-3 text-accent-ink" />
               {camera.securityBadge}
             </div>
           )}
-          <span className="absolute bottom-2 left-3 font-mono text-[10px] text-white/90 drop-shadow-sm">LIVE · {camera.id} · {camera.location}</span>
+          <span className="absolute bottom-2 left-3 font-mono text-2xs text-ink">LIVE · {camera.id} · {camera.location}</span>
         </div>
 
         {/* Stats */}
@@ -216,38 +216,38 @@ function CameraDetailModal({ camera, onClose }) {
             { label: 'Persons Detected', value: camera.persons },
             { label: 'AI Active', value: camera.aiActive ? 'Yes' : 'No' },
           ].map(({ label, value }) => (
-            <div key={label} className="rounded-xl border border-gray-200 bg-gray-50 p-3 text-center dark:border-gray-800 dark:bg-white/[0.03]">
-              <p className="text-[10px] text-gray-400 dark:text-gray-500">{label}</p>
-              <p className="mt-1 text-base font-bold text-gray-800 dark:text-white">{value}</p>
+            <div key={label} className="rounded-xl border border-line bg-well p-3 text-center">
+              <p className="text-2xs text-ink-3">{label}</p>
+              <p className="mt-1 text-base font-semibold text-ink">{value}</p>
             </div>
           ))}
         </div>
 
         {/* Security & Access Monitoring Details */}
         {camera.securityFeatures && (
-          <div className="mb-5 rounded-xl border border-gray-200 bg-gray-50/80 p-4 dark:border-gray-800 dark:bg-white/[0.02]">
+          <div className="mb-5 rounded-xl border border-line bg-well p-4">
             <div className="mb-2.5 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Shield className="h-4 w-4 text-brand-500" />
-                <span className="text-xs font-bold text-gray-800 dark:text-white">Security & Access Monitoring</span>
+                <Shield className="h-4 w-4 text-accent-ink" />
+                <span className="text-xs font-semibold text-ink">Security & Access Monitoring</span>
               </div>
-              <span className="rounded-full bg-brand-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
+              <span className="rounded-full bg-accent-soft px-2 py-0.5 font-mono text-2xs font-semibold text-accent-ink">
                 {camera.securityType}
               </span>
             </div>
 
-            <div className="mb-3 flex items-center justify-between rounded-lg border border-emerald-500/20 bg-emerald-50/50 px-3 py-2 text-xs font-mono text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
+            <div className="mb-3 flex items-center justify-between rounded-lg border border-ok/30 bg-ok-soft px-3 py-2 text-xs font-mono text-ok-ink">
               <span className="flex items-center gap-1.5 font-semibold">
-                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="h-2 w-2 rounded-full bg-ok animate-pulse" />
                 {camera.securityStatus}
               </span>
-              <span className="text-[10px] font-bold uppercase text-gray-500 dark:text-gray-400">{camera.accessMode}</span>
+              <span className="text-2xs font-semibold text-ink-2">{camera.accessMode}</span>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
               {camera.securityFeatures.map(feat => (
-                <div key={feat} className="flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-300">
-                  <span className="font-bold text-emerald-500">✓</span>
+                <div key={feat} className="flex items-center gap-1.5 text-xs text-ink-2">
+                  <span className="font-semibold text-ok-ink">✓</span>
                   <span>{feat}</span>
                 </div>
               ))}
@@ -313,14 +313,14 @@ export default function Monitor() {
       {/* Live pill + refresh */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-2">
-          <span className="flex items-center gap-2 rounded-full border border-success-200 bg-success-50 px-4 py-1.5 text-xs font-semibold text-success-600 dark:border-success-500/20 dark:bg-success-500/10 dark:text-success-400">
+          <span className="flex items-center gap-2 rounded-full border border-ok/30 bg-ok-soft px-4 py-1.5 text-xs font-semibold text-ok-ink">
             <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success-400 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-success-500" />
+              <span className="absolute inline-flex h-full w-full rounded-full bg-ok opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-ok" />
             </span>
             Live Feed
           </span>
-          <p className="text-sm text-gray-500 dark:text-gray-400">AI-powered surveillance · {cameras.length} cameras across Kanakadurga Nursing Home</p>
+          <p className="text-sm text-ink-2">AI-powered surveillance · {cameras.length} cameras across Kanakadurga Nursing Home</p>
         </div>
         <Button variant="outline" size="sm" startIcon={<RefreshCw className="h-4 w-4" />} onClick={() => toast.success('Feeds refreshed')}>
           Refresh
@@ -330,14 +330,14 @@ export default function Monitor() {
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: 'Total Cameras',  value: cameras.length, color: 'text-gray-800 dark:text-white' },
-          { label: 'Online',         value: onlineCount,    color: 'text-success-500' },
-          { label: 'Offline',        value: offlineCount,   color: 'text-error-500' },
-          { label: 'AI-Enabled',     value: aiCount,        color: 'text-brand-500' },
+          { label: 'Total Cameras',  value: cameras.length, color: 'text-ink' },
+          { label: 'Online',         value: onlineCount,    color: 'text-ok-ink' },
+          { label: 'Offline',        value: offlineCount,   color: 'text-crit-ink' },
+          { label: 'AI-Enabled',     value: aiCount,        color: 'text-accent-ink' },
         ].map(item => (
-          <div key={item.label} className="rounded-2xl border border-gray-200 bg-white p-5 text-center shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
-            <p className={`text-3xl font-extrabold ${item.color}`}>{item.value}</p>
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{item.label}</p>
+          <div key={item.label} className="surface p-5 text-center">
+            <p className={`text-3xl font-semibold ${item.color}`}>{item.value}</p>
+            <p className="mt-1 text-xs text-ink-2">{item.label}</p>
           </div>
         ))}
       </div>
@@ -359,9 +359,9 @@ export default function Monitor() {
       {activeTab === 'cameras' && (
         <>
           {/* Filters */}
-          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
+          <div className="flex flex-wrap items-center gap-3 surface p-4">
             <div className="relative flex-1" style={{ minWidth: 200 }}>
-              <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
+              <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-3" />
               <input
                 className="input-field pl-9 text-xs"
                 placeholder="Search cameras..."
@@ -384,10 +384,10 @@ export default function Monitor() {
                 <button
                   key={n}
                   onClick={() => setGridCols(n)}
-                  className={`flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold transition-colors ${
+                  className={`flex h-8 w-8 items-center justify-center rounded-lg text-xs font-semibold transition-colors ${
                     gridCols === n
-                      ? 'bg-brand-500 text-white'
-                      : 'bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-white/[0.05] dark:text-gray-400 dark:hover:bg-white/[0.08]'
+                      ? 'bg-accent text-on-accent'
+                      : 'bg-well-2 text-ink-2 hover:bg-well-2'
                   }`}
                 >{n}</button>
               ))}
@@ -410,22 +410,22 @@ export default function Monitor() {
             return (
               <div
                 key={alert.id}
-                className={`rounded-2xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-white/[0.03] transition-opacity ${isResolved ? 'opacity-50' : ''}`}
+                className={`surface p-5 transition-opacity ${isResolved ? 'opacity-50' : ''}`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <div className="mb-2 flex flex-wrap items-center gap-2">
                       <Badge variant="light" color={ALERT_BADGE[alert.severity] || 'info'} size="sm">{alert.severity}</Badge>
-                      <span className="text-sm font-bold text-gray-800 dark:text-white">{alert.type}</span>
-                      <span className="font-mono text-xs text-gray-400 dark:text-gray-500">{alert.cameraId}</span>
+                      <span className="text-sm font-semibold text-ink">{alert.type}</span>
+                      <span className="font-mono text-xs text-ink-3">{alert.cameraId}</span>
                     </div>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">{alert.message}</p>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-gray-400 dark:text-gray-500">
+                    <p className="text-xs text-ink-2 mb-2">{alert.message}</p>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-ink-3">
                       <span>{alert.time}</span>
                       {alert.aiNote && (
                         <>
                           <span>·</span>
-                          <span className="flex items-center gap-1 text-brand-500">
+                          <span className="flex items-center gap-1 text-accent-ink">
                             <Sparkles className="h-3 w-3" />
                             {alert.aiNote}
                           </span>
@@ -459,26 +459,26 @@ export default function Monitor() {
             { zone: 'Parking & Perimeter',    cameras: 8,  online: 6,  aiEnabled: 3, risk: 'Low' },
           ].map(zone => {
             const riskBadge = { Critical: 'error', High: 'warning', Medium: 'warning', Low: 'success' }[zone.risk] || 'info';
-            const barColor  = { Critical: 'bg-red-500', High: 'bg-orange-400', Medium: 'bg-yellow-400', Low: 'bg-success-500' }[zone.risk];
+            const barColor  = { Critical: 'bg-crit', High: 'bg-warn', Medium: 'bg-warn', Low: 'bg-ok' }[zone.risk];
             const coveragePct = Math.round((zone.online / zone.cameras) * 100);
             return (
-              <div key={zone.zone} className="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs transition-shadow hover:shadow-md dark:border-gray-800 dark:bg-white/[0.03]">
+              <div key={zone.zone} className="surface p-5 transition-shadow">
                 <div className="mb-3 flex items-center justify-between">
-                  <p className="text-sm font-bold text-gray-800 dark:text-white">{zone.zone}</p>
+                  <p className="text-sm font-semibold text-ink">{zone.zone}</p>
                   <Badge variant="light" color={riskBadge} size="sm">{zone.risk} Priority</Badge>
                 </div>
-                <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
-                  <div className={`h-full rounded-full transition-all duration-700 ${barColor}`} style={{ width: `${coveragePct}%` }} />
+                <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-well-2">
+                  <div className={`h-full rounded-full transition duration-700 ${barColor}`} style={{ width: `${coveragePct}%` }} />
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-center">
                   {[
-                    { label: 'Total', value: zone.cameras, color: 'text-gray-800 dark:text-white' },
-                    { label: 'Online', value: zone.online, color: 'text-success-500' },
-                    { label: 'AI', value: zone.aiEnabled, color: 'text-brand-500' },
+                    { label: 'Total', value: zone.cameras, color: 'text-ink' },
+                    { label: 'Online', value: zone.online, color: 'text-ok-ink' },
+                    { label: 'AI', value: zone.aiEnabled, color: 'text-accent-ink' },
                   ].map(({ label, value, color }) => (
-                    <div key={label} className="rounded-xl border border-gray-100 bg-gray-50 py-2 dark:border-gray-800 dark:bg-white/[0.03]">
-                      <p className={`text-lg font-extrabold ${color}`}>{value}</p>
-                      <p className="text-[10px] text-gray-400 dark:text-gray-500">{label}</p>
+                    <div key={label} className="rounded-xl border border-line bg-well py-2">
+                      <p className={`text-lg font-semibold ${color}`}>{value}</p>
+                      <p className="text-2xs text-ink-3">{label}</p>
                     </div>
                   ))}
                 </div>

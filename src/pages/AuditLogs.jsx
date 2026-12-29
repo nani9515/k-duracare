@@ -106,7 +106,7 @@ export default function AuditLogs() {
               toast.success(isLiveStream ? 'Live stream paused' : 'Live stream activated');
             }}
           >
-            <span className={`w-2 h-2 rounded-full mr-1.5 ${isLiveStream ? 'bg-white animate-ping' : 'bg-gray-400'}`} />
+            <span className={`w-2 h-2 rounded-full mr-1.5 ${isLiveStream ? 'bg-raised' : 'bg-well-2'}`} />
             {isLiveStream ? 'Live Ingestion' : 'Stream Paused'}
           </Button>
 
@@ -124,21 +124,21 @@ export default function AuditLogs() {
       {/* KPI Cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          { label: 'Total Events Logged', value: '14,896', sub: 'SHA-256 Merkle verified', icon: ShieldCheck, color: 'text-brand-600 dark:text-brand-400' },
-          { label: "Today's Events", value: logs.length + 420, sub: 'Workforce, CCTV, Payroll', icon: Activity, color: 'text-emerald-600 dark:text-emerald-400' },
-          { label: 'Security Exceptions', value: '1', sub: 'Brute force gateway block', icon: AlertCircle, color: 'text-rose-600 dark:text-rose-400' },
-          { label: 'Cryptographic Integrity', value: '100%', sub: 'Zero tampering detected', icon: Lock, color: 'text-purple-600 dark:text-purple-400' },
+          { label: 'Total Events Logged', value: '14,896', sub: 'SHA-256 Merkle verified', icon: ShieldCheck, color: 'text-accent-ink' },
+          { label: "Today's Events", value: logs.length + 420, sub: 'Workforce, CCTV, Payroll', icon: Activity, color: 'text-ok-ink' },
+          { label: 'Security Exceptions', value: '1', sub: 'Brute force gateway block', icon: AlertCircle, color: 'text-crit-ink' },
+          { label: 'Cryptographic Integrity', value: '100%', sub: 'Zero tampering detected', icon: Lock, color: 'text-plum-ink' },
         ].map((m, idx) => (
-          <div key={idx} className="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
+          <div key={idx} className="surface p-4">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">{m.label}</span>
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gray-50 text-gray-600 dark:bg-white/[0.04] dark:text-gray-300">
+              <span className="text-2xs font-semibold text-ink-2">{m.label}</span>
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-well text-ink-2">
                 <m.icon className="w-4 h-4" />
               </div>
             </div>
-            <p className={`text-2xl sm:text-3xl font-bold font-mono ${m.color}`}>{m.value}</p>
-            <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1 flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> {m.sub}
+            <p className={`text-2xl sm:text-3xl font-semibold font-mono ${m.color}`}>{m.value}</p>
+            <p className="text-2xs text-ink-2 mt-1 flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-ok" /> {m.sub}
             </p>
           </div>
         ))}
@@ -147,7 +147,7 @@ export default function AuditLogs() {
       {/* Filter and Search Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="relative flex-1 min-w-[240px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-3" />
           <input
             type="text"
             placeholder="Search by initiator, action, resource, hash, or IP..."
@@ -157,15 +157,15 @@ export default function AuditLogs() {
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-gray-200 bg-gray-100 p-1.5 dark:border-gray-800 dark:bg-gray-900/60 w-fit">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-well-2 p-1.5 w-fit">
           {['All', 'Workforce', 'Leave', 'Payroll', 'Security', 'Hardware', 'Shifts'].map(cat => (
             <button
               key={cat}
               onClick={() => setActionFilter(cat)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                 actionFilter === cat
-                  ? 'bg-white text-brand-600 shadow-xs dark:bg-brand-500 dark:text-white'
-                  : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
+                  ? 'bg-raised text-accent-ink'
+                  : 'text-ink-2 hover:text-ink'
               }`}
             >
               {cat}
@@ -185,19 +185,19 @@ export default function AuditLogs() {
       </div>
 
       {/* Audit Log Table */}
-      <div className="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden dark:border-gray-800 dark:bg-white/[0.03]">
-        <div className="p-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs font-medium text-gray-600 dark:text-gray-300">
-            <Terminal className="w-4 h-4 text-brand-500" />
+      <div className="surface overflow-hidden">
+        <div className="p-4 border-b border-line flex items-center justify-between">
+          <div className="flex items-center gap-2 text-xs font-medium text-ink-2">
+            <Terminal className="w-4 h-4 text-accent-ink" />
             <span>Showing {filteredLogs.length} events in chronological order</span>
           </div>
-          <span className="text-[11px] text-gray-400 font-mono">Merkle Block #89217</span>
+          <span className="text-2xs text-ink-3 font-mono">Merkle Block #89217</span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <thead>
-              <tr className="border-b border-gray-200 bg-gray-50/50 dark:border-gray-800 dark:bg-white/[0.02]">
+              <tr className="border-b border-line bg-well">
                 <th className="table-header">Event ID / Hash</th>
                 <th className="table-header">Timestamp</th>
                 <th className="table-header">Initiator</th>
@@ -209,7 +209,7 @@ export default function AuditLogs() {
                 <th className="table-header text-right">Inspect</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+            <tbody className="divide-y divide-line">
               {filteredLogs.map(log => (
                 <tr
                   key={log.id}
@@ -217,26 +217,26 @@ export default function AuditLogs() {
                   className="table-row cursor-pointer"
                 >
                   <td className="table-cell font-mono text-xs">
-                    <span className="font-bold text-brand-600 dark:text-brand-400">{log.id}</span>
-                    <span className="block text-[10px] text-gray-400 truncate max-w-[110px]">{log.sha.slice(0, 12)}...</span>
+                    <span className="font-semibold text-accent-ink">{log.id}</span>
+                    <span className="block text-2xs text-ink-3 truncate max-w-[110px]">{log.sha.slice(0, 12)}...</span>
                   </td>
-                  <td className="table-cell font-mono text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap">
+                  <td className="table-cell font-mono text-xs text-ink-2 whitespace-nowrap">
                     {log.timestamp}
                   </td>
                   <td className="table-cell">
-                    <p className="font-semibold text-gray-900 dark:text-white text-xs">{log.user}</p>
-                    <p className="text-[10px] text-gray-400">{log.role}</p>
+                    <p className="font-semibold text-ink text-xs">{log.user}</p>
+                    <p className="text-2xs text-ink-3">{log.role}</p>
                   </td>
                   <td className="table-cell">
                     <Badge variant="light" color="light" size="sm">{log.category}</Badge>
                   </td>
-                  <td className="table-cell font-medium text-gray-800 dark:text-gray-200 text-xs">
+                  <td className="table-cell font-medium text-ink text-xs">
                     {log.action}
                   </td>
-                  <td className="table-cell font-mono text-xs text-gray-500 dark:text-gray-400">
+                  <td className="table-cell font-mono text-xs text-ink-2">
                     {log.resource}
                   </td>
-                  <td className="table-cell font-mono text-xs text-gray-500 dark:text-gray-400">
+                  <td className="table-cell font-mono text-xs text-ink-2">
                     {log.ip}
                   </td>
                   <td className="table-cell text-center">
@@ -265,70 +265,70 @@ export default function AuditLogs() {
       {selectedLog && (
         <div className="modal-overlay" onClick={() => setSelectedLog(null)}>
           <div className="modal-glass max-w-xl" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-gray-800">
+            <div className="flex items-center justify-between pb-4 border-b border-line">
               <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-soft text-accent-ink">
                   <Shield className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-gray-900 dark:text-white">
+                  <h3 className="text-base font-semibold text-ink">
                     Audit Event · {selectedLog.id}
                   </h3>
-                  <p className="font-mono text-xs text-gray-500 dark:text-gray-400">{selectedLog.timestamp}</p>
+                  <p className="font-mono text-xs text-ink-2">{selectedLog.timestamp}</p>
                 </div>
               </div>
-              <button onClick={() => setSelectedLog(null)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1">
+              <button onClick={() => setSelectedLog(null)} className="text-ink-3 hover:text-ink-2 p-1">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="mt-4 space-y-4">
               <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-3 dark:border-gray-800 dark:bg-white/[0.02]">
-                  <span className="text-gray-400 block text-[10px] uppercase font-semibold mb-1">Initiator & Role</span>
-                  <p className="font-bold text-gray-900 dark:text-white text-sm">{selectedLog.user}</p>
-                  <p className="text-gray-500 dark:text-gray-400 mt-0.5">{selectedLog.role}</p>
+                <div className="rounded-xl border border-line bg-well p-3">
+                  <span className="text-ink-3 block text-2xs font-semibold mb-1">Initiator & Role</span>
+                  <p className="font-semibold text-ink text-sm">{selectedLog.user}</p>
+                  <p className="text-ink-2 mt-0.5">{selectedLog.role}</p>
                 </div>
-                <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-3 dark:border-gray-800 dark:bg-white/[0.02]">
-                  <span className="text-gray-400 block text-[10px] uppercase font-semibold mb-1">Target Resource</span>
-                  <p className="font-mono font-bold text-brand-600 dark:text-brand-400 text-sm">{selectedLog.resource}</p>
-                  <p className="text-gray-500 dark:text-gray-400 mt-0.5">Category: {selectedLog.category}</p>
+                <div className="rounded-xl border border-line bg-well p-3">
+                  <span className="text-ink-3 block text-2xs font-semibold mb-1">Target Resource</span>
+                  <p className="font-mono font-semibold text-accent-ink text-sm">{selectedLog.resource}</p>
+                  <p className="text-ink-2 mt-0.5">Category: {selectedLog.category}</p>
                 </div>
               </div>
 
-              <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-3.5 text-xs dark:border-gray-800 dark:bg-white/[0.02]">
+              <div className="rounded-xl border border-line bg-well p-3.5 text-xs">
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="font-semibold text-gray-700 dark:text-gray-300">Action Telemetry</span>
+                  <span className="font-semibold text-ink">Action Telemetry</span>
                   <Badge variant="light" color={selectedLog.status === 'Success' ? 'success' : 'error'} size="sm">
                     {selectedLog.status}
                   </Badge>
                 </div>
-                <p className="text-gray-600 dark:text-gray-300 leading-relaxed">
+                <p className="text-ink-2 leading-relaxed">
                   {selectedLog.details || `${selectedLog.action} executed against ${selectedLog.resource}. Verified by internal policy engine.`}
                 </p>
               </div>
 
-              <div className="rounded-xl border border-brand-200 bg-brand-50/40 p-3.5 dark:border-brand-500/20 dark:bg-brand-500/10">
+              <div className="rounded-xl border border-accent/30 bg-accent-soft p-3.5">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-mono font-semibold text-brand-700 dark:text-brand-300 flex items-center gap-1.5">
+                  <span className="text-xs font-mono font-semibold text-accent-ink flex items-center gap-1.5">
                     <Lock className="w-3.5 h-3.5" /> SHA-256 Cryptographic Hash
                   </span>
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-7 text-xs text-brand-600 dark:text-brand-400"
+                    className="h-7 text-xs text-accent-ink"
                     onClick={() => copyToClipboard(selectedLog.sha, 'SHA-256 Hash')}
                   >
                     <Copy className="w-3 h-3 mr-1" /> Copy
                   </Button>
                 </div>
-                <p className="font-mono text-[11px] text-brand-900 dark:text-brand-200 break-all select-all">
+                <p className="font-mono text-2xs text-accent-ink break-all select-all">
                   {selectedLog.sha}
                 </p>
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-gray-100 dark:border-gray-800 text-xs">
-                <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
+              <div className="flex items-center justify-between pt-2 border-t border-line text-xs">
+                <div className="flex items-center gap-1.5 text-ok-ink">
                   <CheckCircle className="w-4 h-4" />
                   <span>Valid Signature: K-DuraCare Root Authority</span>
                 </div>

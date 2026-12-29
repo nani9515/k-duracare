@@ -20,17 +20,17 @@ const TABS = [
 
 function ToggleSwitch({ value, onChange, label }) {
   return (
-    <div className="flex items-center justify-between py-3.5 border-b border-gray-100 dark:border-gray-800">
-      <span className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">{label}</span>
+    <div className="flex items-center justify-between py-3.5 border-b border-line">
+      <span className="text-xs sm:text-sm font-medium text-ink">{label}</span>
       <button
         type="button"
         onClick={() => onChange(!value)}
-        className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-          value ? 'bg-brand-500' : 'bg-gray-200 dark:bg-gray-700'
+        className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out  ${
+          value ? 'bg-accent' : 'bg-well-2'
         }`}
       >
         <span
-          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-xs ring-0 transition duration-200 ease-in-out ${
+          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-raised  ring-0 transition duration-200 ease-in-out ${
             value ? 'translate-x-5' : 'translate-x-0'
           }`}
         />
@@ -41,11 +41,11 @@ function ToggleSwitch({ value, onChange, label }) {
 
 function SettingSection({ title, children }) {
   return (
-    <div className="rounded-xl border border-gray-200 bg-gray-50/50 p-4 mb-4 dark:border-gray-800 dark:bg-white/[0.01]">
-      <p className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">
+    <div className="rounded-xl border border-line bg-well p-4 mb-4">
+      <p className="text-xs font-semibold text-ink-2 mb-2">
         {title}
       </p>
-      <div className="divide-y divide-gray-100 dark:divide-gray-800">
+      <div className="divide-y divide-line">
         {children}
       </div>
     </div>
@@ -133,20 +133,20 @@ export default function Settings() {
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         {/* Navigation Sidebar */}
-        <div className="rounded-2xl border border-gray-200 bg-white p-2 shadow-xs dark:border-gray-800 dark:bg-white/[0.03] lg:col-span-1 h-fit">
+        <div className="surface p-2 lg:col-span-1 h-fit">
           {TABS.map(tab => {
             const isActive = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold transition-all mb-1 ${
+                className={`flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold transition mb-1 ${
                   isActive
-                    ? 'bg-brand-50 text-brand-600 shadow-xs dark:bg-brand-500/10 dark:text-brand-400'
-                    : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-white/[0.02] dark:hover:text-white'
+                    ? 'bg-accent-soft text-accent-ink'
+                    : 'text-ink-2 hover:bg-well hover:text-ink'
                 }`}
               >
-                <tab.icon className={`w-4 h-4 ${isActive ? 'text-brand-500' : 'text-gray-400'}`} />
+                <tab.icon className={`w-4 h-4 ${isActive ? 'text-accent-ink' : 'text-ink-3'}`} />
                 <span>{tab.label}</span>
               </button>
             );
@@ -157,14 +157,14 @@ export default function Settings() {
         <div className="lg:col-span-3">
           {/* PROFILE */}
           {activeTab === 'profile' && (
-            <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
-              <div className="flex items-center gap-4 mb-6 pb-6 border-b border-gray-100 dark:border-gray-800">
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-indigo-600 text-2xl font-bold text-white shadow-theme-xs">
+            <div className="surface p-6">
+              <div className="flex items-center gap-4 mb-6 pb-6 border-b border-line">
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-accent-soft text-2xl font-semibold text-ink">
                   {profile.name.charAt(0)}
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-gray-900 dark:text-white">{profile.name}</h3>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{profile.role}</p>
+                  <h3 className="text-lg font-semibold text-ink">{profile.name}</h3>
+                  <p className="text-xs text-ink-2 mt-0.5">{profile.role}</p>
                 </div>
               </div>
 
@@ -197,7 +197,7 @@ export default function Settings() {
                 <div>
                   <label className="input-label">Assigned Clearance Role</label>
                   <input
-                    className="input-field bg-gray-50 dark:bg-gray-800/50 cursor-not-allowed"
+                    className="input-field bg-well cursor-not-allowed"
                     value={profile.role}
                     disabled
                   />
@@ -217,8 +217,8 @@ export default function Settings() {
 
           {/* SECURITY */}
           {activeTab === 'security' && (
-            <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
-              <h3 className="text-base font-bold text-gray-900 dark:text-white mb-4">Credentials & Password Policy</h3>
+            <div className="surface p-6">
+              <h3 className="text-base font-semibold text-ink mb-4">Credentials & Password Policy</h3>
               <div className="space-y-4 mb-6">
                 <div>
                   <label className="input-label">Current Password</label>
@@ -235,7 +235,7 @@ export default function Settings() {
                     <button
                       type="button"
                       onClick={() => setShowPass(p => !p)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-3 hover:text-ink-2"
                     >
                       {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -253,8 +253,8 @@ export default function Settings() {
                 <ToggleSwitch value={true} onChange={() => {}} label="Cryptographically sign all administrator actions to Audit Trail" />
               </SettingSection>
 
-              <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5 text-xs text-emerald-800 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300">
-                <Shield className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+              <div className="flex items-center gap-2 rounded-xl border border-ok/30 bg-ok-soft p-3.5 text-xs text-ok-ink">
+                <Shield className="w-4 h-4 text-ok-ink flex-shrink-0" />
                 <span>NABH & HIPAA Compliant — All audit records are cryptographically sealed with SHA-256 Merkle chain.</span>
               </div>
             </div>
@@ -262,8 +262,8 @@ export default function Settings() {
 
           {/* NOTIFICATIONS */}
           {activeTab === 'notifications' && (
-            <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
-              <h3 className="text-base font-bold text-gray-900 dark:text-white mb-4">Notification Channels & Delivery</h3>
+            <div className="surface p-6">
+              <h3 className="text-base font-semibold text-ink mb-4">Notification Channels & Delivery</h3>
               <SettingSection title="Delivery Channels">
                 <ToggleSwitch
                   value={notifSettings.emailAlerts}
@@ -309,8 +309,8 @@ export default function Settings() {
 
           {/* HOSPITAL INFO */}
           {activeTab === 'hospital' && (
-            <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
-              <h3 className="text-base font-bold text-gray-900 dark:text-white mb-4">Hospital Organization Parameters</h3>
+            <div className="surface p-6">
+              <h3 className="text-base font-semibold text-ink mb-4">Hospital Organization Parameters</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2">
                   <label className="input-label">Hospital Name</label>
@@ -382,8 +382,8 @@ export default function Settings() {
 
           {/* AI SETTINGS */}
           {activeTab === 'ai' && (
-            <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
-              <h3 className="text-base font-bold text-gray-900 dark:text-white mb-4">K-DuraCare AI Engine Preferences</h3>
+            <div className="surface p-6">
+              <h3 className="text-base font-semibold text-ink mb-4">K-DuraCare AI Engine Preferences</h3>
               <SettingSection title="Workforce & Clinical Telemetry">
                 <ToggleSwitch
                   value={aiSettings.staffingInsights}
@@ -429,8 +429,8 @@ export default function Settings() {
 
           {/* CAMERA CONFIG */}
           {activeTab === 'cameras' && (
-            <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
-              <h3 className="text-base font-bold text-gray-900 dark:text-white mb-4">VMS Stream Encoding & Storage</h3>
+            <div className="surface p-6">
+              <h3 className="text-base font-semibold text-ink mb-4">VMS Stream Encoding & Storage</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
                 <div>
                   <label className="input-label">RTSP Video Resolution</label>

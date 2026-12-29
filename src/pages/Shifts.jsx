@@ -42,7 +42,7 @@ const ROSTER = generateRoster();
 function ShiftCard({ shift, onClick }) {
   return (
     <div
-      className="group relative cursor-pointer rounded-2xl border border-gray-200 bg-white p-5 shadow-xs transition-all hover:border-brand-300 hover:shadow-md dark:border-gray-800 dark:bg-white/[0.03] dark:hover:border-brand-500/40"
+      className="group relative cursor-pointer surface p-5 transition hover:border-accent/30"
       onClick={() => onClick(shift)}
     >
       <div
@@ -56,22 +56,22 @@ function ShiftCard({ shift, onClick }) {
         >
           <Clock className="w-5 h-5" />
         </div>
-        <span className="font-mono text-2xl font-bold tracking-tight" style={{ color: shift.color }}>
+        <span className="font-mono text-2xl font-semibold tracking-tight" style={{ color: shift.color }}>
           {shift.staff}
         </span>
       </div>
-      <h3 className="text-base font-bold text-gray-900 dark:text-white mb-0.5">{shift.name}</h3>
-      <p className="font-mono text-xs text-gray-500 dark:text-gray-400">
+      <h3 className="text-base font-semibold text-ink mb-0.5">{shift.name}</h3>
+      <p className="font-mono text-xs text-ink-2">
         {shift.start} — {shift.end}
       </p>
 
-      <div className="mt-4 h-1.5 w-full rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
+      <div className="mt-4 h-1.5 w-full rounded-full bg-well-2 overflow-hidden">
         <div
           className="h-full rounded-full"
           style={{ width: `${(shift.staff / 330) * 100}%`, backgroundColor: shift.color }}
         />
       </div>
-      <div className="mt-2 flex items-center justify-between text-[11px] text-gray-400">
+      <div className="mt-2 flex items-center justify-between text-2xs text-ink-3">
         <span>Workforce Share</span>
         <span className="font-mono font-semibold">{Math.round((shift.staff / 330) * 100)}%</span>
       </div>
@@ -84,9 +84,9 @@ function EditShiftModal({ shift, onClose, onSave }) {
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-glass" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between pb-4 mb-4 border-b border-gray-100 dark:border-gray-800">
-          <h3 className="text-base font-bold text-gray-900 dark:text-white">Edit {shift.name}</h3>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+        <div className="flex items-center justify-between pb-4 mb-4 border-b border-line">
+          <h3 className="text-base font-semibold text-ink">Edit {shift.name}</h3>
+          <button onClick={onClose} className="text-ink-3 hover:text-ink-2">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -161,13 +161,13 @@ export default function Shifts() {
 
   const getShiftBadge = (shiftId) => {
     if (shiftId === 'Off') {
-      return <span className="font-mono text-[11px] text-gray-400 font-medium">Off</span>;
+      return <span className="font-mono text-2xs text-ink-3 font-medium">Off</span>;
     }
     const s = SHIFTS.find(x => x.id === shiftId);
     if (!s) return null;
     return (
       <span
-        className="inline-flex items-center justify-center rounded-md px-2 py-0.5 font-mono text-xs font-bold"
+        className="inline-flex items-center justify-center rounded-md px-2 py-0.5 font-mono text-xs font-semibold"
         style={{
           backgroundColor: `${s.color}15`,
           color: s.color,
@@ -203,7 +203,7 @@ export default function Shifts() {
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-gray-200 bg-gray-100 p-1.5 dark:border-gray-800 dark:bg-gray-900/60 w-fit">
+      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-well-2 p-1.5 w-fit">
         {[
           { id: 'overview', label: 'Shift Master' },
           { id: 'roster', label: 'Weekly Roster' },
@@ -211,10 +211,10 @@ export default function Shifts() {
         ].map(tab => (
           <button
             key={tab.id}
-            className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition-all ${
+            className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition ${
               activeTab === tab.id
-                ? 'bg-white text-brand-600 shadow-xs dark:bg-brand-500 dark:text-white'
-                : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
+                ? 'bg-raised text-accent-ink'
+                : 'text-ink-2 hover:text-ink'
             }`}
             onClick={() => setActiveTab(tab.id)}
           >
@@ -233,18 +233,18 @@ export default function Shifts() {
           </div>
 
           {/* 24-Hour Timeline */}
-          <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
-            <h3 className="text-base font-bold text-gray-900 dark:text-white mb-2">24-Hour Operational Timeline</h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-6">Continuous round-the-clock handover progression</p>
+          <div className="surface p-6">
+            <h3 className="text-base font-semibold text-ink mb-2">24-Hour Operational Timeline</h3>
+            <p className="text-xs text-ink-2 mb-6">Continuous round-the-clock handover progression</p>
             <div className="relative h-24 pt-4">
               {/* Hour markers */}
               {[0, 3, 6, 9, 12, 15, 18, 21, 24].map(h => (
                 <div
                   key={h}
-                  className="absolute top-0 h-full border-l border-gray-200 dark:border-gray-800"
+                  className="absolute top-0 h-full border-l border-line"
                   style={{ left: `${(h / 24) * 100}%` }}
                 >
-                  <span className="absolute -top-3.5 -translate-x-1/2 font-mono text-[10px] text-gray-400">
+                  <span className="absolute -top-3.5 -translate-x-1/2 font-mono text-2xs text-ink-3">
                     {String(h).padStart(2, '0')}:00
                   </span>
                 </div>
@@ -260,7 +260,7 @@ export default function Shifts() {
                 return (
                   <div
                     key={shift.id}
-                    className="absolute h-5 rounded-md flex items-center px-2 shadow-xs transition-transform hover:scale-y-110"
+                    className="absolute h-5 rounded-md flex items-center px-2 transition-transform"
                     style={{
                       left: `${startPct}%`,
                       width: `${endPct - startPct}%`,
@@ -269,7 +269,7 @@ export default function Shifts() {
                       border: `1px solid ${shift.color}60`,
                     }}
                   >
-                    <span className="font-mono text-[10px] font-bold truncate" style={{ color: shift.color }}>
+                    <span className="font-mono text-2xs font-semibold truncate" style={{ color: shift.color }}>
                       {shift.code} ({shift.start}–{shift.end})
                     </span>
                   </div>
@@ -288,7 +288,7 @@ export default function Shifts() {
               <Button variant="outline" size="sm" onClick={() => setWeekOffset(w => w - 1)}>
                 <ChevronLeft className="w-4 h-4" />
               </Button>
-              <span className="text-xs sm:text-sm font-bold text-gray-800 dark:text-gray-200 px-2 font-mono">
+              <span className="text-xs sm:text-sm font-semibold text-ink px-2 font-mono">
                 {weekLabel}
               </span>
               <Button variant="outline" size="sm" onClick={() => setWeekOffset(w => w + 1)}>
@@ -301,7 +301,7 @@ export default function Shifts() {
               )}
             </div>
             <div className="relative min-w-[200px]">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-3" />
               <input
                 placeholder="Search staff or ward..."
                 value={search}
@@ -311,11 +311,11 @@ export default function Shifts() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden dark:border-gray-800 dark:bg-white/[0.03]">
+          <div className="surface overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[700px] border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-gray-200 bg-gray-50/50 dark:border-gray-800 dark:bg-white/[0.02]">
+                  <tr className="border-b border-line bg-well">
                     <th className="table-header min-w-[160px]">Employee</th>
                     <th className="table-header min-w-[100px]">Department</th>
                     {DAYS.map(d => (
@@ -323,16 +323,16 @@ export default function Shifts() {
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                <tbody className="divide-y divide-line">
                   {filteredRoster.slice(0, 20).map(emp => (
                     <tr key={emp.id} className="table-row">
                       <td className="table-cell">
                         <div>
-                          <p className="font-semibold text-gray-900 dark:text-white text-xs">{emp.name}</p>
-                          <p className="font-mono text-[10px] text-gray-500 dark:text-gray-400">{emp.id}</p>
+                          <p className="font-semibold text-ink text-xs">{emp.name}</p>
+                          <p className="font-mono text-2xs text-ink-2">{emp.id}</p>
                         </div>
                       </td>
-                      <td className="table-cell text-xs text-gray-600 dark:text-gray-400">{emp.department}</td>
+                      <td className="table-cell text-xs text-ink-2">{emp.department}</td>
                       {emp.schedule.map((shiftId, di) => (
                         <td key={di} className="table-cell text-center">
                           {getShiftBadge(shiftId)}
@@ -349,31 +349,31 @@ export default function Shifts() {
 
       {/* COVERAGE ANALYSIS */}
       {activeTab === 'coverage' && (
-        <div className="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden dark:border-gray-800 dark:bg-white/[0.03]">
-          <div className="p-5 border-b border-gray-200 dark:border-gray-800">
-            <h3 className="text-base font-bold text-gray-900 dark:text-white">Department × Shift Staffing Matrix</h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Physical coverage distribution across hospital wings today</p>
+        <div className="surface overflow-hidden">
+          <div className="p-5 border-b border-line">
+            <h3 className="text-base font-semibold text-ink">Department × Shift Staffing Matrix</h3>
+            <p className="text-xs text-ink-2 mt-0.5">Physical coverage distribution across hospital wings today</p>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-sm">
               <thead>
-                <tr className="border-b border-gray-200 bg-gray-50/50 dark:border-gray-800 dark:bg-white/[0.02]">
+                <tr className="border-b border-line bg-well">
                   <th className="table-header">Department</th>
                   {SHIFTS.map(s => (
                     <th key={s.id} className="table-header text-center">
                       <span style={{ color: s.color }}>{s.code}</span>
-                      <p className="font-mono text-[10px] text-gray-400 normal-case font-normal">{s.start}–{s.end}</p>
+                      <p className="font-mono text-2xs text-ink-3 normal-case font-normal">{s.start}–{s.end}</p>
                     </th>
                   ))}
                   <th className="table-header text-center">Total Staff</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+              <tbody className="divide-y divide-line">
                 {DEPT_COVERAGE.map(row => {
                   const total = row.A + row.B + row.C + row.G;
                   return (
                     <tr key={row.dept} className="table-row">
-                      <td className="table-cell font-semibold text-gray-900 dark:text-white text-xs">{row.dept}</td>
+                      <td className="table-cell font-semibold text-ink text-xs">{row.dept}</td>
                       {[
                         { val: row.A, s: SHIFTS[0] },
                         { val: row.B, s: SHIFTS[1] },
@@ -381,12 +381,12 @@ export default function Shifts() {
                         { val: row.G, s: SHIFTS[3] },
                       ].map(({ val, s }) => (
                         <td key={s.id} className="table-cell text-center font-mono">
-                          <span className="text-base font-bold" style={{ color: val > 0 ? s.color : '#94a3b8' }}>
+                          <span className="text-base font-semibold" style={{ color: val > 0 ? s.color : '#94a3b8' }}>
                             {val}
                           </span>
                         </td>
                       ))}
-                      <td className="table-cell text-center font-mono font-bold text-gray-900 dark:text-white text-base">
+                      <td className="table-cell text-center font-mono font-semibold text-ink text-base">
                         {total}
                       </td>
                     </tr>

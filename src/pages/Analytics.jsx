@@ -46,28 +46,28 @@ function HospitalAnalytics() {
       {/* Top Cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          { label: 'Total Enrolled', value: todayStats.total, icon: Users, color: 'text-brand-600 dark:text-brand-400' },
-          { label: 'Avg Attendance', value: '87.2%', icon: Calendar, color: 'text-emerald-600 dark:text-emerald-400' },
-          { label: 'Monthly Payroll', value: '₹79.6L', icon: Wallet, color: 'text-amber-600 dark:text-amber-400' },
-          { label: 'Overtime (Sep)', value: '1,420h', icon: Clock, color: 'text-purple-600 dark:text-purple-400' },
+          { label: 'Total Enrolled', value: todayStats.total, icon: Users, color: 'text-accent-ink' },
+          { label: 'Avg Attendance', value: '87.2%', icon: Calendar, color: 'text-ok-ink' },
+          { label: 'Monthly Payroll', value: '₹79.6L', icon: Wallet, color: 'text-warn-ink' },
+          { label: 'Overtime (Sep)', value: '1,420h', icon: Clock, color: 'text-plum-ink' },
         ].map(m => (
-          <div key={m.label} className="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
+          <div key={m.label} className="surface p-4">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">{m.label}</span>
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gray-50 text-gray-600 dark:bg-white/[0.04] dark:text-gray-300">
+              <span className="text-xs font-semibold text-ink-2">{m.label}</span>
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-well text-ink-2">
                 <m.icon className="w-4 h-4" />
               </div>
             </div>
-            <p className={`text-2xl sm:text-3xl font-bold font-mono ${m.color}`}>{m.value}</p>
+            <p className={`text-2xl sm:text-3xl font-semibold font-mono ${m.color}`}>{m.value}</p>
           </div>
         ))}
       </div>
 
       {/* Primary Graphs */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
-          <h3 className="text-base font-bold text-gray-900 dark:text-white mb-1">Monthly Payroll Trend</h3>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">Gross vs Net salary expenditure (in ₹ Lakhs)</p>
+        <div className="surface p-6">
+          <h3 className="text-base font-semibold text-ink mb-1">Monthly Payroll Trend</h3>
+          <p className="text-xs text-ink-2 mb-4">Gross vs Net salary expenditure (in ₹ Lakhs)</p>
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={monthlyPayrollTrend}>
@@ -100,9 +100,9 @@ function HospitalAnalytics() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
-          <h3 className="text-base font-bold text-gray-900 dark:text-white mb-1">Department Expense Allocation</h3>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">Relative salary budget split across hospital units</p>
+        <div className="surface p-6">
+          <h3 className="text-base font-semibold text-ink mb-1">Department Expense Allocation</h3>
+          <p className="text-xs text-ink-2 mb-4">Relative salary budget split across hospital units</p>
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -127,9 +127,9 @@ function HospitalAnalytics() {
 
       {/* Secondary Graphs */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
-          <h3 className="text-base font-bold text-gray-900 dark:text-white mb-1">Weekly Attendance Rate</h3>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">Past 7 days physical punch fulfillment (%)</p>
+        <div className="surface p-6">
+          <h3 className="text-base font-semibold text-ink mb-1">Weekly Attendance Rate</h3>
+          <p className="text-xs text-ink-2 mb-4">Past 7 days physical punch fulfillment (%)</p>
           <div className="h-48 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={attendanceTrend7}>
@@ -150,9 +150,9 @@ function HospitalAnalytics() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
-          <h3 className="text-base font-bold text-gray-900 dark:text-white mb-1">Leave Utilization — 6 Months</h3>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">Historical leave volume by type</p>
+        <div className="surface p-6">
+          <h3 className="text-base font-semibold text-ink mb-1">Leave Utilization — 6 Months</h3>
+          <p className="text-xs text-ink-2 mb-4">Historical leave volume by type</p>
           <div className="h-48 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={leaveTrendData}>
@@ -185,10 +185,10 @@ function PayrollPage() {
   return (
     <div className="space-y-6">
       {/* Summary */}
-      <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
+      <div className="surface p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
           <div className="flex items-center gap-2.5">
-            <h3 className="text-base font-bold text-gray-900 dark:text-white">September 2026 Payroll Summary</h3>
+            <h3 className="text-base font-semibold text-ink">September 2026 Payroll Summary</h3>
             <Badge variant="light" color="warning" size="sm">{payrollSummary.status}</Badge>
           </div>
           <Button variant="outline" size="sm" startIcon={<Download className="w-4 h-4" />}>
@@ -197,15 +197,15 @@ function PayrollPage() {
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           {[
-            ['Active Employees', payrollSummary.totalEmployees, 'text-gray-900 dark:text-white'],
-            ['Gross Total', `₹${(payrollSummary.grossPayroll / 100000).toFixed(1)}L`, 'text-brand-600 dark:text-brand-400'],
-            ['Overtime Pay', `₹${(payrollSummary.overtime / 100000).toFixed(2)}L`, 'text-amber-600 dark:text-amber-400'],
-            ['Total Deductions', `₹${(payrollSummary.deductions / 100000).toFixed(2)}L`, 'text-rose-600 dark:text-rose-400'],
-            ['Net Disbursed', `₹${(payrollSummary.netPayroll / 100000).toFixed(1)}L`, 'text-emerald-600 dark:text-emerald-400'],
+            ['Active Employees', payrollSummary.totalEmployees, 'text-ink'],
+            ['Gross Total', `₹${(payrollSummary.grossPayroll / 100000).toFixed(1)}L`, 'text-accent-ink'],
+            ['Overtime Pay', `₹${(payrollSummary.overtime / 100000).toFixed(2)}L`, 'text-warn-ink'],
+            ['Total Deductions', `₹${(payrollSummary.deductions / 100000).toFixed(2)}L`, 'text-crit-ink'],
+            ['Net Disbursed', `₹${(payrollSummary.netPayroll / 100000).toFixed(1)}L`, 'text-ok-ink'],
           ].map(([l, v, c]) => (
-            <div key={l} className="rounded-xl border border-gray-100 bg-gray-50/60 p-3.5 text-center dark:border-gray-800 dark:bg-white/[0.01]">
-              <p className={`text-xl font-bold font-mono ${c}`}>{v}</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{l}</p>
+            <div key={l} className="rounded-xl border border-line bg-well p-3.5 text-center">
+              <p className={`text-xl font-semibold font-mono ${c}`}>{v}</p>
+              <p className="text-xs text-ink-2 mt-1">{l}</p>
             </div>
           ))}
         </div>
@@ -213,24 +213,24 @@ function PayrollPage() {
 
       {/* AI Anomaly Detection */}
       {anomalies.length > 0 && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-5 dark:border-amber-500/20 dark:bg-amber-500/10">
+        <div className="rounded-2xl border border-warn/30 bg-warn-soft p-5">
           <div className="flex items-center gap-2 mb-3">
-            <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-            <h4 className="text-sm font-bold text-amber-900 dark:text-amber-300">AI Payroll Anomaly Engine</h4>
+            <Sparkles className="w-4 h-4 text-warn-ink" />
+            <h4 className="text-sm font-semibold text-warn-ink">AI Payroll Anomaly Engine</h4>
           </div>
           <div className="space-y-2.5">
             {anomalies.map((a, i) => (
               <div
                 key={i}
-                className="rounded-xl border border-amber-200/80 bg-white/80 p-3 text-xs dark:border-amber-500/30 dark:bg-gray-900/60"
+                className="rounded-xl border border-warn/30 bg-raised p-3 text-xs"
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="font-bold text-gray-900 dark:text-white font-mono">{a.empId} — {a.name}</span>
+                  <span className="font-semibold text-ink font-mono">{a.empId} — {a.name}</span>
                   <Badge variant="light" color={a.severity === 'High' ? 'error' : 'warning'} size="sm">
                     {a.type}
                   </Badge>
                 </div>
-                <p className="text-gray-600 dark:text-gray-300">{a.detail}</p>
+                <p className="text-ink-2">{a.detail}</p>
               </div>
             ))}
           </div>
@@ -238,9 +238,9 @@ function PayrollPage() {
       )}
 
       {/* Payroll Records */}
-      <div className="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden dark:border-gray-800 dark:bg-white/[0.03]">
-        <div className="p-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
-          <h4 className="text-sm font-bold text-gray-900 dark:text-white">Individual Employee Records</h4>
+      <div className="surface overflow-hidden">
+        <div className="p-4 border-b border-line flex items-center justify-between">
+          <h4 className="text-sm font-semibold text-ink">Individual Employee Records</h4>
           <div className="flex gap-2">
             <Button variant="outline" size="sm">Verify Register</Button>
             <Button variant="primary" size="sm">Execute Transfer</Button>
@@ -249,7 +249,7 @@ function PayrollPage() {
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <thead>
-              <tr className="border-b border-gray-200 bg-gray-50/50 dark:border-gray-800 dark:bg-white/[0.02]">
+              <tr className="border-b border-line bg-well">
                 <th className="table-header">Employee</th>
                 <th className="table-header">Department</th>
                 <th className="table-header text-right">Basic</th>
@@ -259,24 +259,24 @@ function PayrollPage() {
                 <th className="table-header">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+            <tbody className="divide-y divide-line">
               {payrollRecords.map(r => (
                 <tr key={r.empId} className="table-row">
                   <td className="table-cell">
-                    <p className="font-semibold text-gray-900 dark:text-white text-xs">{r.name}</p>
-                    <p className="text-[10px] text-gray-400 font-mono">{r.empId}</p>
+                    <p className="font-semibold text-ink text-xs">{r.name}</p>
+                    <p className="text-2xs text-ink-3 font-mono">{r.empId}</p>
                   </td>
-                  <td className="table-cell text-xs text-gray-600 dark:text-gray-400">{r.dept}</td>
-                  <td className="table-cell text-right font-mono text-xs text-gray-700 dark:text-gray-300">
+                  <td className="table-cell text-xs text-ink-2">{r.dept}</td>
+                  <td className="table-cell text-right font-mono text-xs text-ink">
                     ₹{r.basic.toLocaleString('en-IN')}
                   </td>
-                  <td className="table-cell text-right font-mono text-xs font-semibold text-amber-600 dark:text-amber-400">
+                  <td className="table-cell text-right font-mono text-xs font-semibold text-warn-ink">
                     ₹{r.gross.toLocaleString('en-IN')}
                   </td>
-                  <td className="table-cell text-right font-mono text-xs text-rose-600 dark:text-rose-400">
+                  <td className="table-cell text-right font-mono text-xs text-crit-ink">
                     -₹{(r.pf + r.esi + r.pt + r.lop).toLocaleString('en-IN')}
                   </td>
-                  <td className="table-cell text-right font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                  <td className="table-cell text-right font-mono text-xs font-semibold text-ok-ink">
                     ₹{r.netPay.toLocaleString('en-IN')}
                   </td>
                   <td className="table-cell">
@@ -296,10 +296,10 @@ function PayrollPage() {
 
 function ShiftsPage() {
   const shifts = [
-    { code: 'SHIFT-A', name: 'Morning Shift', start: '07:00', end: '14:00', duration: '7h', employees: 112, color: 'text-amber-600 dark:text-amber-400', bar: 'bg-amber-500' },
-    { code: 'SHIFT-B', name: 'Evening Shift', start: '13:00', end: '20:00', duration: '7h', employees: 98, color: 'text-brand-600 dark:text-brand-400', bar: 'bg-brand-500' },
-    { code: 'SHIFT-C', name: 'Night Shift', start: '19:00', end: '08:00+1', duration: '13h', employees: 86, color: 'text-purple-600 dark:text-purple-400', bar: 'bg-purple-500' },
-    { code: 'GENERAL', name: 'General Shift', start: '09:00', end: '17:30', duration: '8.5h', employees: 30, color: 'text-emerald-600 dark:text-emerald-400', bar: 'bg-emerald-500' },
+    { code: 'SHIFT-A', name: 'Morning Shift', start: '07:00', end: '14:00', duration: '7h', employees: 112, color: 'text-warn-ink', bar: 'bg-warn' },
+    { code: 'SHIFT-B', name: 'Evening Shift', start: '13:00', end: '20:00', duration: '7h', employees: 98, color: 'text-accent-ink', bar: 'bg-accent' },
+    { code: 'SHIFT-C', name: 'Night Shift', start: '19:00', end: '08:00+1', duration: '13h', employees: 86, color: 'text-plum-ink', bar: 'bg-plum' },
+    { code: 'GENERAL', name: 'General Shift', start: '09:00', end: '17:30', duration: '8.5h', employees: 30, color: 'text-ok-ink', bar: 'bg-ok' },
   ];
 
   const roster = [
@@ -312,49 +312,49 @@ function ShiftsPage() {
 
   const days = ['Sep 20', 'Sep 21', 'Sep 22', 'Sep 23', 'Sep 24', 'Sep 25', 'Sep 26'];
   const shiftColors = {
-    A: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400 border border-amber-200 dark:border-amber-500/20',
-    B: 'bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-400 border border-brand-200 dark:border-brand-500/20',
-    C: 'bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-400 border border-purple-200 dark:border-purple-500/20',
-    G: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20',
-    OFF: 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400',
+    A: 'bg-warn-soft text-warn-ink border border-warn/30',
+    B: 'bg-accent-soft text-accent-ink border border-accent/30',
+    C: 'bg-plum-soft text-plum-ink border border-plum/30',
+    G: 'bg-ok-soft text-ok-ink border border-ok/30',
+    OFF: 'bg-well-2 text-ink-2',
   };
 
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {shifts.map(s => (
-          <div key={s.code} className="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
+          <div key={s.code} className="surface p-4">
             <div className="flex items-center gap-2 mb-2">
               <div className={`w-2.5 h-2.5 rounded-full ${s.bar}`} />
-              <p className="text-xs font-bold text-gray-900 dark:text-white">{s.name}</p>
+              <p className="text-xs font-semibold text-ink">{s.name}</p>
             </div>
             <p className={`font-mono text-xs font-semibold ${s.color}`}>{s.start} → {s.end}</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{s.employees} staff rostered</p>
+            <p className="text-xs text-ink-2 mt-1">{s.employees} staff rostered</p>
           </div>
         ))}
       </div>
 
-      <div className="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden dark:border-gray-800 dark:bg-white/[0.03]">
-        <div className="p-4 border-b border-gray-200 dark:border-gray-800">
-          <h4 className="text-sm font-bold text-gray-900 dark:text-white">Sample Roster Distribution — Sep 20–26</h4>
+      <div className="surface overflow-hidden">
+        <div className="p-4 border-b border-line">
+          <h4 className="text-sm font-semibold text-ink">Sample Roster Distribution — Sep 20–26</h4>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <thead>
-              <tr className="border-b border-gray-200 bg-gray-50/50 dark:border-gray-800 dark:bg-white/[0.02]">
+              <tr className="border-b border-line bg-well">
                 <th className="table-header">Employee</th>
                 <th className="table-header">Dept</th>
                 {days.map(d => <th key={d} className="table-header text-center">{d}</th>)}
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+            <tbody className="divide-y divide-line">
               {roster.map((r, i) => (
                 <tr key={i} className="table-row">
-                  <td className="table-cell font-semibold text-gray-900 dark:text-white text-xs">{r.emp}</td>
-                  <td className="table-cell text-xs text-gray-600 dark:text-gray-400">{r.dept}</td>
+                  <td className="table-cell font-semibold text-ink text-xs">{r.emp}</td>
+                  <td className="table-cell text-xs text-ink-2">{r.dept}</td>
                   {['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7'].map(d => (
                     <td key={d} className="table-cell text-center">
-                      <span className={`inline-block font-mono text-[11px] font-bold px-2 py-0.5 rounded ${shiftColors[r[d]]}`}>
+                      <span className={`inline-block font-mono text-2xs font-semibold px-2 py-0.5 rounded ${shiftColors[r[d]]}`}>
                         {r[d]}
                       </span>
                     </td>
@@ -384,15 +384,15 @@ export default function Analytics() {
         ]}
       />
 
-      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-gray-200 bg-gray-100 p-1.5 dark:border-gray-800 dark:bg-gray-900/60 w-fit">
+      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-well-2 p-1.5 w-fit">
         {PAGE_TABS.map(tab => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
-            className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition-all ${
+            className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition ${
               activeTab === tab
-                ? 'bg-white text-brand-600 shadow-xs dark:bg-brand-500 dark:text-white'
-                : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
+                ? 'bg-raised text-accent-ink'
+                : 'text-ink-2 hover:text-ink'
             }`}
           >
             {tab}

@@ -71,11 +71,11 @@ function ReportCard({ report, onDownload }) {
   };
 
   return (
-    <div className="flex flex-col rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] hover:border-gray-300 dark:hover:border-gray-700 transition-colors">
+    <div className="flex flex-col surface p-5 hover:border-line transition-colors">
       {/* Header */}
       <div className="flex items-start gap-3 mb-3">
-        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg border border-gray-100 bg-gray-50 dark:border-gray-800 dark:bg-white/[0.05]">
-          <Icon className="h-5 w-5 text-gray-500 dark:text-gray-400" />
+        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg border border-line bg-well">
+          <Icon className="h-5 w-5 text-ink-2" />
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
@@ -83,12 +83,12 @@ function ReportCard({ report, onDownload }) {
               {report.category}
             </Badge>
           </div>
-          <h3 className="text-sm font-semibold text-gray-800 dark:text-white leading-snug">{report.title}</h3>
+          <h3 className="text-sm font-semibold text-ink leading-snug">{report.title}</h3>
         </div>
       </div>
 
       {/* Description */}
-      <p className="flex-1 text-xs text-gray-500 dark:text-gray-400 leading-relaxed mb-4">{report.desc}</p>
+      <p className="flex-1 text-xs text-ink-2 leading-relaxed mb-4">{report.desc}</p>
 
       {/* Download buttons */}
       <div className="flex flex-wrap gap-2">
@@ -99,10 +99,10 @@ function ReportCard({ report, onDownload }) {
               key={fmt}
               onClick={() => handleDownload(fmt)}
               disabled={!!downloading}
-              className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100 hover:border-gray-300 disabled:opacity-40 dark:border-gray-700 dark:bg-white/[0.05] dark:text-gray-300 dark:hover:bg-white/[0.08] transition-colors"
+              className="flex items-center gap-1.5 rounded-lg border border-line bg-well px-3 py-1.5 text-xs font-medium text-ink-2 hover:bg-well-2 hover:border-line disabled:opacity-40 transition-colors"
             >
               {isLoading
-                ? <div className="h-3 w-3 animate-spin rounded-full border-2 border-gray-300 border-t-gray-600" />
+                ? <div className="h-3 w-3 animate-spin rounded-full border-2 border-line border-t-line" />
                 : <Download className="h-3 w-3" />}
               {isLoading ? 'Generating…' : fmt}
             </button>
@@ -141,9 +141,9 @@ export default function Reports() {
           { label: 'Scheduled Reports', value: 3 },
           { label: 'AI-Powered',        value: REPORTS.filter(r => r.category === 'AI').length },
         ].map(item => (
-          <div key={item.label} className="rounded-xl border border-gray-200 bg-white px-5 py-4 dark:border-gray-800 dark:bg-white/[0.03]">
-            <p className="text-2xl font-semibold text-gray-900 dark:text-white">{item.value}</p>
-            <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">{item.label}</p>
+          <div key={item.label} className="surface px-5 py-4">
+            <p className="text-2xl font-semibold text-ink">{item.value}</p>
+            <p className="mt-0.5 text-xs text-ink-3">{item.label}</p>
           </div>
         ))}
       </div>
@@ -166,15 +166,15 @@ export default function Reports() {
 
       {/* Recent downloads */}
       {downloads.length > 0 && (
-        <div className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
-          <p className="mb-3 text-sm font-semibold text-gray-800 dark:text-white">Recent downloads</p>
+        <div className="surface p-5">
+          <p className="mb-3 text-sm font-semibold text-ink">Recent downloads</p>
           <div className="space-y-2.5">
             {downloads.map((d, i) => (
               <div key={i} className="flex items-center gap-3 text-xs">
-                <CheckCircle className="h-3.5 w-3.5 text-brand-500 flex-shrink-0" />
-                <span className="flex-1 text-gray-700 dark:text-gray-200">{d.title}</span>
+                <CheckCircle className="h-3.5 w-3.5 text-accent-ink flex-shrink-0" />
+                <span className="flex-1 text-ink">{d.title}</span>
                 <Badge variant="light" color={FMT_BADGE[d.fmt] || 'primary'} size="sm">{d.fmt}</Badge>
-                <span className="font-mono text-[11px] text-gray-400">{d.time}</span>
+                <span className="font-mono text-2xs text-ink-3">{d.time}</span>
               </div>
             ))}
           </div>

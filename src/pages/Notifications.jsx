@@ -19,10 +19,10 @@ const NOTIFICATIONS = [
 ];
 
 const TYPE_CFG = {
-  critical: { badgeColor: 'error',   label: 'Critical', Icon: AlertTriangle, iconClass: 'text-gray-400 dark:text-gray-500' },
-  high:     { badgeColor: 'warning', label: 'High',     Icon: AlertTriangle, iconClass: 'text-gray-400 dark:text-gray-500' },
-  medium:   { badgeColor: 'warning', label: 'Medium',   Icon: Bell,          iconClass: 'text-gray-400 dark:text-gray-500' },
-  info:     { badgeColor: 'info',    label: 'Info',     Icon: Info,          iconClass: 'text-gray-400 dark:text-gray-500' },
+  critical: { badgeColor: 'error',   label: 'Critical', Icon: AlertTriangle, iconClass: 'text-ink-3' },
+  high:     { badgeColor: 'warning', label: 'High',     Icon: AlertTriangle, iconClass: 'text-ink-3' },
+  medium:   { badgeColor: 'warning', label: 'Medium',   Icon: Bell,          iconClass: 'text-ink-3' },
+  info:     { badgeColor: 'info',    label: 'Info',     Icon: Info,          iconClass: 'text-ink-3' },
 };
 
 const TABS = ['All', 'Unread', 'critical', 'high', 'medium', 'info'];
@@ -52,20 +52,20 @@ export default function Notifications() {
       {/* Stats row */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: 'Total', value: notifs.length, color: 'text-gray-800 dark:text-white' },
-          { label: 'Unread', value: unread, color: 'text-brand-500' },
-          { label: 'Critical / High', value: notifs.filter(n => n.type === 'critical' || n.type === 'high').length, color: 'text-error-500' },
-          { label: 'Info', value: notifs.filter(n => n.type === 'info').length, color: 'text-blue-500' },
+          { label: 'Total', value: notifs.length, color: 'text-ink' },
+          { label: 'Unread', value: unread, color: 'text-accent-ink' },
+          { label: 'Critical / High', value: notifs.filter(n => n.type === 'critical' || n.type === 'high').length, color: 'text-crit-ink' },
+          { label: 'Info', value: notifs.filter(n => n.type === 'info').length, color: 'text-info-ink' },
         ].map(stat => (
-          <div key={stat.label} className="rounded-2xl border border-gray-200 bg-white p-5 text-center shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
-            <p className={`text-3xl font-extrabold ${stat.color}`}>{stat.value}</p>
-            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{stat.label}</p>
+          <div key={stat.label} className="surface p-5 text-center">
+            <p className={`text-3xl font-semibold ${stat.color}`}>{stat.value}</p>
+            <p className="mt-1 text-xs text-ink-2">{stat.label}</p>
           </div>
         ))}
       </div>
 
       {/* Filters + actions */}
-      <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
+      <div className="surface p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
             {TABS.map(tab => (
@@ -74,8 +74,8 @@ export default function Notifications() {
                 onClick={() => setFilter(tab)}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   filter === tab
-                    ? 'bg-brand-500 text-white'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-white/[0.05] dark:text-gray-300 dark:hover:bg-white/[0.08]'
+                    ? 'bg-accent text-on-accent'
+                    : 'bg-well-2 text-ink-2 hover:bg-well-2'
                 }`}
               >
                 {tab === 'All' ? 'All' : tab === 'Unread' ? `Unread (${unread})` : tab.charAt(0).toUpperCase() + tab.slice(1)}
@@ -91,10 +91,10 @@ export default function Notifications() {
       {/* Notification list */}
       <div className="space-y-3">
         {filtered.length === 0 && (
-          <div className="rounded-2xl border border-gray-200 bg-white p-12 text-center shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
-            <Bell className="mx-auto mb-3 h-10 w-10 text-gray-300 dark:text-gray-600" />
-            <p className="text-sm font-semibold text-gray-500 dark:text-gray-400">No notifications here</p>
-            <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">Try a different filter</p>
+          <div className="surface p-12 text-center">
+            <Bell className="mx-auto mb-3 h-10 w-10 text-ink-3" />
+            <p className="text-sm font-semibold text-ink-2">No notifications here</p>
+            <p className="mt-1 text-xs text-ink-3">Try a different filter</p>
           </div>
         )}
 
@@ -105,12 +105,12 @@ export default function Notifications() {
             <div
               key={notif.id}
               onClick={() => markRead(notif.id)}
-              className={`relative cursor-pointer rounded-xl border bg-white transition-colors hover:bg-gray-50 dark:bg-white/[0.03] dark:hover:bg-white/[0.05] ${notif.read ? 'border-gray-100 dark:border-gray-800 opacity-60' : 'border-gray-200 dark:border-gray-700'}`}
+              className={`relative cursor-pointer rounded-xl border bg-raised transition-colors hover:bg-well ${notif.read ? 'border-line opacity-60' : 'border-line'}`}
             >
               <div className="flex items-start gap-4 p-4">
                 {/* Unread dot */}
                 {!notif.read && (
-                  <span className="absolute right-4 top-4 h-2 w-2 rounded-full bg-brand-500" />
+                  <span className="absolute right-4 top-4 h-2 w-2 rounded-full bg-accent" />
                 )}
 
                 {/* Icon */}
@@ -122,10 +122,10 @@ export default function Notifications() {
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2 mb-1">
                     <Badge variant="light" color={cfg.badgeColor} size="sm">{cfg.label}</Badge>
-                    <p className="text-sm font-semibold text-gray-800 dark:text-white">{notif.title}</p>
+                    <p className="text-sm font-semibold text-ink">{notif.title}</p>
                   </div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">{notif.message}</p>
-                  <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-gray-400 dark:text-gray-500">
+                  <p className="text-xs text-ink-2 leading-relaxed">{notif.message}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-ink-3">
                     <span>{notif.time}</span>
                     {notif.cam && (
                       <>
@@ -139,7 +139,7 @@ export default function Notifications() {
                         <a
                           href={notif.link}
                           onClick={e => e.stopPropagation()}
-                          className="flex items-center gap-1 text-brand-500 hover:underline"
+                          className="flex items-center gap-1 text-accent-ink hover:underline"
                         >
                           <ExternalLink className="h-3 w-3" /> View
                         </a>
@@ -151,7 +151,7 @@ export default function Notifications() {
                 {/* Dismiss */}
                 <button
                   onClick={e => { e.stopPropagation(); dismiss(notif.id); }}
-                  className="ml-1 flex-shrink-0 rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-white/[0.06] dark:hover:text-gray-200"
+                  className="ml-1 flex-shrink-0 rounded-lg p-1.5 text-ink-3 hover:bg-well-2 hover:text-ink-2"
                 >
                   <X className="h-4 w-4" />
                 </button>

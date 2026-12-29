@@ -1,457 +1,105 @@
 import { useState } from 'react';
-import { Shield, Users, Check, X, Search, Sparkles, Award, UserCheck, ChevronRight } from 'lucide-react';
+import { Check, KeyRound, Minus, Search, Sparkles, Users } from 'lucide-react';
+import { PERMISSION_INFO, ROLE_DESCRIPTIONS, ROLES, permissionsFor, roleCan, rolesWith } from '../config/access';
+import { JOB_FAMILIES } from '../data/jobFamilies';
 import PageBreadcrumb from '../components/common/PageBreadcrumb';
-import Badge from '../components/ui/badge/Badge';
-import Button from '../components/ui/button/Button';
-import { useAuth } from '../context/AuthContext';
+import { Card, EmptyState, Meter, Pill, StatStrip, TabPanel, Tabs } from '../components/ui';
+import { cn } from '@/utils';
 
-const ROLES_DATA = [
-  {
-    id: 'ROLE-DOC',
-    title: 'Doctors & Consultants',
-    category: 'Medical',
-    headcount: 24,
-    onDuty: 14,
-    color: '#0ea5e9',
-    badgeColor: 'info',
-    salaryBand: '₹55,000 – ₹1,80,000 / mo',
-    shifts: ['Morning (A)', 'Evening (B)', 'On-Call'],
-    description: 'Senior Consultants, Resident Medical Officers (RMO), and Visiting Specialists.',
-    permissions: {
-      patientRecords: true,
-      dutyRoster: false,
-      leaveApprove: true,
-      cctvAccess: false,
-      payrollAccess: false,
-      biometricBypass: true,
-    },
-    designations: ['Chief Medical Officer', 'Consultant Physician', 'Resident Doctor', 'Surgeon', 'Anesthetist'],
-    aiRecommendation: 'Sufficient weekend coverage; recommend 1 additional on-call RMO for Friday nights.',
-  },
-  {
-    id: 'ROLE-NURSE-SR',
-    title: 'Senior Nursing Staff',
-    category: 'Medical',
-    headcount: 42,
-    onDuty: 28,
-    color: '#38bdf8',
-    badgeColor: 'primary',
-    salaryBand: '₹28,000 – ₹42,000 / mo',
-    shifts: ['Morning (A)', 'Evening (B)', 'Night (C)'],
-    description: 'Ward In-charges, ICU Senior Nurses, and Operation Theatre Nursing Officers.',
-    permissions: {
-      patientRecords: true,
-      dutyRoster: true,
-      leaveApprove: false,
-      cctvAccess: false,
-      payrollAccess: false,
-      biometricBypass: false,
-    },
-    designations: ['Nursing Superintendent', 'ICU Charge Nurse', 'OT Scrub Nurse', 'Ward Supervisor'],
-    aiRecommendation: 'Shift rotation balanced at 96% compliance with NABH nurse-to-patient guidelines.',
-  },
-  {
-    id: 'ROLE-NURSE-JR',
-    title: 'Staff Nurses & Trainees',
-    category: 'Medical',
-    headcount: 78,
-    onDuty: 56,
-    color: '#6366f1',
-    badgeColor: 'purple',
-    salaryBand: '₹20,000 – ₹28,000 / mo',
-    shifts: ['Morning (A)', 'Evening (B)', 'Night (C)'],
-    description: 'Floor staff nurses handling inpatient wards, vitals recording, and IV administration.',
-    permissions: {
-      patientRecords: true,
-      dutyRoster: false,
-      leaveApprove: false,
-      cctvAccess: false,
-      payrollAccess: false,
-      biometricBypass: false,
-    },
-    designations: ['General Ward Nurse', 'Pediatric Care Nurse', 'Post-Op Nurse', 'Junior Trainee'],
-    aiRecommendation: 'Night shift fatigue index slightly elevated (score 4.2/10). Recommend 2 additional rotational off-days.',
-  },
-  {
-    id: 'ROLE-TECH',
-    title: 'Diagnostic & Lab Technicians',
-    category: 'Medical',
-    headcount: 22,
-    onDuty: 16,
-    color: '#10b981',
-    badgeColor: 'success',
-    salaryBand: '₹22,000 – ₹35,000 / mo',
-    shifts: ['Morning (A)', 'Evening (B)', 'Night (On-Call)'],
-    description: 'Pathology lab technicians, X-Ray/Radiology operators, and Biochemistry analysts.',
-    permissions: {
-      patientRecords: true,
-      dutyRoster: false,
-      leaveApprove: false,
-      cctvAccess: false,
-      payrollAccess: false,
-      biometricBypass: false,
-    },
-    designations: ['Senior Biochemist', 'Lab Technician Grade-1', 'Radiographer', 'Phlebotomist'],
-    aiRecommendation: 'Morning sample rush between 07:30–09:30 handled at 92% efficiency.',
-  },
-  {
-    id: 'ROLE-RECEPT',
-    title: 'Front Desk & Reception Staff',
-    category: 'Administrative',
-    headcount: 16,
-    onDuty: 10,
-    color: '#ec4899',
-    badgeColor: 'warning',
-    salaryBand: '₹16,000 – ₹24,000 / mo',
-    shifts: ['General (G)', 'Morning (A)', 'Evening (B)'],
-    description: 'Patient admissions, OPD registration, insurance claims desk, and billing counters.',
-    permissions: {
-      patientRecords: true,
-      dutyRoster: false,
-      leaveApprove: false,
-      cctvAccess: true,
-      payrollAccess: false,
-      biometricBypass: false,
-    },
-    designations: ['Reception Lead', 'Billing Executive', 'Admission Desk Officer', 'Insurance Coordinator'],
-    aiRecommendation: 'Discharge processing peak detected between 11:00–13:00; recommend staffing 2 concurrent billing desks.',
-  },
-  {
-    id: 'ROLE-SEC',
-    title: 'Security & Access Control',
-    category: 'Support',
-    headcount: 18,
-    onDuty: 14,
-    color: '#64748b',
-    badgeColor: 'light',
-    salaryBand: '₹14,000 – ₹19,000 / mo',
-    shifts: ['Shift A (06:00)', 'Shift B (14:00)', 'Shift C (22:00)'],
-    description: 'Campus perimeter, emergency ramp, pharmacy stock gate, and maternity ward security.',
-    permissions: {
-      patientRecords: false,
-      dutyRoster: false,
-      leaveApprove: false,
-      cctvAccess: true,
-      payrollAccess: false,
-      biometricBypass: false,
-    },
-    designations: ['Head Guard', 'Main Gate Sentinel', 'ICU Access Guard', 'Parking Marshall'],
-    aiRecommendation: '100% post presence maintained across all 6 surveillance zones during shift handovers.',
-  },
-  {
-    id: 'ROLE-HOUSE',
-    title: 'Housekeeping & Sanitation',
-    category: 'Support',
-    headcount: 36,
-    onDuty: 24,
-    color: '#8b5cf6',
-    badgeColor: 'purple',
-    salaryBand: '₹12,000 – ₹16,000 / mo',
-    shifts: ['Shift A', 'Shift B', 'Shift C'],
-    description: 'Floor sweepers, bio-medical waste handlers, ward sanitizers, and laundry personnel.',
-    permissions: {
-      patientRecords: false,
-      dutyRoster: false,
-      leaveApprove: false,
-      cctvAccess: false,
-      payrollAccess: false,
-      biometricBypass: false,
-    },
-    designations: ['Housekeeping Supervisor', 'Ward Sanitizer', 'BMW Handler', 'Laundry Operator'],
-    aiRecommendation: 'OT disinfection turnaround averaged 14 minutes; within 18-minute hospital benchmark.',
-  },
-  {
-    id: 'ROLE-ADMIN',
-    title: 'Hospital Operations & Admin',
-    category: 'Administrative',
-    headcount: 12,
-    onDuty: 8,
-    color: '#f59e0b',
-    badgeColor: 'warning',
-    salaryBand: '₹35,000 – ₹90,000 / mo',
-    shifts: ['General (09:00 – 18:00)'],
-    description: 'HR manager, biomedical engineer, pharmacy inventory officer, and facility coordinator.',
-    permissions: {
-      patientRecords: true,
-      dutyRoster: true,
-      leaveApprove: true,
-      cctvAccess: true,
-      payrollAccess: true,
-      biometricBypass: false,
-    },
-    designations: ['Operations Manager', 'HR Executive', 'Biomedical Engineer', 'Stores & Pharmacy Lead'],
-    aiRecommendation: 'HR muster reconciliation running seamlessly with 99.4% daily punch compliance.',
-  },
-];
+const GROUPS = [...new Set(Object.values(PERMISSION_INFO).map((p) => p.group))].map((group) => ({ group, items: Object.entries(PERMISSION_INFO).filter(([, p]) => p.group === group) }));
+const ALL_ROLES = Object.values(ROLES);
+const TOTAL = Object.keys(PERMISSION_INFO).length;
+const countFor = (role) => Object.keys(PERMISSION_INFO).filter((p) => roleCan(role, p)).length;
 
-export default function Roles() {
-  const { canManageRoles, user } = useAuth();
-  const [selectedRole, setSelectedRole]         = useState(ROLES_DATA[0]);
-  const [selectedCategory, setSelectedCategory] = useState('All');
-  const [searchTerm, setSearchTerm]             = useState('');
+function Mark({ allowed }) {
+  return allowed ? <span className="mx-auto grid h-7 w-7 place-items-center rounded-full bg-ok-soft text-ok-ink"><Check className="h-4 w-4" strokeWidth={3} aria-label="Allowed" /></span> : <Minus className="mx-auto h-4 w-4 text-ink-3 opacity-50" aria-label="No access" />;
+}
 
-  const categories = ['All', 'Medical', 'Administrative', 'Support'];
-
-  const filteredRoles = ROLES_DATA.filter(role => {
-    const matchCat  = selectedCategory === 'All' || role.category === selectedCategory;
-    const matchName = role.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                      role.designations.some(d => d.toLowerCase().includes(searchTerm.toLowerCase()));
-    return matchCat && matchName;
-  });
-
-  const totalHeadcount = ROLES_DATA.reduce((acc, r) => acc + r.headcount, 0);
-  const totalOnDuty    = ROLES_DATA.reduce((acc, r) => acc + r.onDuty, 0);
-
+function AccessByRole() {
+  const [role, setRole] = useState(ROLES.HR_ADMIN);
+  const [query, setQuery] = useState('');
+  const shown = ALL_ROLES.filter((r) => r.toLowerCase().includes(query.toLowerCase()));
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <PageBreadcrumb
-          pageTitle="Role-Based Access Control (RBAC)"
-          breadcrumbs={[
-            { label: 'Workforce', path: '/employees' },
-            { label: 'Roles & Privileges' }
-          ]}
-        />
-        <div className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 dark:border-brand-500/20 dark:bg-brand-500/10 dark:text-brand-300">
-          <Shield className="w-3.5 h-3.5" /> 22 Granular Clearance Roles
-        </div>
+    <div className="grid items-start gap-5 lg:grid-cols-[21rem_1fr]">
+      <div className="surface p-3">
+        <div className="relative mb-2"><Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" aria-hidden /><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Find a role" placeholder="Find a role" className="input-field pl-11" /></div>
+        <ul className="custom-scrollbar flex gap-1 overflow-x-auto lg:max-h-[38rem] lg:flex-col lg:overflow-y-auto">
+          {shown.map((r) => <li key={r} className="shrink-0"><button type="button" aria-pressed={role === r} onClick={() => setRole(r)} className={cn('flex min-h-11 w-full items-center justify-between gap-4 rounded-xl px-3.5 py-2 text-left text-sm transition-colors', role === r ? 'bg-accent font-semibold text-on-accent' : 'hover:bg-well')}>{r}<span className="tabular-nums opacity-80">{countFor(r)}</span></button></li>)}
+        </ul>
       </div>
-
-      {/* Summary KPI Cards */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
-          <p className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">
-            Total Staff Roles
-          </p>
-          <p className="text-2xl sm:text-3xl font-bold font-mono text-brand-600 dark:text-brand-400">
-            {ROLES_DATA.length}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
-          <p className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">
-            Total Enrolled Staff
-          </p>
-          <p className="text-2xl sm:text-3xl font-bold font-mono text-gray-900 dark:text-white">
-            {totalHeadcount}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
-          <p className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">
-            Active On-Duty Now
-          </p>
-          <p className="text-2xl sm:text-3xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
-            {totalOnDuty}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
-          <p className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">
-            Active Duty Ratio
-          </p>
-          <p className="text-2xl sm:text-3xl font-bold font-mono text-purple-600 dark:text-purple-400">
-            {Math.round((totalOnDuty / totalHeadcount) * 100)}%
-          </p>
-        </div>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-gray-200 bg-gray-100 p-1.5 dark:border-gray-800 dark:bg-gray-900/60 w-fit">
-          {categories.map(cat => (
-            <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
-              className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition-all ${
-                selectedCategory === cat
-                  ? 'bg-white text-brand-600 shadow-xs dark:bg-brand-500 dark:text-white'
-                  : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
-              }`}
-            >
-              {cat} Tier
-            </button>
+      <Card>
+        <div className="flex flex-wrap items-start justify-between gap-6"><div className="max-w-xl"><h2 className="text-2xl font-semibold tracking-tight">{role}</h2><p className="mt-1.5 text-ink-2">{ROLE_DESCRIPTIONS[role]}</p></div><p className="text-ink-2"><strong className="text-4xl font-semibold tabular-nums text-ink">{countFor(role)}</strong> of {TOTAL}</p></div>
+        <Meter value={(countFor(role) / TOTAL) * 100} label="Share of permissions" className="mb-7 mt-5 h-2" />
+        <div className="gap-x-10 sm:columns-2 xl:columns-3">
+          {GROUPS.map(({ group, items }) => (
+            <section key={group} className="mb-7 break-inside-avoid"><h3 className="mb-2 font-semibold">{group}</h3>
+              <ul className="space-y-0.5">{items.map(([key, p]) => { const ok = roleCan(role, key); return <li key={key} className={cn('flex min-h-9 items-center gap-3 text-sm', !ok && 'text-ink-3')}>{ok ? <Check className="h-4 w-4 shrink-0 text-ok" strokeWidth={3} aria-label="Allowed:" /> : <Minus className="h-4 w-4 shrink-0" aria-label="No access:" />}{p.label}</li>; })}</ul>
+            </section>
           ))}
         </div>
+      </Card>
+    </div>
+  );
+}
 
-        <div className="relative min-w-[240px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-          <input
-            type="text"
-            placeholder="Search role or designation..."
-            value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-            className="input-field pl-9 text-xs"
-          />
-        </div>
+function Matrix() {
+  return (
+    <Card title="Every role and every permission" description="Scroll sideways to see all roles" flush>
+      <div className="custom-scrollbar max-h-[44rem] overflow-auto" tabIndex={0} role="region" aria-label="Permission matrix">
+        <table className="border-separate border-spacing-0 text-sm">
+          <thead><tr><th scope="col" className="sticky left-0 top-0 z-20 min-w-52 border-b border-line bg-raised px-5 text-left align-bottom">Permission</th>{ALL_ROLES.map((r) => <th key={r} scope="col" className="sticky top-0 z-10 h-44 min-w-12 border-b border-line bg-raised px-1 pb-3 align-bottom font-medium"><span className="mx-auto block rotate-180 whitespace-nowrap text-left [writing-mode:vertical-rl]">{r.replace(/ \/ .*/, '')}</span></th>)}</tr></thead>
+          {GROUPS.map(({ group, items }) => (
+            <tbody key={group}><tr><th colSpan={ALL_ROLES.length + 1} scope="colgroup" className="bg-well px-5 py-2 text-left"><span className="sticky left-5">{group}</span></th></tr>
+              {items.map(([key, p]) => <tr key={key} className="group"><th scope="row" className="sticky left-0 z-10 whitespace-nowrap border-b border-line bg-raised px-5 py-2 text-left font-medium">{p.label}</th>{ALL_ROLES.map((r) => <td key={r} className="border-b border-line text-center group-hover:bg-well"><Mark allowed={roleCan(r, key)} /></td>)}</tr>)}
+            </tbody>
+          ))}
+        </table>
       </div>
+    </Card>
+  );
+}
 
-      {/* Grid: Role Cards List + Selected Role Inspector */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        {/* Role Cards List */}
-        <div className="xl:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filteredRoles.map(role => {
-            const isSelected = selectedRole?.id === role.id;
-            return (
-              <div
-                key={role.id}
-                onClick={() => setSelectedRole(role)}
-                className={`group relative cursor-pointer rounded-2xl border p-5 shadow-xs transition-all hover:shadow-md ${
-                  isSelected
-                    ? 'border-brand-500 bg-brand-50/20 dark:border-brand-500 dark:bg-brand-500/10 ring-1 ring-brand-500'
-                    : 'border-gray-200 bg-white hover:border-brand-300 dark:border-gray-800 dark:bg-white/[0.03] dark:hover:border-brand-500/30'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-3 mb-2">
-                  <div>
-                    <Badge variant="light" color={role.badgeColor} size="sm">
-                      {role.category}
-                    </Badge>
-                    <h3 className="text-base font-bold text-gray-900 dark:text-white mt-1 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
-                      {role.title}
-                    </h3>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-mono text-lg font-bold text-gray-900 dark:text-white">
-                      {role.onDuty}<span className="text-xs text-gray-400 font-normal">/{role.headcount}</span>
-                    </p>
-                    <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">On Duty</p>
-                  </div>
-                </div>
-
-                <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 mb-3 leading-relaxed">
-                  {role.description}
-                </p>
-
-                {/* Designation tags */}
-                <div className="flex flex-wrap gap-1.5 mb-4">
-                  {role.designations.slice(0, 3).map((d, i) => (
-                    <span key={i} className="rounded-md border border-gray-100 bg-gray-50 px-2 py-0.5 text-[10px] font-medium text-gray-600 dark:border-gray-800 dark:bg-white/[0.02] dark:text-gray-300">
-                      {d}
-                    </span>
-                  ))}
-                  {role.designations.length > 3 && (
-                    <span className="rounded-md border border-gray-100 bg-gray-50 px-1.5 py-0.5 text-[10px] font-medium text-gray-400 dark:border-gray-800 dark:bg-white/[0.02]">
-                      +{role.designations.length - 3}
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between border-t border-gray-100 pt-3 text-xs dark:border-gray-800">
-                  <span className="font-mono text-gray-500 dark:text-gray-400 text-[11px]">
-                    {role.salaryBand.split('/')[0]}
-                  </span>
-                  <div className="flex items-center gap-1 font-semibold text-brand-600 dark:text-brand-400 group-hover:translate-x-1 transition-transform">
-                    <span>Inspect</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Selected Role Inspector Panel */}
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-800 dark:bg-white/[0.03] space-y-5 h-fit xl:sticky xl:top-20">
-          {selectedRole ? (
-            <>
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <Badge variant="light" color={selectedRole.badgeColor} size="sm">
-                    {selectedRole.category} Tier
-                  </Badge>
-                  <span className="font-mono text-xs text-gray-400">{selectedRole.id}</span>
-                </div>
-                <h2 className="text-lg font-bold text-gray-900 dark:text-white">{selectedRole.title}</h2>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
-                  {selectedRole.description}
-                </p>
-              </div>
-
-              {/* Headcount progress */}
-              <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-3.5 dark:border-gray-800 dark:bg-white/[0.02]">
-                <div className="flex justify-between items-center text-xs mb-2">
-                  <span className="font-medium text-gray-700 dark:text-gray-300">Deployment Status</span>
-                  <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                    {selectedRole.onDuty} Active / {selectedRole.headcount} Enrolled
-                  </span>
-                </div>
-                <div className="h-2 w-full rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-brand-500 transition-all duration-300"
-                    style={{ width: `${(selectedRole.onDuty / selectedRole.headcount) * 100}%` }}
-                  />
-                </div>
-              </div>
-
-              {/* Designations */}
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">
-                  Designation Hierarchy
-                </p>
-                <div className="space-y-1.5">
-                  {selectedRole.designations.map((d, i) => (
-                    <div key={i} className="flex items-center justify-between rounded-lg border border-gray-100 bg-gray-50/50 px-3 py-2 text-xs dark:border-gray-800 dark:bg-white/[0.01]">
-                      <span className="font-medium text-gray-800 dark:text-gray-200">{d}</span>
-                      <span className="font-mono text-[10px] text-gray-400">Rank {i + 1}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Permissions Matrix */}
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">
-                  RBAC Security Permissions
-                </p>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  {Object.entries(selectedRole.permissions).map(([perm, allowed]) => (
-                    <div
-                      key={perm}
-                      className={`flex items-center gap-2 rounded-lg border p-2 ${
-                        allowed
-                          ? 'border-emerald-200 bg-emerald-50/50 text-emerald-800 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300'
-                          : 'border-gray-200 bg-gray-50/50 text-gray-400 dark:border-gray-800 dark:bg-white/[0.01]'
-                      }`}
-                    >
-                      {allowed ? (
-                        <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
-                      ) : (
-                        <X className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
-                      )}
-                      <span className="capitalize truncate text-[11px] font-medium">
-                        {perm.replace(/([A-Z])/g, ' $1')}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* AI Recommendation */}
-              <div className="rounded-xl border border-brand-200 bg-brand-50/50 p-3.5 dark:border-brand-500/20 dark:bg-brand-500/10">
-                <div className="flex items-center gap-1.5 mb-1.5 text-brand-700 dark:text-brand-300 text-xs font-bold">
-                  <Sparkles className="w-3.5 h-3.5 text-brand-500" />
-                  <span>AI Staffing Recommendation</span>
-                </div>
-                <p className="text-xs text-gray-700 dark:text-gray-300 leading-relaxed">
-                  {selectedRole.aiRecommendation}
-                </p>
-              </div>
-
-              <div className="border-t border-gray-100 pt-3 flex items-center justify-between text-xs dark:border-gray-800">
-                <span className="text-gray-500 dark:text-gray-400">Assigned Shift Codes:</span>
-                <span className="font-medium text-brand-600 dark:text-brand-400">{selectedRole.shifts.join(', ')}</span>
-              </div>
-            </>
-          ) : (
-            <div className="text-center py-12 text-gray-400">
-              <Shield className="w-12 h-12 mx-auto mb-3 opacity-30" />
-              <p className="text-xs">Select any role card to view granular privileges</p>
-            </div>
-          )}
-        </div>
+function Families() {
+  const [category, setCategory] = useState('All');
+  const [query, setQuery] = useState('');
+  const [picked, setPicked] = useState(JOB_FAMILIES[0]);
+  const shown = JOB_FAMILIES.filter((f) => (category === 'All' || f.category === category) && `${f.title} ${f.designations.join(' ')}`.toLowerCase().includes(query.toLowerCase()));
+  const access = [...new Set(picked.accessRoles.flatMap(permissionsFor))].filter((p) => PERMISSION_INFO[p]);
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Tabs id="cat" label="Category" value={category} onChange={setCategory} tabs={['All', 'Medical', 'Administrative', 'Support'].map((c) => ({ id: c, label: c }))} />
+        <div className="relative w-full sm:w-72"><Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" aria-hidden /><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search job groups" placeholder="Job group or designation" className="input-field pl-11" /></div>
       </div>
+      <div className="grid items-start gap-5 xl:grid-cols-[1.3fr_1fr]">
+        <div className="surface overflow-hidden">
+          {shown.length ? <ul className="divide-y divide-line">{shown.map((f) => <li key={f.id}><button type="button" aria-pressed={picked.id === f.id} onClick={() => setPicked(f)} className={cn('flex w-full flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4 text-left transition-colors sm:px-6', picked.id === f.id ? 'bg-accent-soft' : 'hover:bg-well')}>
+            <span className="min-w-0 flex-1 basis-60"><span className="block font-semibold">{f.title}</span><span className="block text-sm text-ink-2">{f.designations.slice(0, 3).join(', ')}{f.designations.length > 3 && ` and ${f.designations.length - 3} more`}</span></span>
+            <span className="w-32"><span className="mb-1.5 block text-sm tabular-nums"><strong className="font-semibold">{f.onDuty}</strong> of {f.headcount} on duty</span><Meter value={(f.onDuty / f.headcount) * 100} label={`${f.title} on duty`} /></span>
+          </button></li>)}</ul> : <EmptyState icon={Users} title="No job group matches" />}
+        </div>
+        <Card className="xl:sticky xl:top-24">
+          <Pill tone="neutral">{picked.category}</Pill><h2 className="mt-2 text-2xl font-semibold tracking-tight">{picked.title}</h2><p className="mt-1 text-ink-2">{picked.description}</p>
+          <dl className="mt-5 space-y-3 text-sm">{[['Salary band', picked.salaryBand.replace(' / mo', ' a month')], ['Shifts', picked.shifts.join(', ')], ['On duty', `${picked.onDuty} of ${picked.headcount}`]].map(([k, v]) => <div key={k} className="flex gap-4"><dt className="w-24 shrink-0 text-ink-2">{k}</dt><dd className="font-medium">{v}</dd></div>)}</dl>
+          <h3 className="mb-2 mt-6 font-semibold">Designations, most senior first</h3><ol className="list-inside list-decimal space-y-1 text-sm">{picked.designations.map((d) => <li key={d}>{d}</li>)}</ol>
+          <h3 className="mb-2 mt-6 font-semibold">What their accounts can open</h3><div className="flex flex-wrap gap-1.5">{access.map((p) => <Pill key={p} tone="neutral">{PERMISSION_INFO[p].label}</Pill>)}</div>
+          <p className="mt-6 flex gap-3 rounded-2xl bg-accent-soft p-4 text-sm"><Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />{picked.aiRecommendation}</p>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+export default function Roles() {
+  const [tab, setTab] = useState('role');
+  const head = JOB_FAMILIES.reduce((n, f) => n + f.headcount, 0);
+  const duty = JOB_FAMILIES.reduce((n, f) => n + f.onDuty, 0);
+  return (
+    <div className="space-y-5">
+      <PageBreadcrumb pageTitle="Roles and access" description="What each role can open, read from the live access rules" items={[{ label: 'Workforce' }, { label: 'Roles and access' }]} />
+      <StatStrip items={[{ label: 'Account roles', value: ALL_ROLES.length, icon: KeyRound }, { label: 'Can see payroll', value: rolesWith('payroll').length, suffix: ' roles', note: rolesWith('payroll').join(', ') }, { label: 'Staff enrolled', value: head, icon: Users }, { label: 'On duty now', value: duty, note: `${Math.round((duty / head) * 100)}% of enrolled staff`, tone: 'ok' }]} />
+      <Tabs value={tab} onChange={setTab} label="Roles views" tabs={[{ id: 'role', label: 'By role' }, { id: 'matrix', label: 'Full matrix' }, { id: 'families', label: 'Job groups' }]} />
+      <TabPanel value={tab}>{tab === 'role' ? <AccessByRole /> : tab === 'matrix' ? <Matrix /> : <Families />}</TabPanel>
     </div>
   );
 }

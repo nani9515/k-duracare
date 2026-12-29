@@ -1,521 +1,233 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Check, ShieldCheck, Ticket, TriangleAlert, Video, Wallet, X } from 'lucide-react';
+import { toast } from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
 import { HOUSEKEEPING_ZONES, LAUNDRY_INVENTORY, SECURITY_POSTS } from '../../data/clinicalData';
-import {
-  Sparkles, Shield, Camera, AlertTriangle, UserCheck, DollarSign,
-  Building2, Users, FileText, CheckCircle2, XCircle, Clock, Calendar,
-  ArrowUpRight, Check, X, ShieldAlert, Video, Eye, RefreshCw
-} from 'lucide-react';
-import { toast } from 'react-hot-toast';
+import { departmentCoverage } from '../../data/employees';
+import { leaveRequests } from '../../data/leaves';
+import { cameraAlerts } from '../../data/cameras';
+import { Avatar, Card, EmptyState, Meter, Pill, Ring, toneFor } from '../ui';
+import DashboardHero, { SHIFT, WorkRow } from './DashboardHero';
+import { cn } from '@/utils';
 
-// 1. HOUSEKEEPING SUPERVISOR DASHBOARD
+const coverTone = (v) => (v >= 90 ? 'ok' : v >= 82 ? 'warn' : 'crit');
+const More = ({ to, children }) => <Link to={to} className="btn-ghost btn-sm">{children}<ArrowRight className="h-4 w-4" aria-hidden /></Link>;
+
 export function HousekeepingSupervisorDashboard() {
   const { user } = useAuth();
   const [zones, setZones] = useState(HOUSEKEEPING_ZONES);
-
-  const handleInspectZone = (zoneName) => {
-    toast.success(`Sanitation audit for "${zoneName}" certified 100% sterile!`);
-    setZones(prev => prev.map(z => z.zone === zoneName ? { ...z, status: 'Clean & Certified', rating: '100% Sterile' } : z));
+  const verify = (name) => {
+    setZones((prev) => prev.map((z) => (z.zone === name ? { ...z, status: 'Clean & Certified', rating: '100% Sterile' } : z)));
+    toast.success(`${name} verified.`);
   };
-
   return (
-    <div className="space-y-6">
-      <div className="glass-card p-6" style={{ background: 'transparent' }}>
-        <span className="text-xs font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full">
-          Sanitation & Facility Hygiene Command
-        </span>
-        <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight mt-1">
-          Housekeeping Operations
-        </h1>
-        <p className="text-sm text-slate-300">
-          Supervisor: <span className="text-emerald-300 font-semibold">{user?.name || 'Mr. Suresh Yadav'}</span> • NABH Infection Control Standard
-        </p>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/10">
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Total Sanitation Staff</p>
-            <p className="text-xl font-bold text-white mt-0.5">54 Staff</p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Present On Shift</p>
-            <p className="text-xl font-bold text-emerald-400 mt-0.5">48 Present</p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Absent / On Leave</p>
-            <p className="text-xl font-bold text-amber-400 mt-0.5">4 Absent, 2 Leave</p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Average Audit Score</p>
-            <p className="text-xl font-bold text-sky-400 mt-0.5">96.8% Clean</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="glass-card p-6 space-y-4">
-        <h2 className="text-base font-bold text-white">Ward & Zone Sanitation Deployments</h2>
-        <div className="space-y-3">
-          {zones.map(z => (
-            <div key={z.zone} className="p-4 rounded-xl bg-white/5 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-bold text-white">{z.zone}</h3>
-                <p className="text-xs text-slate-300">Rostered Staff: <span className="font-semibold text-emerald-300">{z.staff}</span></p>
-                <p className="text-[11px] text-slate-400 mt-0.5">Protocol: {z.frequency} • Last Cleaned: {z.lastCleaned} (Next: {z.nextDue})</p>
-              </div>
-
-              <div className="flex items-center gap-3 self-start sm:self-auto">
-                <span className="text-xs font-mono font-bold text-emerald-400">{z.rating}</span>
-                <button
-                  onClick={() => handleInspectZone(z.zone)}
-                  className="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 text-xs font-semibold"
-                >
-                  Verify Audit
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+    <div className="space-y-5">
+      <DashboardHero title="Housekeeping" detail={`${user?.title}, NABH Infection Control Standard`} shift={SHIFT.A}
+        stats={[
+          { label: 'Sanitation staff', value: 54 }, { label: 'On shift', value: 48, note: '89% of the team', tone: 'ok' },
+          { label: 'Away today', value: 6, note: '4 absent, 2 on leave', tone: 'warn' }, { label: 'Average audit score', value: '96.8%' },
+        ]} />
+      <Card title="Cleaning rounds" description="Verify a zone once you have checked it" flush>
+        <ul className="divide-y divide-line">
+          {zones.map((z) => {
+            const certified = z.status === 'Clean & Certified';
+            const score = parseInt(z.rating, 10);
+            return (
+              <WorkRow key={z.zone} lead={<Ring size={56} stroke={5} value={score} tone={score >= 95 ? 'ok' : 'warn'} label={z.rating}><span className="text-sm font-semibold tabular-nums">{score}</span></Ring>}
+                title={z.zone} detail={z.staff} meta={`${z.frequency}. Last ${z.lastCleaned}, next ${z.nextDue}`}
+                trailing={<><Pill dot>{z.status}</Pill>{certified ? <span className="flex min-w-24 items-center justify-center gap-1.5 text-sm font-semibold text-ok-ink"><Check className="h-4 w-4" aria-hidden />Verified</span> : <button type="button" onClick={() => verify(z.zone)} aria-label={`Verify ${z.zone}`} className="btn-secondary min-w-24">Verify</button>}</>} />
+            );
+          })}
+        </ul>
+      </Card>
     </div>
   );
 }
 
-// 2. DHOBI / LAUNDRY DASHBOARD
 export function DhobiDashboard() {
   const { user } = useAuth();
   return (
-    <div className="space-y-6">
-      <div className="glass-card p-6" style={{ background: 'transparent' }}>
-        <span className="text-xs font-bold uppercase tracking-wider text-sky-400 bg-sky-500/10 border border-sky-500/20 px-2.5 py-0.5 rounded-full">
-          Hospital Linen & Sterile Laundry
-        </span>
-        <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight mt-1">
-          Laundry & Linen Operations
-        </h1>
-        <p className="text-sm text-slate-300">
-          Laundry Master: <span className="text-sky-300 font-semibold">{user?.name || 'Mr. Balaiah'}</span> • Basement Laundry Complex
-        </p>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/10">
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Total Linen Received</p>
-            <p className="text-xl font-bold text-white mt-0.5">150 Pieces</p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Washed & Disinfected</p>
-            <p className="text-xl font-bold text-emerald-400 mt-0.5">130 Clean</p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">In Press / Drying</p>
-            <p className="text-xl font-bold text-amber-400 mt-0.5">20 In Process</p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">OT Sterile Packs</p>
-            <p className="text-xl font-bold text-purple-400 mt-0.5">18 Dispatched</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="glass-card p-6 space-y-4">
-        <h2 className="text-base font-bold text-white">Daily Hospital Linen Batch Ledger</h2>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-white/5 text-slate-300 font-semibold border-b border-white/10">
-              <tr>
-                <th className="p-3">Linen Item Category</th>
-                <th className="p-3">Received Today</th>
-                <th className="p-3">Processed</th>
-                <th className="p-3">Pending Wash</th>
-                <th className="p-3">Cycle Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5 text-slate-300">
-              {LAUNDRY_INVENTORY.map((item, idx) => (
-                <tr key={idx} className="hover:bg-white/5">
-                  <td className="p-3 font-semibold text-white">{item.item}</td>
-                  <td className="p-3 font-mono">{item.received}</td>
-                  <td className="p-3 font-mono text-emerald-400">{item.processed}</td>
-                  <td className="p-3 font-mono text-amber-400">{item.pending}</td>
-                  <td className="p-3">
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-500/20 text-sky-300">
-                      {item.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+    <div className="space-y-5">
+      <DashboardHero title="Laundry and linen" detail={`${user?.title}, basement laundry complex`} shift={SHIFT.G}
+        stats={[
+          { label: 'Received today', value: 150, unit: 'pieces' }, { label: 'Washed', value: 130, note: 'Disinfected', tone: 'ok' },
+          { label: 'Drying or pressing', value: 20, tone: 'warn' }, { label: 'OT sterile packs', value: 18, note: 'Dispatched' },
+        ]} />
+      <Card title="Today’s linen" flush>
+        <ul className="divide-y divide-line">
+          {LAUNDRY_INVENTORY.map((i) => {
+            const pct = (i.processed / i.received) * 100;
+            return (
+              <li key={i.item} className="grid items-center gap-x-8 gap-y-2 px-5 py-4 sm:px-6 md:grid-cols-[1.1fr_1fr_11rem]">
+                <div><p className="font-semibold">{i.item}</p><p className="text-sm text-ink-2">{i.received} received, {i.pending ? `${i.pending} still to wash` : 'all washed'}{i.rejected ? `, ${i.rejected} rejected` : ''}</p></div>
+                <div className="flex items-center gap-4"><Meter value={pct} tone={pct === 100 ? 'ok' : 'accent'} label={`${i.item} washed`} className="h-2.5 flex-1" /><span className="w-16 text-right text-sm font-semibold tabular-nums">{i.processed} / {i.received}</span></div>
+                <div className="md:text-right"><Pill tone={pct === 100 ? 'ok' : toneFor(i.status)}>{i.status}</Pill></div>
+              </li>
+            );
+          })}
+        </ul>
+      </Card>
     </div>
   );
 }
 
-// 3. SECURITY SUPERVISOR DASHBOARD
 export function SecuritySupervisorDashboard() {
   const { user } = useAuth();
+  const open = cameraAlerts.filter((a) => a.status !== 'Resolved');
   return (
-    <div className="space-y-6">
-      <div className="glass-card p-6" style={{ background: 'transparent' }}>
-        <span className="text-xs font-bold uppercase tracking-wider text-teal-400 bg-teal-500/10 border border-teal-500/20 px-2.5 py-0.5 rounded-full">
-          CCTV Command & Guard Operations
-        </span>
-        <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight mt-1">
-          Security Operations Command
-        </h1>
-        <p className="text-sm text-slate-300">
-          Chief Security Officer: <span className="text-teal-300 font-semibold">{user?.name || 'Mr. Nagaraju'}</span> • 24/7 Hospital Surveillance
-        </p>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/10">
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Cameras Online</p>
-            <p className="text-xl font-bold text-emerald-400 mt-0.5">24 Online</p>
-            <p className="text-[10px] text-rose-400">1 Offline (CAM-OT-01)</p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Active AI Alerts</p>
-            <p className="text-xl font-bold text-amber-400 mt-0.5">3 Alerts</p>
-            <p className="text-[10px] text-slate-400">Corridor Loitering</p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Restricted Events</p>
-            <p className="text-xl font-bold text-rose-400 mt-0.5">2 Events</p>
-            <p className="text-[10px] text-rose-300">ICU Entry After Hours</p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Security Guards</p>
-            <p className="text-xl font-bold text-sky-400 mt-0.5">11 / 12 Present</p>
-            <p className="text-[10px] text-emerald-400">100% Post Coverage</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="glass-card p-6 space-y-4">
-        <h2 className="text-base font-bold text-white">Live Guard Post Allocations</h2>
-        <div className="space-y-3">
-          {SECURITY_POSTS.map((sp, idx) => (
-            <div key={idx} className="p-4 rounded-xl bg-white/5 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-bold text-white">{sp.post}</h3>
-                <p className="text-xs text-slate-300">Guard: <span className="font-semibold text-teal-300">{sp.guard}</span> • Shift: {sp.shift}</p>
-                {sp.visitorsLogged !== undefined && (
-                  <p className="text-[11px] text-slate-400 mt-0.5">Visitors Logged: {sp.visitorsLogged} | Vehicle Checks: {sp.vehicleChecks}</p>
-                )}
-              </div>
-              <span className="px-3 py-1 rounded-full text-xs font-bold bg-teal-500/20 text-teal-300 border border-teal-500/30 self-start sm:self-auto">
-                {sp.status}
-              </span>
-            </div>
-          ))}
-        </div>
+    <div className="space-y-5">
+      <DashboardHero title="Security operations" detail={user?.title} shift={SHIFT.G}
+        action={<Link to="/monitor/cameras" className="btn-primary min-h-13 px-6 text-base"><Video className="h-5 w-5" aria-hidden />Open cameras</Link>}
+        stats={[
+          { label: 'Cameras online', value: 24, note: '1 offline (CAM-OT-01)', tone: 'ok' }, { label: 'Active AI alerts', value: 3, note: 'Corridor loitering', tone: 'warn' },
+          { label: 'Restricted entries', value: 2, note: 'ICU after hours', tone: 'crit' }, { label: 'Guards present', value: '11 of 12', note: '100% post coverage' },
+        ]} />
+      <div className="grid items-start gap-5 lg:grid-cols-[1.35fr_1fr]">
+        <Card title="Guard posts" flush>
+          <ul className="divide-y divide-line">
+            {SECURITY_POSTS.map((p) => <WorkRow key={p.post} lead={<Avatar name={p.guard} />} title={p.post} detail={`${p.guard}, ${p.shift}`}
+              meta={p.visitorsLogged !== undefined ? `${p.visitorsLogged} visitors, ${p.vehicleChecks} vehicle checks` : p.checkpointsDone ? `${p.checkpointsDone} checkpoints` : p.alertStatus} trailing={<Pill dot>{p.status}</Pill>} />)}
+          </ul>
+        </Card>
+        <Card title="Needs review" action={<More to="/monitor/alerts">All events</More>} flush>
+          <ul className="divide-y divide-line">{open.slice(0, 4).map((a) => <WorkRow key={a.id} title={a.type} detail={a.message} meta={`${a.camera}, ${a.time}`} trailing={<Pill tone={a.severity === 'Critical' ? 'crit' : 'warn'}>{a.severity}</Pill>} />)}</ul>
+        </Card>
       </div>
     </div>
   );
 }
 
-// 4. SECURITY GUARD DASHBOARD (Main Gate)
 export function SecurityGuardDashboard() {
-  const { user } = useAuth();
-  const [visitorName, setVisitorName] = useState('');
-  const [visitorCount, setVisitorCount] = useState(84);
-
-  const handleLogVisitor = (e) => {
+  const [count, setCount] = useState(84);
+  const [passes, setPasses] = useState([]);
+  const issue = (e) => {
     e.preventDefault();
-    setVisitorCount(c => c + 1);
-    toast.success(`Visitor "${visitorName}" gate pass issued!`);
-    setVisitorName('');
+    const name = new FormData(e.currentTarget).get('visitor');
+    setCount((c) => c + 1);
+    setPasses((p) => [{ name, time: new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) }, ...p]);
+    toast.success(`Gate pass issued to ${name}.`);
+    e.currentTarget.reset();
+    e.currentTarget.elements.visitor.focus();
   };
-
   return (
-    <div className="space-y-6">
-      <div className="glass-card p-6" style={{ background: 'transparent' }}>
-        <span className="text-xs font-bold uppercase tracking-wider text-teal-400 bg-teal-500/10 border border-teal-500/20 px-2.5 py-0.5 rounded-full">
-          Gate Duty & Patrol Post
-        </span>
-        <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight mt-1">
-          Main Gate Security Post
-        </h1>
-        <p className="text-sm text-slate-300">
-          Guard: <span className="text-teal-300 font-semibold">{user?.name || 'Mr. Siva Kumar'}</span> • Shift C (07:00 PM – 08:00 AM)
-        </p>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/10">
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Post Status</p>
-            <p className="text-xl font-bold text-emerald-400 mt-0.5">ON DUTY</p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Visitors Logged</p>
-            <p className="text-xl font-bold text-white mt-0.5">{visitorCount} Entries</p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Vehicle Checks</p>
-            <p className="text-xl font-bold text-teal-400 mt-0.5">32 Vehicles</p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Patrol Checkpoints</p>
-            <p className="text-xl font-bold text-sky-400 mt-0.5">18 / 24 Done</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="glass-card p-6 space-y-4">
-        <h2 className="text-base font-bold text-white">Log Visitor Entry</h2>
-        <form onSubmit={handleLogVisitor} className="flex gap-2">
-          <input
-            type="text"
-            value={visitorName}
-            onChange={e => setVisitorName(e.target.value)}
-            placeholder="Visitor Name & Patient Attending..."
-            className="flex-1 p-2.5 rounded-xl bg-white/10 border border-white/10 text-white text-xs"
-            required
-          />
-          <button type="submit" className="px-4 py-2.5 rounded-xl bg-teal-500 text-slate-950 font-bold text-xs">
-            Issue Gate Pass
-          </button>
-        </form>
+    <div className="space-y-5">
+      <DashboardHero title="Main gate" detail="Shift C, 07:00 PM – 08:00 AM" shift={SHIFT.C}
+        stats={[
+          { label: 'Post status', value: 'On duty', tone: 'ok' }, { label: 'Visitors logged', value: count },
+          { label: 'Vehicle checks', value: 32 }, { label: 'Patrol checkpoints', value: '18 of 24', tone: 'info' },
+        ]} />
+      <div className="grid items-start gap-5 lg:grid-cols-[1.35fr_1fr]">
+        <Card title="Log a visitor">
+          <form onSubmit={issue} className="space-y-4">
+            <label className="block"><span className="mb-2 block text-ink-2">Visitor’s name, and the patient they are visiting</span><input name="visitor" required autoComplete="off" className="input-field min-h-14 text-lg" /></label>
+            <button type="submit" className="btn-primary min-h-14 w-full text-lg sm:w-auto sm:px-10"><Ticket className="h-5 w-5" aria-hidden />Issue gate pass</button>
+          </form>
+        </Card>
+        <Card title="Passes this session" flush>
+          {passes.length ? <ul className="divide-y divide-line">{passes.map((p, i) => <WorkRow key={passes.length - i} title={p.name} trailing={<span className="text-sm text-ink-2">{p.time}</span>} />)}</ul>
+            : <EmptyState icon={Ticket} title="No passes yet">Each pass you issue is listed here with its time.</EmptyState>}
+        </Card>
       </div>
     </div>
   );
 }
 
-// 5. ATTENDANCE OFFICER DASHBOARD
 export function AttendanceOfficerDashboard() {
-  const { user } = useAuth();
   const [corrections, setCorrections] = useState([
-    { id: 'COR-001', name: 'Priya Sharma', dept: 'Reception', type: 'Punch Missing', reason: 'Biometric terminal 2 offline', status: 'Pending' },
-    { id: 'COR-002', name: 'Kavitha Nair', dept: 'OT', type: 'Late Regularization', reason: 'Emergency Cesarean section call', status: 'Pending' },
-    { id: 'COR-003', name: 'Kumar Swamy', dept: 'ICU', type: 'Shift Correction', reason: 'Substituted for nurse on sick leave', status: 'Pending' }
+    { id: 'COR-001', name: 'Priya Sharma', dept: 'Reception', type: 'Punch Missing', reason: 'Biometric terminal 2 offline' },
+    { id: 'COR-002', name: 'Kavitha Nair', dept: 'OT', type: 'Late Regularization', reason: 'Emergency Cesarean section call' },
+    { id: 'COR-003', name: 'Kumar Swamy', dept: 'ICU', type: 'Shift Correction', reason: 'Substituted for nurse on sick leave' },
   ]);
-
-  const handleApprove = (id) => {
-    toast.success(`Correction request ${id} APPROVED and updated in Bio-Terminal DB!`);
-    setCorrections(prev => prev.filter(c => c.id !== id));
+  const decide = (c, approved) => {
+    setCorrections((prev) => prev.filter((x) => x.id !== c.id));
+    toast.success(`${c.name}’s request was ${approved ? 'approved' : 'declined'}.`);
   };
-
   return (
-    <div className="space-y-6">
-      <div className="glass-card p-6" style={{ background: 'transparent' }}>
-        <span className="text-xs font-bold uppercase tracking-wider text-sky-400 bg-sky-500/10 border border-sky-500/20 px-2.5 py-0.5 rounded-full">
-          Biometric Muster & Regularization Operations
-        </span>
-        <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight mt-1">
-          Attendance Operations Center
-        </h1>
-        <p className="text-sm text-slate-300">
-          Attendance Officer: <span className="text-sky-300 font-semibold">{user?.name || 'Mrs. Sarala Devi'}</span> • 3 Biometric Gateways Active
-        </p>
-
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mt-6 pt-5 border-t border-white/10">
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Present Today</p>
-            <p className="text-xl font-bold text-emerald-400 mt-0.5">278 Present</p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Absent</p>
-            <p className="text-xl font-bold text-rose-400 mt-0.5">12 Absent</p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Late Punches</p>
-            <p className="text-xl font-bold text-amber-400 mt-0.5">18 Late</p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Missing Punches</p>
-            <p className="text-xl font-bold text-purple-400 mt-0.5">7 Missing</p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Pending Regularization</p>
-            <p className="text-xl font-bold text-sky-400 mt-0.5">{corrections.length} Requests</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="glass-card p-6 space-y-4">
-        <h2 className="text-base font-bold text-white">Pending Attendance Regularization Requests</h2>
-        {corrections.length > 0 ? (
-          <div className="space-y-3">
-            {corrections.map(c => (
-              <div key={c.id} className="p-4 rounded-xl bg-white/5 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <span className="text-xs font-mono font-bold text-sky-400">{c.id}</span>
-                  <h3 className="text-sm font-bold text-white">{c.name} ({c.dept})</h3>
-                  <p className="text-xs text-amber-300">{c.type}</p>
-                  <p className="text-xs text-slate-400 mt-0.5">Reason: {c.reason}</p>
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => handleApprove(c.id)}
-                    className="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs"
-                  >
-                    Approve Punch
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="text-xs text-emerald-400">All attendance corrections for today have been reviewed and approved!</p>
-        )}
-      </div>
+    <div className="space-y-5">
+      <DashboardHero title="Attendance operations" detail="3 biometric gateways active" shift={SHIFT.G}
+        action={<Link to="/attendance" className="btn-primary">Open today’s muster</Link>}
+        stats={[
+          { label: 'Present', value: 278, tone: 'ok' }, { label: 'Absent', value: 12, tone: 'crit' }, { label: 'Late', value: 18, tone: 'warn' },
+          { label: 'Missing punches', value: 7 }, { label: 'To decide', value: corrections.length, tone: 'info' },
+        ]} />
+      <Card title="Corrections to decide" flush action={<More to="/attendance/corrections">All corrections</More>}>
+        {corrections.length ? (
+          <ul className="divide-y divide-line">
+            {corrections.map((c) => <WorkRow key={c.id} lead={<Avatar name={c.name} />} title={`${c.name}, ${c.dept}`} detail={c.reason} meta={`${c.type}, ${c.id}`}
+              trailing={<><button type="button" onClick={() => decide(c, false)} className="btn-ghost" aria-label={`Decline ${c.name}`}><X className="h-4 w-4" aria-hidden />Decline</button><button type="button" onClick={() => decide(c, true)} className="btn-primary" aria-label={`Approve ${c.name}`}><Check className="h-4 w-4" aria-hidden />Approve</button></>} />)}
+          </ul>
+        ) : <EmptyState icon={Check} title="All corrections are decided">New requests will appear here.</EmptyState>}
+      </Card>
     </div>
   );
 }
 
-// 6. PAYROLL OFFICER DASHBOARD
 export function PayrollOfficerDashboard() {
-  const { user } = useAuth();
+  const stages = [['In this cycle', 326], ['Reviewed', 300], ['Approved by management', 280], ['Finalised and paid', 260]];
   return (
-    <div className="space-y-6">
-      <div className="glass-card p-6" style={{ background: 'transparent' }}>
-        <span className="text-xs font-bold uppercase tracking-wider text-purple-400 bg-purple-500/10 border border-purple-500/20 px-2.5 py-0.5 rounded-full">
-          Compensation & Disbursal Command
-        </span>
-        <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight mt-1">
-          Payroll & Financial Disbursement
-        </h1>
-        <p className="text-sm text-slate-300">
-          Payroll Officer: <span className="text-purple-300 font-semibold">{user?.name || 'Mr. Rajesh Varma'}</span> • September 2026 Batch
-        </p>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/10">
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Employees in Cycle</p>
-            <p className="text-xl font-bold text-white mt-0.5">326 Staff</p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Reviewed</p>
-            <p className="text-xl font-bold text-sky-400 mt-0.5">300 Reviewed</p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Approved by Management</p>
-            <p className="text-xl font-bold text-amber-400 mt-0.5">280 Approved</p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Finalized & Disbursed</p>
-            <p className="text-xl font-bold text-emerald-400 mt-0.5">260 Finalized</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="glass-card p-6 space-y-4">
-        <h2 className="text-base font-bold text-white">Monthly Disbursal Breakdown (INR)</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="p-4 rounded-xl bg-white/5 border border-white/5">
-            <p className="text-xs text-slate-400">Gross Salary</p>
-            <p className="text-xl font-bold text-white mt-1">₹78,40,000</p>
-          </div>
-          <div className="p-4 rounded-xl bg-white/5 border border-white/5">
-            <p className="text-xs text-slate-400">Approved Overtime</p>
-            <p className="text-xl font-bold text-emerald-400 mt-1">₹12,84,000</p>
-          </div>
-          <div className="p-4 rounded-xl bg-white/5 border border-white/5">
-            <p className="text-xs text-slate-400">LOP & Deductions</p>
-            <p className="text-xl font-bold text-rose-400 mt-1">-₹8,20,000</p>
-          </div>
-        </div>
+    <div className="space-y-5">
+      <DashboardHero title="Payroll" detail="September 2026 batch" shift={SHIFT.G}
+        action={<Link to="/payroll/process" className="btn-primary min-h-13 px-6 text-base"><Wallet className="h-5 w-5" aria-hidden />Continue this month’s run</Link>}
+        stats={[{ label: 'Employees in cycle', value: 326 }, { label: 'Reviewed', value: 300, tone: 'info' }, { label: 'Approved', value: 280, note: 'By management', tone: 'warn' }, { label: 'Finalised', value: 260, note: 'Paid out', tone: 'ok' }]} />
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <Card title="Where the batch stands">
+          <ol className="space-y-5">{stages.map(([label, n]) => <li key={label}><div className="mb-2 flex justify-between text-sm"><span className="font-medium">{label}</span><span className="tabular-nums text-ink-2">{n} staff</span></div><Meter value={(n / 326) * 100} label={label} className="h-3" /></li>)}</ol>
+        </Card>
+        <Card title="September in rupees">
+          <dl className="divide-y divide-line">{[['Gross salary', '₹78,40,000'], ['Approved overtime', '+ ₹12,84,000', 'text-ok-ink'], ['LOP and deductions', '− ₹8,20,000', 'text-crit-ink']].map(([k, v, c]) => <div key={k} className="flex items-baseline justify-between gap-4 py-4 first:pt-0"><dt className="text-ink-2">{k}</dt><dd className={cn('text-2xl font-semibold tabular-nums tracking-tight', c)}>{v}</dd></div>)}</dl>
+        </Card>
       </div>
     </div>
   );
 }
 
-// 7. HOSPITAL MANAGEMENT DASHBOARD
+function CoverageList({ rows }) {
+  return <ul className="space-y-4">{rows.map((d) => <li key={d.dept}><div className="mb-1.5 flex justify-between gap-4 text-sm"><span className="font-medium">{d.dept}</span><span className="tabular-nums text-ink-2">{d.present} of {d.required}<strong className="ml-3 inline-block w-10 text-right font-semibold text-ink">{d.coverage}%</strong></span></div><Meter value={d.coverage} tone={coverTone(d.coverage)} label={`${d.dept} coverage`} className="h-2.5" /></li>)}</ul>;
+}
+
 export function ManagementDashboard() {
-  const { user } = useAuth();
   return (
-    <div className="space-y-6">
-      <div className="glass-card p-6" style={{ background: 'transparent' }}>
-        <span className="text-xs font-bold uppercase tracking-wider text-sky-400 bg-sky-500/10 border border-sky-500/20 px-2.5 py-0.5 rounded-full">
-          Executive Hospital Command
-        </span>
-        <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight mt-1">
-          Hospital Executive Overview
-        </h1>
-        <p className="text-sm text-slate-300">
-          Managing Director: <span className="text-sky-300 font-semibold">{user?.name || 'Sri P. Venkateswara Rao'}</span> • 120 Beds • NABH Accredited
-        </p>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/10">
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Total Workforce</p>
-            <p className="text-2xl font-bold text-white mt-0.5">326</p>
-            <p className="text-[11px] text-emerald-400 mt-0.5">278 Present (85%)</p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Current Inpatients</p>
-            <p className="text-2xl font-bold text-sky-400 mt-0.5">142</p>
-            <p className="text-[11px] text-slate-400 mt-0.5">88% Bed Occupancy</p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Doctors Available</p>
-            <p className="text-2xl font-bold text-emerald-400 mt-0.5">18</p>
-            <p className="text-[11px] text-slate-400 mt-0.5">All Specialties Staffed</p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Staffing & Ops Alerts</p>
-            <p className="text-2xl font-bold text-amber-400 mt-0.5">4 Alerts</p>
-            <p className="text-[11px] text-amber-300 mt-0.5">Actionable insights</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="glass-card p-6 space-y-4">
-        <h2 className="text-base font-bold text-white">Departmental Operations Summary Cards</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="p-4 rounded-xl bg-white/5 border border-white/5">
-            <h3 className="text-sm font-bold text-sky-400">Intensive Care Unit (ICU)</h3>
-            <p className="text-xs text-slate-300 mt-1">Staff: 42 | Present: 36 (86% coverage)</p>
-            <p className="text-xs text-emerald-400 mt-1">Inpatients: 18 Beds Active</p>
-          </div>
-          <div className="p-4 rounded-xl bg-white/5 border border-white/5">
-            <h3 className="text-sm font-bold text-indigo-400">Outpatient (OPD)</h3>
-            <p className="text-xs text-slate-300 mt-1">Staff: 38 | Present: 31 (82% coverage)</p>
-            <p className="text-xs text-emerald-400 mt-1">Footfall: 74 Consultations</p>
-          </div>
-          <div className="p-4 rounded-xl bg-white/5 border border-white/5">
-            <h3 className="text-sm font-bold text-cyan-400">Diagnostic Laboratory</h3>
-            <p className="text-xs text-slate-300 mt-1">Staff: 16 | Present: 15 (94% coverage)</p>
-            <p className="text-xs text-cyan-300 mt-1">Workload: 28 Samples Accessioned</p>
-          </div>
-        </div>
+    <div className="space-y-5">
+      <DashboardHero title="Hospital overview" detail="120 Beds, NABH Accredited"
+        stats={[
+          { label: 'Workforce', value: 326, note: '278 present (85%)' }, { label: 'Inpatients', value: 142, note: '88% bed occupancy' },
+          { label: 'Doctors available', value: 18, note: 'All specialties staffed', tone: 'ok' }, { label: 'Staffing alerts', value: 4, note: 'Need a decision', tone: 'warn' },
+        ]}>
+        <div className="flex items-center gap-5"><Ring size={120} value={85} tone="ok" label="85% of staff present"><span className="text-3xl font-semibold leading-none tabular-nums">85%</span></Ring><p className="max-w-32 text-sm text-ink-2">of the workforce is here today</p></div>
+      </DashboardHero>
+      <div className="grid items-start gap-5 lg:grid-cols-[1.2fr_1fr]">
+        <Card title="Cover by department" action={<More to="/departments">Departments</More>}><CoverageList rows={[...departmentCoverage].sort((a, b) => a.coverage - b.coverage).slice(0, 7)} /></Card>
+        <Card title="Department summary" flush>
+          <ul className="divide-y divide-line">
+            {[['Intensive Care Unit (ICU)', '36 of 42 present', '18 beds active', 86], ['Outpatient (OPD)', '31 of 38 present', '74 consultations', 82], ['Diagnostic Laboratory', '15 of 16 present', '28 samples', 94]].map(([t, d, m, v]) => (
+              <WorkRow key={t} lead={<Ring size={60} stroke={6} value={v} tone={coverTone(v)} label={`${v}% coverage`}><span className="text-sm font-semibold tabular-nums">{v}%</span></Ring>} title={t} detail={d} meta={m} />
+            ))}
+          </ul>
+        </Card>
       </div>
     </div>
   );
 }
 
-// 8. DEPARTMENT HEAD / HOD DASHBOARD
 export function HodDashboard() {
   const { user } = useAuth();
+  const pending = leaveRequests.filter((l) => l.department === user?.deptScope && l.status === 'Pending');
   return (
-    <div className="space-y-6">
-      <div className="glass-card p-6" style={{ background: 'transparent' }}>
-        <span className="text-xs font-bold uppercase tracking-wider text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-0.5 rounded-full">
-          Department Head Operations
-        </span>
-        <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight mt-1">
-          {user?.dept || 'Critical Care Medicine'} — HOD Command
-        </h1>
-        <p className="text-sm text-slate-300">
-          HOD: <span className="text-indigo-300 font-semibold">{user?.name || 'Dr. Ramesh Babu'}</span> • Departmental Scope
-        </p>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/10">
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Department Staff</p>
-            <p className="text-xl font-bold text-white mt-0.5">42 Staff</p>
+    <div className="space-y-5">
+      <DashboardHero title={user?.dept} detail={user?.title} shift={SHIFT.G}
+        stats={[{ label: 'Department staff', value: 42 }, { label: 'On duty', value: 36, tone: 'ok' }, { label: 'Away', value: 6, note: '4 on leave, 2 absent', tone: 'warn' }, { label: 'Shift coverage', value: '86%', note: 'Optimal' }]} />
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <Card title="Leave waiting for you" flush action={<More to="/leave/pending">All requests</More>}>
+          {pending.length ? <ul className="divide-y divide-line">{pending.map((l) => <WorkRow key={l.id} lead={<Avatar name={l.employeeName} />} title={l.employeeName} detail={`${l.leaveType}, ${l.days} days`} meta={l.reason} trailing={<Link to="/leave/pending" className="btn-secondary btn-sm">Review</Link>} />)}</ul>
+            : <EmptyState icon={ShieldCheck} title="Nothing waiting" />}
+        </Card>
+        <Card title="Your department today">
+          <div className="flex flex-wrap items-center gap-8">
+            <Ring size={150} stroke={13} value={86} tone="warn" label="86% shift coverage"><span className="text-3xl font-semibold leading-none tabular-nums">86%</span><span className="mt-1 text-xs text-ink-2">covered</span></Ring>
+            <div className="min-w-48 flex-1 space-y-3 text-sm"><p className="flex gap-2.5"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warn-ink" aria-hidden />Six people are away today. Check tonight’s roster before approving more leave.</p><More to="/shifts/roster">Open the roster</More></div>
           </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Present On Duty</p>
-            <p className="text-xl font-bold text-emerald-400 mt-0.5">36 Present</p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">On Leave / Absent</p>
-            <p className="text-xl font-bold text-amber-400 mt-0.5">4 Leave, 2 Absent</p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-slate-400">Shift Coverage</p>
-            <p className="text-xl font-bold text-sky-400 mt-0.5">86% Optimal</p>
-          </div>
-        </div>
+        </Card>
       </div>
     </div>
   );

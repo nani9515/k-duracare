@@ -88,14 +88,14 @@ function WeeklyRoster() {
   };
 
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden dark:border-gray-800 dark:bg-white/[0.03]">
+    <div className="surface overflow-hidden">
       {/* Header bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-4 dark:border-gray-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => setWeekOffset(w => w - 1)}>
             <ChevronLeft className="w-4 h-4" />
           </Button>
-          <span className="text-sm font-bold text-gray-900 dark:text-white px-1">
+          <span className="text-sm font-semibold text-ink px-1">
             {weekDates[0].toLocaleDateString("en-IN", { day: "numeric", month: "short" })} – {weekDates[6].toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
           </span>
           <Button variant="outline" size="sm" onClick={() => setWeekOffset(w => w + 1)}>
@@ -130,11 +130,11 @@ function WeeklyRoster() {
       </div>
 
       {/* Shift legend */}
-      <div className="flex flex-wrap items-center gap-4 bg-gray-50/70 px-5 py-2.5 text-xs border-b border-gray-200 dark:bg-white/[0.01] dark:border-gray-800">
+      <div className="flex flex-wrap items-center gap-4 bg-well px-5 py-2.5 text-xs border-b border-line">
         {SHIFTS.map(s => (
-          <span key={s.id} className="flex items-center gap-1.5 font-medium text-gray-700 dark:text-gray-300">
+          <span key={s.id} className="flex items-center gap-1.5 font-medium text-ink">
             <span
-              className="inline-flex h-5 w-5 items-center justify-center rounded font-mono font-bold text-[10px]"
+              className="inline-flex h-5 w-5 items-center justify-center rounded font-mono font-semibold text-2xs"
               style={{ backgroundColor: `${s.color}20`, color: s.color }}
             >
               {s.id}
@@ -142,41 +142,41 @@ function WeeklyRoster() {
             {s.name} ({s.start}–{s.end})
           </span>
         ))}
-        <span className="text-gray-400 dark:text-gray-500 font-mono">Off = Scheduled Off</span>
+        <span className="text-ink-3 font-mono">Off = Scheduled Off</span>
       </div>
 
       {/* Roster Table */}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[700px] border-collapse text-sm">
           <thead>
-            <tr className="border-b border-gray-200 bg-gray-50/50 dark:border-gray-800 dark:bg-white/[0.02]">
+            <tr className="border-b border-line bg-well">
               <th className="table-header w-52">Employee</th>
               {DAYS_ABBR.map((d, i) => (
                 <th
                   key={d}
                   className={`table-header text-center ${
                     weekOffset === 0 && i === todayCol
-                      ? "bg-brand-50/60 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400"
+                      ? "bg-accent-soft text-accent-ink"
                       : ""
                   }`}
                 >
-                  <div className="font-bold">{d}</div>
-                  <div className="text-[10px] font-normal text-gray-400">{weekDates[i].getDate()}</div>
+                  <div className="font-semibold">{d}</div>
+                  <div className="text-2xs font-normal text-ink-3">{weekDates[i].getDate()}</div>
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+          <tbody className="divide-y divide-line">
             {visible.map(emp => (
               <tr key={emp.empId} className="table-row">
                 <td className="table-cell">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-50 text-brand-600 font-bold text-xs dark:bg-brand-500/10 dark:text-brand-400 flex-shrink-0">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-soft text-accent-ink font-semibold text-xs flex-shrink-0">
                       {emp.name.charAt(0)}
                     </div>
                     <div>
-                      <p className="font-semibold text-gray-900 dark:text-white text-xs">{emp.name}</p>
-                      <p className="text-[10px] text-gray-500 dark:text-gray-400 font-mono">{emp.dept}</p>
+                      <p className="font-semibold text-ink text-xs">{emp.name}</p>
+                      <p className="text-2xs text-ink-2 font-mono">{emp.dept}</p>
                     </div>
                   </div>
                 </td>
@@ -187,24 +187,24 @@ function WeeklyRoster() {
                     <td
                       key={di}
                       className={`table-cell text-center ${
-                        isToday ? "bg-brand-50/20 dark:bg-brand-500/[0.03]" : ""
+                        isToday ? "bg-accent-soft" : ""
                       }`}
                     >
                       {editMode ? (
                         <select
                           value={sid}
                           onChange={e => changeShift(emp.empId, di, e.target.value)}
-                          className="rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-[11px] font-bold py-1 px-1 text-center w-full"
+                          className="rounded border border-line bg-raised text-2xs font-semibold py-1 px-1 text-center w-full"
                           style={{ color: shift?.color }}
                         >
                           {SHIFTS.map(s => <option key={s.id} value={s.id}>{s.id}</option>)}
                           <option value="Off">Off</option>
                         </select>
                       ) : sid === "Off" ? (
-                        <span className="text-[11px] text-gray-400 dark:text-gray-500 font-mono font-medium">Off</span>
+                        <span className="text-2xs text-ink-3 font-mono font-medium">Off</span>
                       ) : (
                         <span
-                          className="inline-flex items-center justify-center rounded-md px-2 py-0.5 font-mono text-xs font-bold"
+                          className="inline-flex items-center justify-center rounded-md px-2 py-0.5 font-mono text-xs font-semibold"
                           style={{
                             backgroundColor: shift ? `${shift.color}15` : "transparent",
                             color: shift?.color || "#465fff",
@@ -238,32 +238,32 @@ function CoverageMatrix() {
           const cov   = dept.coverage || 85;
           const total   = dept.total || dept.required || 20;
           const present = dept.present || Math.round(cov * 0.01 * total);
-          const colorClass = cov >= 90 ? "text-emerald-600 dark:text-emerald-400" : cov >= 75 ? "text-amber-600 dark:text-amber-400" : "text-rose-600 dark:text-rose-400";
-          const barBg = cov >= 90 ? "bg-emerald-500" : cov >= 75 ? "bg-amber-500" : "bg-rose-500";
+          const colorClass = cov >= 90 ? "text-ok-ink" : cov >= 75 ? "text-warn-ink" : "text-crit-ink";
+          const barBg = cov >= 90 ? "bg-ok" : cov >= 75 ? "bg-warn" : "bg-crit";
 
           return (
-            <div key={dept.dept} className="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
+            <div key={dept.dept} className="surface p-5">
               <div className="flex items-center justify-between mb-3">
                 <div>
-                  <h3 className="text-sm font-bold text-gray-900 dark:text-white">{dept.dept}</h3>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">{dept.category || "Clinical Station"}</p>
+                  <h3 className="text-sm font-semibold text-ink">{dept.dept}</h3>
+                  <p className="text-xs text-ink-2">{dept.category || "Clinical Station"}</p>
                 </div>
                 <div className="text-right">
-                  <p className={`text-2xl font-bold font-mono ${colorClass}`}>{cov}%</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 font-mono">{present}/{total} on floor</p>
+                  <p className={`text-2xl font-semibold font-mono ${colorClass}`}>{cov}%</p>
+                  <p className="text-xs text-ink-2 font-mono">{present}/{total} on floor</p>
                 </div>
               </div>
 
               {/* Progress bar */}
-              <div className="h-2 w-full rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden mb-3">
-                <div className={`h-full rounded-full ${barBg} transition-all duration-500`} style={{ width: `${cov}%` }} />
+              <div className="h-2 w-full rounded-full bg-well-2 overflow-hidden mb-3">
+                <div className={`h-full rounded-full ${barBg} transition duration-500`} style={{ width: `${cov}%` }} />
               </div>
 
               <div className="grid grid-cols-3 gap-2 text-center text-xs">
                 {["Morning", "Evening", "Night"].map((sh, si) => (
-                  <div key={sh} className="rounded-lg border border-gray-100 bg-gray-50/60 p-2 dark:border-gray-800 dark:bg-white/[0.02]">
-                    <span className="text-gray-500 dark:text-gray-400 block text-[10px]">{sh}</span>
-                    <span className="font-mono font-bold text-gray-800 dark:text-gray-200">
+                  <div key={sh} className="rounded-lg border border-line bg-well p-2">
+                    <span className="text-ink-2 block text-2xs">{sh}</span>
+                    <span className="font-mono font-semibold text-ink">
                       {Math.round(present / 3) + (si === 0 ? 1 : 0)}
                     </span>
                   </div>
@@ -271,7 +271,7 @@ function CoverageMatrix() {
               </div>
 
               {cov < 80 && (
-                <div className="mt-3 flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50/70 p-2 text-xs text-rose-700 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-400">
+                <div className="mt-3 flex items-center gap-2 rounded-lg border border-crit/30 bg-crit-soft p-2 text-xs text-crit-ink">
                   <AlertTriangle className="w-4 h-4 flex-shrink-0" />
                   <span>Below 80% staffing minimum — immediate floater nurse recommended</span>
                 </div>
@@ -282,18 +282,18 @@ function CoverageMatrix() {
       </div>
 
       {/* Hourly Occupancy Heatmap */}
-      <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
+      <div className="surface p-6">
         <div className="mb-4">
-          <h3 className="text-base font-bold text-gray-900 dark:text-white">Hourly Occupancy & Sensor Heatmap</h3>
-          <p className="text-xs text-gray-500 dark:text-gray-400">Station sensor telemetry corroborating physical presence</p>
+          <h3 className="text-base font-semibold text-ink">Hourly Occupancy & Sensor Heatmap</h3>
+          <p className="text-xs text-ink-2">Station sensor telemetry corroborating physical presence</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full border-separate border-spacing-1.5 text-xs">
             <thead>
               <tr>
-                <th className="w-36 text-left font-semibold text-gray-500 dark:text-gray-400 p-1">Department</th>
+                <th className="w-36 text-left font-semibold text-ink-2 p-1">Department</th>
                 {HOURS.map(h => (
-                  <th key={h} className="text-center font-mono text-[11px] text-gray-400 dark:text-gray-500 p-1">
+                  <th key={h} className="text-center font-mono text-2xs text-ink-3 p-1">
                     {h}:00
                   </th>
                 ))}
@@ -302,20 +302,20 @@ function CoverageMatrix() {
             <tbody>
               {coverage.slice(0, 6).map(dept => (
                 <tr key={dept.dept}>
-                  <td className="font-medium text-gray-800 dark:text-gray-200 p-1 whitespace-nowrap">{dept.dept}</td>
+                  <td className="font-medium text-ink p-1 whitespace-nowrap">{dept.dept}</td>
                   {HOURS.map((h, hi) => {
                     const base = dept.coverage || 80;
                     const intensity = Math.min(100, Math.max(40, base + Math.sin(hi + (dept.dept.charCodeAt(0) % 6)) * 15));
                     const isHigh = intensity >= 85;
                     const isMed = intensity >= 65 && intensity < 85;
                     const cellBg = isHigh
-                      ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-400"
+                      ? "bg-ok-soft text-ok-ink"
                       : isMed
-                      ? "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-400"
-                      : "bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-400";
+                      ? "bg-warn-soft text-warn-ink"
+                      : "bg-crit-soft text-crit-ink";
                     return (
                       <td key={h} className="p-0.5">
-                        <div className={`h-7 rounded flex items-center justify-center font-mono text-[10px] font-bold ${cellBg}`}>
+                        <div className={`h-7 rounded flex items-center justify-center font-mono text-2xs font-semibold ${cellBg}`}>
                           {Math.round(intensity)}%
                         </div>
                       </td>
@@ -355,10 +355,10 @@ function AttendanceHistory() {
   const pageData   = filtered.slice(page * PER_PAGE, (page + 1) * PER_PAGE);
 
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden dark:border-gray-800 dark:bg-white/[0.03]">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 p-4 dark:border-gray-800">
+    <div className="surface overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
         <div className="relative flex-1 min-w-[220px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-3" />
           <input
             type="text"
             placeholder="Search employee name or ID..."
@@ -380,7 +380,7 @@ function AttendanceHistory() {
         >
           {depts.map(d => <option key={d} value={d}>{d === "All" ? "All Departments" : d}</option>)}
         </select>
-        <span className="text-xs font-mono text-gray-500 dark:text-gray-400 ml-auto">
+        <span className="text-xs font-mono text-ink-2 ml-auto">
           {filtered.length} total entries
         </span>
       </div>
@@ -388,30 +388,30 @@ function AttendanceHistory() {
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-sm">
           <thead>
-            <tr className="border-b border-gray-200 bg-gray-50/50 dark:border-gray-800 dark:bg-white/[0.02]">
+            <tr className="border-b border-line bg-well">
               {["Date", "Employee", "Department", "Shift", "Check In", "Check Out", "Status", "Overtime"].map(h => (
                 <th key={h} className="table-header">{h}</th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+          <tbody className="divide-y divide-line">
             {pageData.map((rec, i) => (
               <tr key={rec.id || i} className="table-row">
-                <td className="table-cell font-mono text-xs text-gray-500 dark:text-gray-400">{rec.date}</td>
+                <td className="table-cell font-mono text-xs text-ink-2">{rec.date}</td>
                 <td className="table-cell">
-                  <p className="font-semibold text-gray-900 dark:text-white text-xs">{rec.employeeName}</p>
-                  <p className="text-[10px] text-gray-500 dark:text-gray-400 font-mono">{rec.employeeId}</p>
+                  <p className="font-semibold text-ink text-xs">{rec.employeeName}</p>
+                  <p className="text-2xs text-ink-2 font-mono">{rec.employeeId}</p>
                 </td>
-                <td className="table-cell text-xs text-gray-600 dark:text-gray-400">{rec.department}</td>
-                <td className="table-cell text-xs text-gray-500 dark:text-gray-400 font-mono">{rec.shift || "General"}</td>
-                <td className="table-cell font-mono text-xs text-emerald-600 dark:text-emerald-400">{rec.checkIn || "—"}</td>
-                <td className="table-cell font-mono text-xs text-brand-600 dark:text-brand-400">{rec.checkOut || "—"}</td>
+                <td className="table-cell text-xs text-ink-2">{rec.department}</td>
+                <td className="table-cell text-xs text-ink-2 font-mono">{rec.shift || "General"}</td>
+                <td className="table-cell font-mono text-xs text-ok-ink">{rec.checkIn || "—"}</td>
+                <td className="table-cell font-mono text-xs text-accent-ink">{rec.checkOut || "—"}</td>
                 <td className="table-cell">{getStatusBadge(rec.status)}</td>
                 <td className="table-cell font-mono text-xs">
                   {rec.overtime > 0 ? (
-                    <span className="text-amber-600 dark:text-amber-400 font-bold">+{rec.overtime}m</span>
+                    <span className="text-warn-ink font-semibold">+{rec.overtime}m</span>
                   ) : (
-                    <span className="text-gray-400">—</span>
+                    <span className="text-ink-3">—</span>
                   )}
                 </td>
               </tr>
@@ -421,11 +421,11 @@ function AttendanceHistory() {
       </div>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between border-t border-gray-200 p-4 dark:border-gray-800">
+        <div className="flex items-center justify-between border-t border-line p-4">
           <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(0, p - 1))} disabled={page === 0}>
             <ChevronLeft className="w-4 h-4" /> Previous
           </Button>
-          <span className="text-xs text-gray-500 dark:text-gray-400 font-mono">
+          <span className="text-xs text-ink-2 font-mono">
             Page {page + 1} of {totalPages}
           </span>
           <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))} disabled={page === totalPages - 1}>
@@ -470,12 +470,12 @@ export default function Attendance() {
   const presentPct = Math.round((presentVal / totalVal) * 100);
 
   const statItems = [
-    { label: "Present Today", value: presentVal, color: "text-emerald-600 dark:text-emerald-400" },
-    { label: "Absent",        value: stats.absent || 18, color: "text-rose-600 dark:text-rose-400" },
-    { label: "On Leave",      value: stats.onLeave || 12, color: "text-amber-600 dark:text-amber-400" },
-    { label: "Late Punches",  value: stats.late || 8, color: "text-orange-600 dark:text-orange-400" },
-    { label: "Weekly Off",    value: stats.weeklyOff || 4, color: "text-gray-600 dark:text-gray-400" },
-    { label: "Floor Coverage",value: `${presentPct}%`, color: "text-brand-600 dark:text-brand-400" },
+    { label: "Present Today", value: presentVal, color: "text-ok-ink" },
+    { label: "Absent",        value: stats.absent || 18, color: "text-crit-ink" },
+    { label: "On Leave",      value: stats.onLeave || 12, color: "text-warn-ink" },
+    { label: "Late Punches",  value: stats.late || 8, color: "text-warn-ink" },
+    { label: "Weekly Off",    value: stats.weeklyOff || 4, color: "text-ink-2" },
+    { label: "Floor Coverage",value: `${presentPct}%`, color: "text-accent-ink" },
   ];
 
   const TABS = [
@@ -498,7 +498,7 @@ export default function Attendance() {
           ]}
         />
         <div className="flex items-center gap-2.5">
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-400">
+          <div className="inline-flex items-center gap-2 rounded-full border border-ok/30 bg-ok-soft px-3 py-1 text-xs font-semibold text-ok-ink">
             <span className="live-dot" /> Live Biometric Stream
           </div>
           <Button variant="outline" size="sm" startIcon={<Download className="w-4 h-4" />}>
@@ -510,23 +510,23 @@ export default function Attendance() {
       {/* Stats Grid */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {statItems.map(item => (
-          <div key={item.label} className="rounded-2xl border border-gray-200 bg-white p-4 text-center shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
-            <p className={`text-2xl font-bold font-mono sm:text-3xl ${item.color}`}>{item.value}</p>
-            <p className="mt-1 text-xs font-medium text-gray-500 dark:text-gray-400">{item.label}</p>
+          <div key={item.label} className="surface p-4 text-center">
+            <p className={`text-2xl font-semibold font-mono sm:text-3xl ${item.color}`}>{item.value}</p>
+            <p className="mt-1 text-xs font-medium text-ink-2">{item.label}</p>
           </div>
         ))}
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-gray-200 bg-gray-100 p-1.5 dark:border-gray-800 dark:bg-gray-900/60 w-fit">
+      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-well-2 p-1.5 w-fit">
         {TABS.map(tab => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition-all ${
+            className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition ${
               activeTab === tab.id
-                ? "bg-white text-brand-600 shadow-xs dark:bg-brand-500 dark:text-white"
-                : "text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
+                ? "bg-raised text-accent-ink"
+                : "text-ink-2 hover:text-ink"
             }`}
           >
             {tab.label}
@@ -536,10 +536,10 @@ export default function Attendance() {
 
       {/* TODAY'S MUSTER */}
       {activeTab === "today" && (
-        <div className="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden dark:border-gray-800 dark:bg-white/[0.03]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 p-4 dark:border-gray-800">
+        <div className="surface overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
             <div className="relative flex-1 min-w-[220px]">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-3" />
               <input
                 type="text"
                 placeholder="Search employee name or ID..."
@@ -565,7 +565,7 @@ export default function Attendance() {
             >
               {depts.map(d => <option key={d} value={d}>{d === "All" ? "All Departments" : d}</option>)}
             </select>
-            <span className="text-xs font-mono text-gray-500 dark:text-gray-400 ml-auto">
+            <span className="text-xs font-mono text-ink-2 ml-auto">
               Showing {filtered.length} of {attendanceData.length}
             </span>
           </div>
@@ -573,43 +573,43 @@ export default function Attendance() {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-sm">
               <thead>
-                <tr className="border-b border-gray-200 bg-gray-50/50 dark:border-gray-800 dark:bg-white/[0.02]">
+                <tr className="border-b border-line bg-well">
                   {["Employee", "Department", "Shift", "Check In", "Check Out", "Status", "AI Sensor Note"].map(h => (
                     <th key={h} className="table-header">{h}</th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+              <tbody className="divide-y divide-line">
                 {filtered.slice(0, 30).map((emp, i) => (
                   <tr key={emp.employeeId || i} className="table-row">
                     <td className="table-cell">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-50 text-brand-600 font-bold text-xs dark:bg-brand-500/10 dark:text-brand-400 flex-shrink-0">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-soft text-accent-ink font-semibold text-xs flex-shrink-0">
                           {(emp.employeeName || emp.name || "U").charAt(0)}
                         </div>
                         <div>
-                          <p className="font-semibold text-gray-900 dark:text-white text-xs">
+                          <p className="font-semibold text-ink text-xs">
                             {emp.employeeName || emp.name}
                           </p>
-                          <p className="text-[10px] text-gray-500 dark:text-gray-400 font-mono">
+                          <p className="text-2xs text-ink-2 font-mono">
                             {emp.employeeId || emp.id}
                           </p>
                         </div>
                       </div>
                     </td>
-                    <td className="table-cell text-xs text-gray-600 dark:text-gray-400">{emp.department}</td>
-                    <td className="table-cell text-xs text-gray-500 dark:text-gray-400 font-mono">{emp.shift || "General"}</td>
-                    <td className="table-cell font-mono text-xs text-emerald-600 dark:text-emerald-400 font-semibold">{emp.checkIn || "—"}</td>
-                    <td className="table-cell font-mono text-xs text-brand-600 dark:text-brand-400 font-semibold">{emp.checkOut || "—"}</td>
+                    <td className="table-cell text-xs text-ink-2">{emp.department}</td>
+                    <td className="table-cell text-xs text-ink-2 font-mono">{emp.shift || "General"}</td>
+                    <td className="table-cell font-mono text-xs text-ok-ink font-semibold">{emp.checkIn || "—"}</td>
+                    <td className="table-cell font-mono text-xs text-accent-ink font-semibold">{emp.checkOut || "—"}</td>
                     <td className="table-cell">{getStatusBadge(emp.status)}</td>
                     <td className="table-cell">
                       {emp.aiNote ? (
-                        <div className="flex items-center gap-1.5 text-xs text-brand-700 dark:text-brand-300">
-                          <Sparkles className="w-3.5 h-3.5 flex-shrink-0 text-brand-500" />
+                        <div className="flex items-center gap-1.5 text-xs text-accent-ink">
+                          <Sparkles className="w-3.5 h-3.5 flex-shrink-0 text-accent-ink" />
                           <span className="truncate max-w-[260px]">{emp.aiNote}</span>
                         </div>
                       ) : (
-                        <span className="text-gray-400 text-xs">—</span>
+                        <span className="text-ink-3 text-xs">—</span>
                       )}
                     </td>
                   </tr>
@@ -628,37 +628,37 @@ export default function Attendance() {
       {activeTab === "corrections" && (
         <div className="space-y-4">
           {corrections.map(corr => (
-            <div key={corr.id} className="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
+            <div key={corr.id} className="surface p-5">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div className="flex-1 space-y-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="light" color="primary" size="sm">
                       <span className="font-mono">{corr.id}</span>
                     </Badge>
-                    <span className="text-sm font-bold text-gray-900 dark:text-white">{corr.name}</span>
-                    <span className="text-xs text-gray-500 dark:text-gray-400">· {corr.dept}</span>
-                    <span className="text-xs text-gray-400 font-mono">· {corr.date}</span>
+                    <span className="text-sm font-semibold text-ink">{corr.name}</span>
+                    <span className="text-xs text-ink-2">· {corr.dept}</span>
+                    <span className="text-xs text-ink-3 font-mono">· {corr.date}</span>
                     <Badge variant="light" color="warning" size="sm">{corr.type}</Badge>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-3 text-xs dark:border-rose-500/20 dark:bg-rose-500/10">
-                      <p className="font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wider text-[10px] mb-1">Original Biometric Entry</p>
-                      <p className="font-mono text-gray-800 dark:text-gray-200">{corr.original}</p>
+                    <div className="rounded-xl border border-crit/30 bg-crit-soft p-3 text-xs">
+                      <p className="font-semibold text-crit-ink text-2xs mb-1">Original Biometric Entry</p>
+                      <p className="font-mono text-ink">{corr.original}</p>
                     </div>
-                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 text-xs dark:border-emerald-500/20 dark:bg-emerald-500/10">
-                      <p className="font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider text-[10px] mb-1">Requested Regularization</p>
-                      <p className="font-mono text-gray-800 dark:text-gray-200">{corr.requested}</p>
+                    <div className="rounded-xl border border-ok/30 bg-ok-soft p-3 text-xs">
+                      <p className="font-semibold text-ok-ink text-2xs mb-1">Requested Regularization</p>
+                      <p className="font-mono text-ink">{corr.requested}</p>
                     </div>
                   </div>
 
-                  <p className="text-xs text-gray-600 dark:text-gray-400">
-                    <strong className="text-gray-700 dark:text-gray-300">Staff Note: </strong>
+                  <p className="text-xs text-ink-2">
+                    <strong className="text-ink">Staff Note: </strong>
                     {corr.reason}
                   </p>
 
-                  <div className="flex items-start gap-2 rounded-xl border border-brand-200 bg-brand-50/50 p-3 text-xs text-brand-800 dark:border-brand-500/20 dark:bg-brand-500/10 dark:text-brand-300">
-                    <Sparkles className="w-4 h-4 flex-shrink-0 text-brand-500 mt-0.5" />
+                  <div className="flex items-start gap-2 rounded-xl border border-accent/30 bg-accent-soft p-3 text-xs text-accent-ink">
+                    <Sparkles className="w-4 h-4 flex-shrink-0 text-accent-ink mt-0.5" />
                     <p>{corr.aiNote}</p>
                   </div>
                 </div>

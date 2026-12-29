@@ -39,45 +39,45 @@ function PayslipModal({ emp, onClose }) {
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-glass max-w-xl" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-gray-800">
+        <div className="flex items-center justify-between pb-4 border-b border-line">
           <div>
-            <h3 className="text-base font-bold text-gray-900 dark:text-white">Confidential Payslip</h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400 font-mono">Month: September 2026</p>
+            <h3 className="text-base font-semibold text-ink">Confidential Payslip</h3>
+            <p className="text-xs text-ink-2 font-mono">Month: September 2026</p>
           </div>
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" startIcon={<Printer className="w-4 h-4" />} onClick={handlePrint}>
               Print
             </Button>
-            <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1">
+            <button onClick={onClose} className="text-ink-3 hover:text-ink-2 p-1">
               <X className="w-5 h-5" />
             </button>
           </div>
         </div>
 
         {/* Employee Summary Card */}
-        <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-xl border border-gray-100 bg-gray-50/60 p-3 text-xs dark:border-gray-800 dark:bg-white/[0.02]">
+        <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-xl border border-line bg-well p-3 text-xs">
           <div>
-            <span className="text-gray-400 block text-[10px] uppercase font-semibold">Employee</span>
-            <p className="font-semibold text-gray-900 dark:text-white">{emp?.name || 'Dr. Ravi Shankar'}</p>
+            <span className="text-ink-3 block text-2xs font-semibold">Employee</span>
+            <p className="font-semibold text-ink">{emp?.name || 'Dr. Ravi Shankar'}</p>
           </div>
           <div>
-            <span className="text-gray-400 block text-[10px] uppercase font-semibold">Staff ID</span>
-            <p className="font-mono text-gray-700 dark:text-gray-300">{emp?.id || 'KD-EMP-0001'}</p>
+            <span className="text-ink-3 block text-2xs font-semibold">Staff ID</span>
+            <p className="font-mono text-ink">{emp?.id || 'KD-EMP-0001'}</p>
           </div>
           <div>
-            <span className="text-gray-400 block text-[10px] uppercase font-semibold">Department</span>
-            <p className="text-gray-700 dark:text-gray-300">{emp?.department || 'ICU'}</p>
+            <span className="text-ink-3 block text-2xs font-semibold">Department</span>
+            <p className="text-ink">{emp?.department || 'ICU'}</p>
           </div>
           <div>
-            <span className="text-gray-400 block text-[10px] uppercase font-semibold">Designation</span>
-            <p className="text-gray-700 dark:text-gray-300">{emp?.designation || 'Senior Doctor'}</p>
+            <span className="text-ink-3 block text-2xs font-semibold">Designation</span>
+            <p className="text-ink">{emp?.designation || 'Senior Doctor'}</p>
           </div>
         </div>
 
         {/* Breakdown */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-          <div className="rounded-xl border border-gray-200 p-3.5 dark:border-gray-800">
-            <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider mb-2.5">
+          <div className="rounded-xl border border-line p-3.5">
+            <p className="text-xs font-semibold text-ok-ink mb-2.5">
               Gross Earnings
             </p>
             <div className="space-y-2 text-xs">
@@ -87,20 +87,20 @@ function PayslipModal({ emp, onClose }) {
                 { label: 'Dearness Allowance (DA)', amt: struct.da },
                 { label: 'Special Medical Allowance', amt: struct.allowances },
               ].map(({ label, amt }) => (
-                <div key={label} className="flex justify-between py-1 border-b border-gray-100 dark:border-gray-800">
-                  <span className="text-gray-600 dark:text-gray-400">{label}</span>
-                  <span className="font-mono font-medium text-gray-900 dark:text-white">₹{amt.toLocaleString('en-IN')}</span>
+                <div key={label} className="flex justify-between py-1 border-b border-line">
+                  <span className="text-ink-2">{label}</span>
+                  <span className="font-mono font-medium text-ink">₹{amt.toLocaleString('en-IN')}</span>
                 </div>
               ))}
-              <div className="flex justify-between pt-1.5 font-bold">
-                <span className="text-gray-900 dark:text-white">Gross Amount</span>
-                <span className="font-mono text-emerald-600 dark:text-emerald-400">₹{struct.gross.toLocaleString('en-IN')}</span>
+              <div className="flex justify-between pt-1.5 font-semibold">
+                <span className="text-ink">Gross Amount</span>
+                <span className="font-mono text-ok-ink">₹{struct.gross.toLocaleString('en-IN')}</span>
               </div>
             </div>
           </div>
 
-          <div className="rounded-xl border border-gray-200 p-3.5 dark:border-gray-800">
-            <p className="text-xs font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider mb-2.5">
+          <div className="rounded-xl border border-line p-3.5">
+            <p className="text-xs font-semibold text-crit-ink mb-2.5">
               Statutory Deductions
             </p>
             <div className="space-y-2 text-xs">
@@ -110,16 +110,16 @@ function PayslipModal({ emp, onClose }) {
                 { label: 'Professional Tax (PT)', amt: 200 },
                 { label: 'Income Tax (TDS)', amt: 0 },
               ].map(({ label, amt }) => (
-                <div key={label} className="flex justify-between py-1 border-b border-gray-100 dark:border-gray-800">
-                  <span className="text-gray-600 dark:text-gray-400">{label}</span>
-                  <span className="font-mono font-medium text-rose-600 dark:text-rose-400">
+                <div key={label} className="flex justify-between py-1 border-b border-line">
+                  <span className="text-ink-2">{label}</span>
+                  <span className="font-mono font-medium text-crit-ink">
                     {amt > 0 ? `- ₹${amt.toLocaleString('en-IN')}` : 'Nil'}
                   </span>
                 </div>
               ))}
-              <div className="flex justify-between pt-1.5 font-bold">
-                <span className="text-gray-900 dark:text-white">Total Deductions</span>
-                <span className="font-mono text-rose-600 dark:text-rose-400">
+              <div className="flex justify-between pt-1.5 font-semibold">
+                <span className="text-ink">Total Deductions</span>
+                <span className="font-mono text-crit-ink">
                   - ₹{(struct.pf + struct.esi + 200).toLocaleString('en-IN')}
                 </span>
               </div>
@@ -128,12 +128,12 @@ function PayslipModal({ emp, onClose }) {
         </div>
 
         {/* Net Take Home */}
-        <div className="mt-4 flex items-center justify-between rounded-xl border border-brand-200 bg-brand-50/60 p-4 dark:border-brand-500/20 dark:bg-brand-500/10">
+        <div className="mt-4 flex items-center justify-between rounded-xl border border-accent/30 bg-accent-soft p-4">
           <div>
-            <p className="text-xs font-semibold text-brand-700 dark:text-brand-300 uppercase">Net Salary Credited</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400">Via Bank NEFT / Direct Deposit</p>
+            <p className="text-xs font-semibold text-accent-ink">Net Salary Credited</p>
+            <p className="text-xs text-ink-2">Via Bank NEFT / Direct Deposit</p>
           </div>
-          <p className="font-mono text-2xl font-bold text-brand-600 dark:text-brand-400">
+          <p className="font-mono text-2xl font-semibold text-accent-ink">
             ₹{struct.net.toLocaleString('en-IN')}
           </p>
         </div>
@@ -203,16 +203,16 @@ export default function Payroll() {
       {/* Summary Cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          { label: 'Gross Payroll', value: `₹${(totalGross / 100000).toFixed(1)}L`, color: 'text-brand-600 dark:text-brand-400' },
-          { label: 'Net Disbursement', value: `₹${(totalNet / 100000).toFixed(1)}L`, color: 'text-emerald-600 dark:text-emerald-400' },
-          { label: 'Statutory Deductions', value: `₹${((totalGross - totalNet) / 100000).toFixed(1)}L`, color: 'text-rose-600 dark:text-rose-400' },
-          { label: 'Active Roster Staff', value: totalStaff, color: 'text-amber-600 dark:text-amber-400' },
+          { label: 'Gross Payroll', value: `₹${(totalGross / 100000).toFixed(1)}L`, color: 'text-accent-ink' },
+          { label: 'Net Disbursement', value: `₹${(totalNet / 100000).toFixed(1)}L`, color: 'text-ok-ink' },
+          { label: 'Statutory Deductions', value: `₹${((totalGross - totalNet) / 100000).toFixed(1)}L`, color: 'text-crit-ink' },
+          { label: 'Active Roster Staff', value: totalStaff, color: 'text-warn-ink' },
         ].map(item => (
-          <div key={item.label} className="rounded-2xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
-            <p className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">
+          <div key={item.label} className="surface p-4">
+            <p className="text-2xs font-semibold text-ink-2 mb-1">
               {item.label}
             </p>
-            <p className={`text-2xl sm:text-3xl font-bold font-mono tracking-tight ${item.color}`}>
+            <p className={`text-2xl sm:text-3xl font-semibold font-mono tracking-tight ${item.color}`}>
               {item.value}
             </p>
           </div>
@@ -220,7 +220,7 @@ export default function Payroll() {
       </div>
 
       {/* Tab bar */}
-      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-gray-200 bg-gray-100 p-1.5 dark:border-gray-800 dark:bg-gray-900/60 w-fit">
+      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-well-2 p-1.5 w-fit">
         {[
           { id: 'structure', label: 'Salary Structure' },
           { id: 'process', label: 'Batch Processing' },
@@ -229,10 +229,10 @@ export default function Payroll() {
         ].map(tab => (
           <button
             key={tab.id}
-            className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition-all ${
+            className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition ${
               activeTab === tab.id
-                ? 'bg-white text-brand-600 shadow-xs dark:bg-brand-500 dark:text-white'
-                : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
+                ? 'bg-raised text-accent-ink'
+                : 'text-ink-2 hover:text-ink'
             }`}
             onClick={() => setActiveTab(tab.id)}
           >
@@ -243,11 +243,11 @@ export default function Payroll() {
 
       {/* SALARY STRUCTURE */}
       {activeTab === 'structure' && (
-        <div className="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden dark:border-gray-800 dark:bg-white/[0.03]">
+        <div className="surface overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-sm">
               <thead>
-                <tr className="border-b border-gray-200 bg-gray-50/50 dark:border-gray-800 dark:bg-white/[0.02]">
+                <tr className="border-b border-line bg-well">
                   {['Grade / Designation', 'Staff', 'Basic', 'HRA', 'DA', 'Allowances', 'Gross', 'PF', 'ESI', 'Net Pay'].map(h => (
                     <th key={h} className={`table-header ${h === 'Grade / Designation' ? 'text-left' : 'text-right'}`}>
                       {h}
@@ -255,18 +255,18 @@ export default function Payroll() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+              <tbody className="divide-y divide-line">
                 {SALARY_STRUCTURES.map(s => (
                   <tr key={s.grade} className="table-row">
-                    <td className="table-cell font-semibold text-gray-900 dark:text-white text-xs">{s.grade}</td>
-                    <td className="table-cell text-right font-mono text-xs font-semibold text-brand-600 dark:text-brand-400">{s.staff}</td>
+                    <td className="table-cell font-semibold text-ink text-xs">{s.grade}</td>
+                    <td className="table-cell text-right font-mono text-xs font-semibold text-accent-ink">{s.staff}</td>
                     {[s.basic, s.hra, s.da, s.allowances, s.gross, s.pf, s.esi, s.net].map((val, i) => (
                       <td key={i} className="table-cell text-right font-mono text-xs">
                         <span className={
-                          i === 7 ? 'font-bold text-emerald-600 dark:text-emerald-400' :
-                          i >= 5 ? 'text-rose-600 dark:text-rose-400' :
-                          i === 4 ? 'font-semibold text-amber-600 dark:text-amber-400' :
-                          'text-gray-600 dark:text-gray-300'
+                          i === 7 ? 'font-semibold text-ok-ink' :
+                          i >= 5 ? 'text-crit-ink' :
+                          i === 4 ? 'font-semibold text-warn-ink' :
+                          'text-ink-2'
                         }>
                           {val > 0 ? `₹${val.toLocaleString('en-IN')}` : '—'}
                         </span>
@@ -276,15 +276,15 @@ export default function Payroll() {
                 ))}
               </tbody>
               <tfoot>
-                <tr className="border-t border-gray-200 bg-gray-50/60 font-bold dark:border-gray-800 dark:bg-white/[0.02]">
-                  <td className="table-cell text-gray-900 dark:text-white">Hospital Total</td>
-                  <td className="table-cell text-right font-mono text-brand-600 dark:text-brand-400">{totalStaff}</td>
+                <tr className="border-t border-line bg-well font-semibold">
+                  <td className="table-cell text-ink">Hospital Total</td>
+                  <td className="table-cell text-right font-mono text-accent-ink">{totalStaff}</td>
                   <td colSpan={4} className="table-cell" />
-                  <td className="table-cell text-right font-mono text-amber-600 dark:text-amber-400 font-bold">
+                  <td className="table-cell text-right font-mono text-warn-ink font-semibold">
                     ₹{(totalGross / 100000).toFixed(2)}L
                   </td>
                   <td colSpan={2} className="table-cell" />
-                  <td className="table-cell text-right font-mono text-emerald-600 dark:text-emerald-400 font-bold">
+                  <td className="table-cell text-right font-mono text-ok-ink font-semibold">
                     ₹{(totalNet / 100000).toFixed(2)}L
                   </td>
                 </tr>
@@ -297,9 +297,9 @@ export default function Payroll() {
       {/* PROCESS PAYROLL */}
       {activeTab === 'process' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
-            <h3 className="text-base font-bold text-gray-900 dark:text-white mb-2">Process {selectedMonth} Payroll</h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-6">Comprehensive automated validation checks</p>
+          <div className="surface p-6">
+            <h3 className="text-base font-semibold text-ink mb-2">Process {selectedMonth} Payroll</h3>
+            <p className="text-xs text-ink-2 mb-6">Comprehensive automated validation checks</p>
 
             <div className="space-y-3 mb-6">
               {[
@@ -312,15 +312,15 @@ export default function Payroll() {
               ].map((item, i) => (
                 <div
                   key={i}
-                  className={`flex items-center gap-3 rounded-xl border p-3 text-xs transition-all ${
+                  className={`flex items-center gap-3 rounded-xl border p-3 text-xs transition ${
                     item.done
-                      ? 'border-emerald-200 bg-emerald-50/50 text-emerald-800 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300'
-                      : 'border-gray-200 bg-gray-50/50 text-gray-500 dark:border-gray-800 dark:bg-white/[0.01] dark:text-gray-400'
+                      ? 'border-ok/30 bg-ok-soft text-ok-ink'
+                      : 'border-line bg-well text-ink-2'
                   }`}
                 >
-                  <CheckCircle className={`w-4 h-4 flex-shrink-0 ${item.done ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-300 dark:text-gray-600'}`} />
+                  <CheckCircle className={`w-4 h-4 flex-shrink-0 ${item.done ? 'text-ok-ink' : 'text-ink-3'}`} />
                   <span className="font-medium flex-1">{item.label}</span>
-                  {item.ai && <Sparkles className="w-3.5 h-3.5 text-brand-500" />}
+                  {item.ai && <Sparkles className="w-3.5 h-3.5 text-accent-ink" />}
                 </div>
               ))}
             </div>
@@ -334,7 +334,7 @@ export default function Payroll() {
               >
                 {processing ? (
                   <span className="flex items-center gap-2">
-                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-transparent" />
                     Processing Roster Deductions...
                   </span>
                 ) : processed ? (
@@ -350,16 +350,16 @@ export default function Payroll() {
                 )}
               </Button>
             ) : (
-              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300 text-center font-medium">
+              <div className="rounded-xl border border-warn/30 bg-warn-soft p-3 text-xs text-warn-ink text-center font-medium">
                 🔒 Payroll Execution Restricted — Finance Clearance Required
               </div>
             )}
           </div>
 
-          <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
+          <div className="surface p-6">
             <div className="flex items-center gap-2 mb-4">
-              <Sparkles className="w-5 h-5 text-brand-500" />
-              <h3 className="text-base font-bold text-gray-900 dark:text-white">AI Payroll Anomaly Warnings</h3>
+              <Sparkles className="w-5 h-5 text-accent-ink" />
+              <h3 className="text-base font-semibold text-ink">AI Payroll Anomaly Warnings</h3>
             </div>
             <div className="space-y-3">
               {[
@@ -369,14 +369,14 @@ export default function Payroll() {
               ].map((anomaly, i) => (
                 <div
                   key={i}
-                  className="rounded-xl border border-gray-200 bg-gray-50/50 p-4 dark:border-gray-800 dark:bg-white/[0.02]"
+                  className="rounded-xl border border-line bg-well p-4"
                 >
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs font-bold text-gray-900 dark:text-white">{anomaly.type}</span>
+                    <span className="text-xs font-semibold text-ink">{anomaly.type}</span>
                     <Badge variant="light" color={anomaly.color} size="sm">{anomaly.sev}</Badge>
                   </div>
-                  <p className="text-xs font-semibold text-gray-700 dark:text-gray-300">{anomaly.emp}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{anomaly.detail}</p>
+                  <p className="text-xs font-semibold text-ink">{anomaly.emp}</p>
+                  <p className="text-xs text-ink-2 mt-1">{anomaly.detail}</p>
                 </div>
               ))}
             </div>
@@ -386,11 +386,11 @@ export default function Payroll() {
 
       {/* PAYSLIPS TABLE */}
       {activeTab === 'payslips' && (
-        <div className="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden dark:border-gray-800 dark:bg-white/[0.03]">
+        <div className="surface overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-sm">
               <thead>
-                <tr className="border-b border-gray-200 bg-gray-50/50 dark:border-gray-800 dark:bg-white/[0.02]">
+                <tr className="border-b border-line bg-well">
                   {['Employee', 'Department', 'Designation', 'Gross Pay', 'Deductions', 'Net Disbursed', 'Payslip'].map(h => (
                     <th key={h} className={`table-header ${h === 'Payslip' ? 'text-center' : 'text-left'}`}>
                       {h}
@@ -398,31 +398,31 @@ export default function Payroll() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+              <tbody className="divide-y divide-line">
                 {employees.slice(0, 15).map((emp, i) => {
                   const struct = SALARY_STRUCTURES[i % SALARY_STRUCTURES.length];
                   return (
                     <tr key={emp.id} className="table-row">
                       <td className="table-cell">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-50 text-brand-600 font-bold text-xs dark:bg-brand-500/10 dark:text-brand-400 flex-shrink-0">
+                          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-soft text-accent-ink font-semibold text-xs flex-shrink-0">
                             {emp.name.charAt(0)}
                           </div>
                           <div>
-                            <p className="font-semibold text-gray-900 dark:text-white text-xs">{emp.name}</p>
-                            <p className="font-mono text-[10px] text-gray-500 dark:text-gray-400">{emp.id}</p>
+                            <p className="font-semibold text-ink text-xs">{emp.name}</p>
+                            <p className="font-mono text-2xs text-ink-2">{emp.id}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="table-cell text-xs text-gray-600 dark:text-gray-400">{emp.department}</td>
-                      <td className="table-cell text-xs text-gray-600 dark:text-gray-400">{emp.designation}</td>
-                      <td className="table-cell font-mono text-xs text-amber-600 dark:text-amber-400 font-semibold">
+                      <td className="table-cell text-xs text-ink-2">{emp.department}</td>
+                      <td className="table-cell text-xs text-ink-2">{emp.designation}</td>
+                      <td className="table-cell font-mono text-xs text-warn-ink font-semibold">
                         ₹{struct.gross.toLocaleString('en-IN')}
                       </td>
-                      <td className="table-cell font-mono text-xs text-rose-600 dark:text-rose-400">
+                      <td className="table-cell font-mono text-xs text-crit-ink">
                         ₹{(struct.pf + struct.esi + 200).toLocaleString('en-IN')}
                       </td>
-                      <td className="table-cell font-mono text-xs text-emerald-600 dark:text-emerald-400 font-bold">
+                      <td className="table-cell font-mono text-xs text-ok-ink font-semibold">
                         ₹{struct.net.toLocaleString('en-IN')}
                       </td>
                       <td className="table-cell text-center">
@@ -446,9 +446,9 @@ export default function Payroll() {
 
       {/* TRENDS */}
       {activeTab === 'trends' && (
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
-          <h3 className="text-base font-bold text-gray-900 dark:text-white mb-1">6-Month Disbursement Trajectory</h3>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mb-6">Gross vs Net salary expenditure (₹ in Lakhs)</p>
+        <div className="surface p-6">
+          <h3 className="text-base font-semibold text-ink mb-1">6-Month Disbursement Trajectory</h3>
+          <p className="text-xs text-ink-2 mb-6">Gross vs Net salary expenditure (₹ in Lakhs)</p>
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={TREND_DATA}>

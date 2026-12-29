@@ -97,12 +97,12 @@ function ApplyLeaveModal({ onClose, onSubmit, currentUser }) {
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-glass max-w-lg" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-gray-800">
+        <div className="flex items-center justify-between pb-4 border-b border-line">
           <div>
-            <h3 className="text-base font-bold text-gray-900 dark:text-white">Apply for Leave</h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Real-time staffing impact verification enabled</p>
+            <h3 className="text-base font-semibold text-ink">Apply for Leave</h3>
+            <p className="text-xs text-ink-2 mt-0.5">Real-time staffing impact verification enabled</p>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+          <button onClick={onClose} className="text-ink-3 hover:text-ink-2">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -160,19 +160,19 @@ function ApplyLeaveModal({ onClose, onSubmit, currentUser }) {
           </div>
 
           {days > 0 && (
-            <div className="rounded-xl border border-brand-200 bg-brand-50/60 p-3 text-xs text-brand-800 dark:border-brand-500/20 dark:bg-brand-500/10 dark:text-brand-300">
+            <div className="rounded-xl border border-accent/30 bg-accent-soft p-3 text-xs text-accent-ink">
               Total Duration: <strong className="font-mono">{days} day{days > 1 ? "s" : ""}</strong> ({form.type})
             </div>
           )}
 
           {impact && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-xs dark:border-amber-500/20 dark:bg-amber-500/10">
-              <div className="flex items-center gap-1.5 mb-1 font-bold text-amber-800 dark:text-amber-300">
+            <div className="rounded-xl border border-warn/30 bg-warn-soft p-3 text-xs">
+              <div className="flex items-center gap-1.5 mb-1 font-semibold text-warn-ink">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>AI Roster Impact: </span>
                 <Badge variant="solid" color={impact.color} size="sm">{impact.level}</Badge>
               </div>
-              <p className="text-gray-700 dark:text-gray-300">{impact.msg}</p>
+              <p className="text-ink">{impact.msg}</p>
             </div>
           )}
 
@@ -237,13 +237,13 @@ function HospitalCalendar({ requests }) {
   const isCurrentMonth = viewMonth === today.getMonth() && viewYear === today.getFullYear();
 
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
+    <div className="surface p-6">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h3 className="text-base font-bold text-gray-900 dark:text-white">
+          <h3 className="text-base font-semibold text-ink">
             {MONTHS[viewMonth]} {viewYear}
           </h3>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Hospital Staff Leave & Holiday Schedule</p>
+          <p className="text-xs text-ink-2 mt-0.5">Hospital Staff Leave & Holiday Schedule</p>
         </div>
         <div className="flex gap-2">
           <Button
@@ -271,24 +271,24 @@ function HospitalCalendar({ requests }) {
 
       {/* Legend */}
       <div className="flex flex-wrap items-center gap-4 mb-4 text-xs">
-        <span className="flex items-center gap-1.5 text-gray-600 dark:text-gray-400">
-          <span className="w-2.5 h-2.5 rounded bg-brand-500" /> Today
+        <span className="flex items-center gap-1.5 text-ink-2">
+          <span className="w-2.5 h-2.5 rounded bg-accent" /> Today
         </span>
-        <span className="flex items-center gap-1.5 text-gray-600 dark:text-gray-400">
-          <span className="w-2.5 h-2.5 rounded bg-emerald-500" /> Present / Approved
+        <span className="flex items-center gap-1.5 text-ink-2">
+          <span className="w-2.5 h-2.5 rounded bg-ok" /> Present / Approved
         </span>
-        <span className="flex items-center gap-1.5 text-gray-600 dark:text-gray-400">
-          <span className="w-2.5 h-2.5 rounded bg-amber-500" /> Staff on Leave
+        <span className="flex items-center gap-1.5 text-ink-2">
+          <span className="w-2.5 h-2.5 rounded bg-warn" /> Staff on Leave
         </span>
-        <span className="flex items-center gap-1.5 text-gray-600 dark:text-gray-400">
-          <span className="w-2.5 h-2.5 rounded bg-purple-500" /> Gazetted Holiday
+        <span className="flex items-center gap-1.5 text-ink-2">
+          <span className="w-2.5 h-2.5 rounded bg-plum" /> Gazetted Holiday
         </span>
       </div>
 
       {/* Day of Week */}
       <div className="grid grid-cols-7 gap-2 mb-2">
         {DAYS.map(d => (
-          <div key={d} className="text-center font-bold text-gray-400 dark:text-gray-500 text-xs py-1">
+          <div key={d} className="text-center font-semibold text-ink-3 text-xs py-1">
             {d}
           </div>
         ))}
@@ -307,22 +307,22 @@ function HospitalCalendar({ requests }) {
           return (
             <div
               key={day}
-              className={`min-h-[70px] rounded-xl border p-2 text-xs transition-all ${
+              className={`min-h-[70px] rounded-xl border p-2 text-xs transition ${
                 isToday
-                  ? "border-brand-400 bg-brand-50/60 dark:border-brand-500 dark:bg-brand-500/10 shadow-xs"
+                  ? "border-accent/30 bg-accent-soft"
                   : isHoliday
-                  ? "border-purple-200 bg-purple-50/40 dark:border-purple-500/20 dark:bg-purple-500/10"
+                  ? "border-plum/30 bg-plum-soft"
                   : isWeekend
-                  ? "border-gray-100 bg-gray-50/40 dark:border-gray-800 dark:bg-white/[0.01]"
-                  : "border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.02]"
+                  ? "border-line bg-well"
+                  : "border-line bg-raised"
               }`}
             >
               <div className="flex items-center justify-between mb-1">
-                <span className={`font-mono text-xs font-bold ${isToday ? "text-brand-600 dark:text-brand-400" : "text-gray-700 dark:text-gray-300"}`}>
+                <span className={`font-mono text-xs font-semibold ${isToday ? "text-accent-ink" : "text-ink"}`}>
                   {day}
                 </span>
                 {isHoliday && (
-                  <span className="text-[10px] font-bold text-purple-600 dark:text-purple-400 truncate">
+                  <span className="text-2xs font-semibold text-plum-ink truncate">
                     Holiday
                   </span>
                 )}
@@ -331,13 +331,13 @@ function HospitalCalendar({ requests }) {
               {leavesOnDay.slice(0, 2).map((lr, li) => (
                 <div
                   key={li}
-                  className="rounded px-1.5 py-0.5 text-[10px] font-medium bg-brand-100/70 text-brand-800 dark:bg-brand-500/20 dark:text-brand-300 truncate mb-1"
+                  className="rounded px-1.5 py-0.5 text-2xs font-medium bg-accent-soft text-accent-ink truncate mb-1"
                 >
                   {lr.employeeName?.split(" ")[0]} ({lr.leaveType?.split(" ")[0]})
                 </div>
               ))}
               {leavesOnDay.length > 2 && (
-                <span className="text-[10px] font-medium text-gray-400 dark:text-gray-500">
+                <span className="text-2xs font-medium text-ink-3">
                   +{leavesOnDay.length - 2} more
                 </span>
               )}
@@ -353,31 +353,31 @@ function HospitalCalendar({ requests }) {
 function MyBalance({ balances }) {
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
-        <h3 className="text-base font-bold text-gray-900 dark:text-white mb-4">My Leave Quota — FY 2026-27</h3>
+      <div className="surface p-6">
+        <h3 className="text-base font-semibold text-ink mb-4">My Leave Quota — FY 2026-27</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {(balances || []).map(b => {
             const pct = Math.round((b.used / (b.allocated || 1)) * 100);
             return (
-              <div key={b.type} className="rounded-xl border border-gray-200 bg-gray-50/50 p-4 dark:border-gray-800 dark:bg-white/[0.02]">
+              <div key={b.type} className="rounded-xl border border-line bg-well p-4">
                 <div className="flex items-center justify-between mb-2">
                   <Badge variant="light" color={LEAVE_COLORS[b.type] || "primary"} size="sm">
                     {b.code}
                   </Badge>
-                  <span className="font-mono text-xs font-semibold text-gray-500 dark:text-gray-400">
+                  <span className="font-mono text-xs font-semibold text-ink-2">
                     {b.allocated}d total
                   </span>
                 </div>
-                <p className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-3">{b.type}</p>
-                <div className="h-2 w-full rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden mb-3">
+                <p className="text-xs font-medium text-ink mb-3">{b.type}</p>
+                <div className="h-2 w-full rounded-full bg-well-2 overflow-hidden mb-3">
                   <div
-                    className="h-full rounded-full bg-brand-500 transition-all duration-300"
+                    className="h-full rounded-full bg-accent transition duration-300"
                     style={{ width: `${Math.min(pct, 100)}%` }}
                   />
                 </div>
                 <div className="flex items-center justify-between text-xs font-mono">
-                  <span className="text-rose-600 dark:text-rose-400">Used: {b.used}</span>
-                  <span className="font-bold text-emerald-600 dark:text-emerald-400">Avail: {b.available}</span>
+                  <span className="text-crit-ink">Used: {b.used}</span>
+                  <span className="font-semibold text-ok-ink">Avail: {b.available}</span>
                 </div>
               </div>
             );
@@ -395,16 +395,16 @@ function LeaveCard({ req, onAction }) {
   const statusColor = req.status === "Approved" ? "success" : req.status === "Rejected" ? "error" : "warning";
 
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-xs transition-all hover:border-brand-300 dark:border-gray-800 dark:bg-white/[0.03] dark:hover:border-brand-500/30">
+    <div className="surface p-5 transition hover:border-accent/30">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex-1 space-y-3">
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-50 text-brand-600 font-bold text-xs dark:bg-brand-500/10 dark:text-brand-400 flex-shrink-0">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-accent-soft text-accent-ink font-semibold text-xs flex-shrink-0">
               {(req.employeeName || req.name || "?").charAt(0)}
             </div>
             <div>
-              <p className="text-sm font-bold text-gray-900 dark:text-white">{req.employeeName || req.name}</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400 font-mono">
+              <p className="text-sm font-semibold text-ink">{req.employeeName || req.name}</p>
+              <p className="text-xs text-ink-2 font-mono">
                 {req.department} · {req.employeeId}
               </p>
             </div>
@@ -413,32 +413,32 @@ function LeaveCard({ req, onAction }) {
             </Badge>
           </div>
 
-          <div className="grid grid-cols-3 gap-3 rounded-xl border border-gray-100 bg-gray-50/60 p-3 text-xs dark:border-gray-800 dark:bg-white/[0.02]">
+          <div className="grid grid-cols-3 gap-3 rounded-xl border border-line bg-well p-3 text-xs">
             <div>
-              <span className="text-gray-400 text-[10px] uppercase font-semibold">From</span>
-              <p className="font-mono font-medium text-gray-800 dark:text-gray-200">{req.from}</p>
+              <span className="text-ink-3 text-2xs font-semibold">From</span>
+              <p className="font-mono font-medium text-ink">{req.from}</p>
             </div>
             <div>
-              <span className="text-gray-400 text-[10px] uppercase font-semibold">To</span>
-              <p className="font-mono font-medium text-gray-800 dark:text-gray-200">{req.to}</p>
+              <span className="text-ink-3 text-2xs font-semibold">To</span>
+              <p className="font-mono font-medium text-ink">{req.to}</p>
             </div>
             <div>
-              <span className="text-gray-400 text-[10px] uppercase font-semibold">Duration</span>
-              <p className="font-mono font-bold text-brand-600 dark:text-brand-400">{req.days} day(s)</p>
+              <span className="text-ink-3 text-2xs font-semibold">Duration</span>
+              <p className="font-mono font-semibold text-accent-ink">{req.days} day(s)</p>
             </div>
           </div>
 
-          <p className="text-xs text-gray-600 dark:text-gray-300">
-            <strong className="text-gray-800 dark:text-gray-200">Reason: </strong>
+          <p className="text-xs text-ink-2">
+            <strong className="text-ink">Reason: </strong>
             {req.reason || "Not specified"}
           </p>
 
           {impact && (
-            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-xs dark:border-amber-500/20 dark:bg-amber-500/10">
-              <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2 rounded-xl border border-warn/30 bg-warn-soft p-3 text-xs">
+              <Sparkles className="w-4 h-4 text-warn-ink flex-shrink-0 mt-0.5" />
               <div>
-                <span className="font-bold text-amber-800 dark:text-amber-300">AI Staffing Risk: </span>
-                <span className="text-gray-700 dark:text-gray-300">{impact.msg}</span>
+                <span className="font-semibold text-warn-ink">AI Staffing Risk: </span>
+                <span className="text-ink">{impact.msg}</span>
               </div>
             </div>
           )}
@@ -469,7 +469,7 @@ function LeaveCard({ req, onAction }) {
             </div>
           )}
           {req.approvedBy && (
-            <p className="text-[10px] text-gray-400 font-mono">Audited by: {req.approvedBy}</p>
+            <p className="text-2xs text-ink-3 font-mono">Audited by: {req.approvedBy}</p>
           )}
         </div>
       </div>
@@ -598,28 +598,28 @@ export default function Leave() {
       {/* Stats Cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          { label: "Pending Approvals", value: pending.length, color: "text-amber-600 dark:text-amber-400" },
-          { label: "Approved Requests", value: requests.filter(r => r.status === "Approved").length, color: "text-emerald-600 dark:text-emerald-400" },
-          { label: "Staff on Floor Leave", value: 12, color: "text-brand-600 dark:text-brand-400" },
-          { label: "Rejected Requests", value: requests.filter(r => r.status === "Rejected").length, color: "text-rose-600 dark:text-rose-400" },
+          { label: "Pending Approvals", value: pending.length, color: "text-warn-ink" },
+          { label: "Approved Requests", value: requests.filter(r => r.status === "Approved").length, color: "text-ok-ink" },
+          { label: "Staff on Floor Leave", value: 12, color: "text-accent-ink" },
+          { label: "Rejected Requests", value: requests.filter(r => r.status === "Rejected").length, color: "text-crit-ink" },
         ].map(item => (
-          <div key={item.label} className="rounded-2xl border border-gray-200 bg-white p-4 text-center shadow-xs dark:border-gray-800 dark:bg-white/[0.03]">
-            <p className={`text-2xl sm:text-3xl font-bold font-mono ${item.color}`}>{item.value}</p>
-            <p className="mt-1 text-xs font-medium text-gray-500 dark:text-gray-400">{item.label}</p>
+          <div key={item.label} className="surface p-4 text-center">
+            <p className={`text-2xl sm:text-3xl font-semibold font-mono ${item.color}`}>{item.value}</p>
+            <p className="mt-1 text-xs font-medium text-ink-2">{item.label}</p>
           </div>
         ))}
       </div>
 
       {/* Tab bar & Filter */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-gray-200 bg-gray-100 p-1.5 dark:border-gray-800 dark:bg-gray-900/60 w-fit">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-well-2 p-1.5 w-fit">
           {TABS.map(tab => (
             <button
               key={tab.id}
-              className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition-all ${
+              className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition ${
                 activeTab === tab.id
-                  ? "bg-white text-brand-600 shadow-xs dark:bg-brand-500 dark:text-white"
-                  : "text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
+                  ? "bg-raised text-accent-ink"
+                  : "text-ink-2 hover:text-ink"
               }`}
               onClick={() => handleTabChange(tab.id)}
             >
@@ -649,9 +649,9 @@ export default function Leave() {
             <LeaveCard key={req.id} req={req} onAction={handleAction} />
           ))}
           {(activeTab === "pending" ? pending : filtered).length === 0 && (
-            <div className="rounded-2xl border border-dashed border-gray-300 p-12 text-center dark:border-gray-700">
-              <Calendar className="w-10 h-10 text-gray-400 mx-auto mb-3" />
-              <p className="text-sm font-medium text-gray-500 dark:text-gray-400">No matching leave requests</p>
+            <div className="rounded-2xl border border-dashed border-line p-12 text-center">
+              <Calendar className="w-10 h-10 text-ink-3 mx-auto mb-3" />
+              <p className="text-sm font-medium text-ink-2">No matching leave requests</p>
             </div>
           )}
         </div>
