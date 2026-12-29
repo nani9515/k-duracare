@@ -81,10 +81,10 @@ export function createHospital(canvas) {
   const unit = geo(new BoxGeometry(1, 1, 1));
   const plaster = mat({ color: '#f3f0e8', roughness: 0.82 });
   const slab = mat({ color: '#ffffff', roughness: 0.6 });
-  const teal = mat({ color: '#1f7f76', roughness: 0.55 });
+  const teal = mat({ color: '#2a62ad', roughness: 0.55 });
   const clay = mat({ color: '#cf7d5a', roughness: 0.8 });
   const dark = mat({ color: '#33464b', roughness: 0.7 });
-  const lawn = mat({ color: '#7fb87f', roughness: 1 });
+  const lawn = mat({ color: '#8db7a0', roughness: 1 });
   const paving = mat({ color: '#d9d3c5', roughness: 0.95 });
   const road = mat({ color: '#5b676b', roughness: 0.95 });
   const white = mat({ color: '#ffffff', roughness: 0.4 });
@@ -205,7 +205,7 @@ export function createHospital(canvas) {
 
   /* Hills behind */
   const hillShape = geo(new SphereGeometry(1, 40, 20));
-  const hillMat = mat({ color: '#5d8f86', roughness: 1 });
+  const hillMat = mat({ color: '#6f91ad', roughness: 1 });
   [[-70, 50, 12, -78], [-24, 44, 9, -92], [34, 58, 14, -96], [86, 46, 11, -80], [-112, 48, 15, -98], [126, 52, 14, -104]].forEach(([x, w, h, z]) => {
     const hill = new Mesh(hillShape, hillMat);
     hill.scale.set(w, h, 22);
@@ -393,6 +393,8 @@ export function createHospital(canvas) {
   let frame = 0;
   let last = 0;
   function tick(now) {
+    // 60 pictures a second is plenty here, even on a 240 Hz screen
+    if (now - last < 14) { frame = requestAnimationFrame(tick); return; }
     const dt = Math.min(0.25, (now - last) / 1000 || 0.016);
     // Longer gaps mean the browser is resting a background tab, not a slow machine.
     if (now - last < 240) pace(now - last);
@@ -413,7 +415,7 @@ export function createHospital(canvas) {
   const debug = renderer.getContext().getExtension('WEBGL_debug_renderer_info');
   const gpu = debug ? renderer.getContext().getParameter(debug.UNMASKED_RENDERER_WEBGL) : '';
   let tier = 0;
-  const TIERS = [1.6, 1, 0.7, 0.55];
+  const TIERS = [1.5, 1, 0.7, 0.55];
   let size = [1, 1];
   const setPixels = () => { renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, TIERS[Math.min(tier, 3)])); renderer.setSize(size[0], size[1], false); };
   function pace(ms) {

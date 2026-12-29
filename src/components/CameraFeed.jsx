@@ -14,7 +14,7 @@ export default function CameraFeed({ src, label, offline, children, className })
     return () => io.disconnect();
   }, [src, still]);
   return (
-    <div className={cn('dark relative aspect-video overflow-hidden bg-[oklch(0.2_0.02_190)] text-white', className)}>
+    <div className={cn('dark relative aspect-video overflow-hidden bg-[oklch(0.2_0.02_262)] text-white', className)}>
       {src ? <video ref={video} key={src} src={src} loop muted playsInline preload="metadata" aria-label={label} className="absolute inset-0 h-full w-full object-cover" />
         : <div className="absolute inset-0 grid place-content-center justify-items-center gap-2 text-sm font-medium">{offline ? <WifiOff className="h-7 w-7" aria-hidden /> : <Pause className="h-7 w-7" aria-hidden />}{offline ? 'Camera offline' : 'No footage in this demo'}</div>}
       <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/70 via-transparent to-black/35" aria-hidden />

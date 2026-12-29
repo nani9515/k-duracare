@@ -7,28 +7,41 @@ import AppLayout from './layouts/AppLayout';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
 
-const Dashboard = lazy(() => import('./pages/Dashboard'));
-const Employees = lazy(() => import('./pages/Employees'));
-const Employee360 = lazy(() => import('./pages/Employee360'));
-const Departments = lazy(() => import('./pages/Departments'));
-const Roles = lazy(() => import('./pages/Roles'));
-const Attendance = lazy(() => import('./pages/Attendance'));
-const Shifts = lazy(() => import('./pages/Shifts'));
-const Leave = lazy(() => import('./pages/Leave'));
-const Payroll = lazy(() => import('./pages/Payroll'));
-const Monitor = lazy(() => import('./pages/Monitor'));
-const WorkerActivity = lazy(() => import('./pages/WorkerActivity'));
-const Analytics = lazy(() => import('./pages/Analytics'));
-const Reports = lazy(() => import('./pages/Reports'));
-const AuditLogs = lazy(() => import('./pages/AuditLogs'));
-const Settings = lazy(() => import('./pages/Settings'));
-const Notifications = lazy(() => import('./pages/Notifications'));
-const Documentation = lazy(() => import('./pages/Documentation'));
+// Each page is its own file. Once someone is signed in and idle, the rest load quietly so moving between them is instant.
+const loaders = [];
+const page = (load) => { loaders.push(load); return lazy(load); };
+const warmUp = () => {
+  const next = (i) => { if (i < loaders.length) loaders[i]().catch(() => {}).finally(() => (window.requestIdleCallback || setTimeout)(() => next(i + 1))); };
+  if (!navigator.connection?.saveData) next(0);
+};
+
+const Dashboard = page(() => import('./pages/Dashboard'));
+const Employees = page(() => import('./pages/Employees'));
+const Employee360 = page(() => import('./pages/Employee360'));
+const Departments = page(() => import('./pages/Departments'));
+const Roles = page(() => import('./pages/Roles'));
+const Attendance = page(() => import('./pages/Attendance'));
+const Shifts = page(() => import('./pages/Shifts'));
+const Leave = page(() => import('./pages/Leave'));
+const Payroll = page(() => import('./pages/Payroll'));
+const Monitor = page(() => import('./pages/Monitor'));
+const WorkerActivity = page(() => import('./pages/WorkerActivity'));
+const Analytics = page(() => import('./pages/Analytics'));
+const Reports = page(() => import('./pages/Reports'));
+const AuditLogs = page(() => import('./pages/AuditLogs'));
+const Settings = page(() => import('./pages/Settings'));
+const Notifications = page(() => import('./pages/Notifications'));
+const Documentation = page(() => import('./pages/Documentation'));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }, [pathname]);
   return null;
+}
+
+function Workspace() {
+  useEffect(() => { const t = setTimeout(warmUp, 1200); return () => clearTimeout(t); }, []);
+  return <AppLayout />;
 }
 
 // Access to each path is decided in config/access.js and applied by AppLayout.
@@ -51,7 +64,7 @@ export default function App() {
               <Route path="/" element={<Landing />} />
               <Route path="/login" element={<Login />} />
 
-              <Route element={<AppLayout />}>
+              <Route element={<Workspace />}>
                 <Route path="dashboard" element={<Dashboard />} />
                 <Route path="employees" element={<Employees />} />
                 <Route path="employees/:id" element={<Employee360 />} />

@@ -135,11 +135,11 @@
   --shadow-theme-xl: 0px 20px 24px -4px rgba(16, 24, 40, 0.08), 0px 8px 8px -4px rgba(16, 24, 40, 0.03);
 
   /* Reading sizes: one step up from Tailwind defaults for tired eyes */
-  --text-2xs: 0.75rem;
+  --text-2xs: 0.79rem;
   --text-2xs--line-height: 1.45;
-  --text-xs: 0.8125rem;
+  --text-xs: 0.86rem;
   --text-xs--line-height: 1.5;
-  --text-sm: 0.9063rem;
+  --text-sm: 0.93rem;
   --text-sm--line-height: 1.5;
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
@@ -183,20 +183,22 @@
   --spring: linear(0, 0.078, 0.256, 0.467, 0.666, 0.831, 0.951, 1.028, 1.069, 1.083, 1.079, 1.066, 1.048, 1.031, 1.017, 1.006, 0.999, 0.995, 0.993, 0.993, 0.994, 0.996, 0.997, 0.998, 0.999, 1, 1);
   --spring-soft: linear(0, 0.045, 0.15, 0.282, 0.418, 0.545, 0.657, 0.751, 0.826, 0.885, 0.928, 0.959, 0.981, 0.995, 1.004, 1.009, 1.011, 1.011, 1.01, 1.009, 1.008, 1.006, 1.005, 1.003, 1.003, 1.002, 1);
   color-scheme: light;
-  --canvas: oklch(0.958 0.012 192);
-  --surface: oklch(0.995 0.003 192 / 0.8);
-  --raised: oklch(0.995 0.003 192);
-  --well: oklch(0.45 0.05 192 / 0.06);
-  --well-2: oklch(0.45 0.05 192 / 0.11);
-  --line: oklch(0.45 0.05 192 / 0.15);
-  --line-2: oklch(0.45 0.05 192 / 0.3);
-  --ink: oklch(0.27 0.035 192);
-  --ink-2: oklch(0.42 0.03 192);
-  --ink-3: oklch(0.495 0.027 192);
+  --canvas: oklch(0.966 0.006 var(--tint));
+  --surface: oklch(0.995 0.0019 var(--tint) / 0.8);
+  --raised: oklch(0.995 0.0019 var(--tint));
+  --well: oklch(0.45 0.031 var(--tint) / 0.06);
+  --well-2: oklch(0.45 0.031 var(--tint) / 0.11);
+  --line: oklch(0.45 0.031 var(--tint) / 0.15);
+  --line-2: oklch(0.45 0.031 var(--tint) / 0.3);
+  --ink: oklch(0.27 0.0217 var(--tint));
+  --ink-2: oklch(0.42 0.0186 var(--tint));
+  --ink-3: oklch(0.495 0.0167 var(--tint));
 
-  --accent: #167568;
-  --accent-ink: #0f5e55;
-  --accent-soft: oklch(0.52 0.085 182 / 0.12);
+  /* Colour choice: --ah is the hue, --ac how strong, --tint the hue inside the greys */
+  --ah: 258; --ac: 0.185; --acd: 0.125; --tint: 262; --ih: 205;
+  --accent: oklch(0.54 var(--ac) var(--ah));
+  --accent-ink: oklch(0.45 calc(var(--ac) * 0.92) var(--ah));
+  --accent-soft: oklch(0.56 var(--ac) var(--ah) / 0.11);
   --on-accent: #ffffff;
 
   --ok: oklch(0.53 0.12 155);
@@ -208,54 +210,53 @@
   --crit: oklch(0.54 0.195 26);
   --crit-ink: oklch(0.47 0.175 26);
   --crit-soft: oklch(0.6 0.2 26 / 0.1);
-  --info: oklch(0.53 0.12 240);
-  --info-ink: oklch(0.44 0.11 242);
-  --info-soft: oklch(0.6 0.13 240 / 0.12);
+  --info: oklch(0.55 0.1 var(--ih));
+  --info-ink: oklch(0.44 0.085 var(--ih));
+  --info-soft: oklch(0.6 0.11 var(--ih) / 0.13);
   --plum: oklch(0.52 0.13 315);
   --plum-ink: oklch(0.44 0.12 315);
   --plum-soft: oklch(0.55 0.14 315 / 0.1);
 
   /* Glass: chrome only (navigation, dialogs, landing). Data sits on --surface. */
-  --glass-fill: oklch(0.99 0.006 192 / 0.62);
-  --glass-fill-strong: oklch(0.99 0.006 192 / 0.84);
+  --glass-fill: oklch(0.99 0.0037 var(--tint) / 0.62);
+  --glass-fill-strong: oklch(0.99 0.0037 var(--tint) / 0.84);
   --glass-edge: oklch(1 0 0 / 0.75);
   --glass-spec: oklch(1 0 0 / 0.95);
-  --glass-low: oklch(0.45 0.05 192 / 0.1);
-  --glass-blur: 22px;
-  --lift-1: 0 1px 2px oklch(0.3 0.05 192 / 0.05), 0 6px 20px -8px oklch(0.3 0.05 192 / 0.12);
-  --lift-2: 0 2px 6px oklch(0.3 0.05 192 / 0.06), 0 18px 48px -16px oklch(0.3 0.05 192 / 0.24);
-  --lift-3: 0 4px 12px oklch(0.3 0.05 192 / 0.08), 0 36px 90px -24px oklch(0.3 0.05 192 / 0.4);
-  --scrim: oklch(0.27 0.04 192 / 0.32);
+  --glass-low: oklch(0.45 0.031 var(--tint) / 0.1);
+  --glass-blur: 14px;
+  --rim: linear-gradient(145deg, oklch(1 0 0 / 0.98), oklch(1 0 0 / 0.35) 32%, oklch(0.6 0.03 var(--tint) / 0.24) 62%, oklch(1 0 0 / 0.9));
+  --glow: inset 0 1px 1px oklch(1 0 0 / 0.95), inset 0 -8px 14px -12px oklch(1 0 0 / 0.9);
+  --lift-1: 0 1px 2px oklch(0.3 0.031 var(--tint) / 0.05), 0 6px 20px -8px oklch(0.3 0.031 var(--tint) / 0.12);
+  --lift-2: 0 2px 6px oklch(0.3 0.031 var(--tint) / 0.06), 0 18px 48px -16px oklch(0.3 0.031 var(--tint) / 0.24);
+  --lift-3: 0 4px 12px oklch(0.3 0.031 var(--tint) / 0.08), 0 36px 90px -24px oklch(0.3 0.031 var(--tint) / 0.4);
+  --scrim: oklch(0.27 0.0248 var(--tint) / 0.42);
 
   --radius-card: 1.25rem;
-  --radius-control: 0.75rem;
+  --radius-control: 0.85rem;
 
-  /* The light of the shift: backdrop tints follow the hospital day */
-  --sky-1: oklch(0.9 0.055 196);
-  --sky-2: oklch(0.92 0.045 165);
-  --sky-3: oklch(0.93 0.035 225);
+  /* Soft light behind the glass, built from the chosen colour */
+  --sky-1: oklch(0.86 calc(var(--ac) * 0.42) calc(var(--ah) + 28));
+  --sky-2: oklch(0.88 calc(var(--ac) * 0.34) calc(var(--ah) - 14));
+  --sky-3: oklch(0.9 calc(var(--ac) * 0.32) var(--ah));
 }
-[data-light="dawn"] { --sky-1: oklch(0.91 0.055 60); --sky-2: oklch(0.9 0.05 190); --sky-3: oklch(0.93 0.035 20); }
-[data-light="dusk"] { --sky-1: oklch(0.88 0.06 40); --sky-2: oklch(0.88 0.05 210); --sky-3: oklch(0.91 0.05 75); }
-[data-light="night"] { --sky-1: oklch(0.87 0.05 225); --sky-2: oklch(0.89 0.04 185); --sky-3: oklch(0.9 0.035 250); }
 
 .dark {
   color-scheme: dark;
-  --canvas: oklch(0.178 0.018 200);
-  --surface: oklch(0.262 0.021 198 / 0.72);
-  --raised: oklch(0.262 0.022 198);
-  --well: oklch(0.95 0.02 192 / 0.055);
-  --well-2: oklch(0.95 0.02 192 / 0.105);
-  --line: oklch(0.95 0.02 192 / 0.115);
-  --line-2: oklch(0.95 0.02 192 / 0.24);
-  --ink: oklch(0.955 0.009 192);
-  --ink-2: oklch(0.82 0.016 192);
-  --ink-3: oklch(0.725 0.02 192);
+  --canvas: oklch(0.178 0.0112 var(--tint));
+  --surface: oklch(0.262 0.013 var(--tint) / 0.72);
+  --raised: oklch(0.262 0.0136 var(--tint));
+  --well: oklch(0.95 0.0124 var(--tint) / 0.055);
+  --well-2: oklch(0.95 0.0124 var(--tint) / 0.105);
+  --line: oklch(0.95 0.0124 var(--tint) / 0.115);
+  --line-2: oklch(0.95 0.0124 var(--tint) / 0.24);
+  --ink: oklch(0.955 0.0056 var(--tint));
+  --ink-2: oklch(0.82 0.0099 var(--tint));
+  --ink-3: oklch(0.725 0.0124 var(--tint));
 
-  --accent: oklch(0.8 0.105 180);
-  --accent-ink: oklch(0.84 0.095 180);
-  --accent-soft: oklch(0.8 0.105 180 / 0.15);
-  --on-accent: oklch(0.2 0.035 190);
+  --accent: oklch(0.76 var(--acd) var(--ah));
+  --accent-ink: oklch(0.83 calc(var(--acd) * 0.8) var(--ah));
+  --accent-soft: oklch(0.76 var(--acd) var(--ah) / 0.17);
+  --on-accent: oklch(0.19 0.04 var(--ah));
 
   --ok: oklch(0.72 0.135 157);
   --ok-ink: oklch(0.83 0.12 157);
@@ -266,32 +267,38 @@
   --crit: oklch(0.69 0.17 24);
   --crit-ink: oklch(0.81 0.105 22);
   --crit-soft: oklch(0.69 0.17 24 / 0.17);
-  --info: oklch(0.74 0.11 235);
-  --info-ink: oklch(0.84 0.085 232);
-  --info-soft: oklch(0.74 0.11 235 / 0.16);
+  --info: oklch(0.77 0.1 var(--ih));
+  --info-ink: oklch(0.86 0.08 var(--ih));
+  --info-soft: oklch(0.77 0.1 var(--ih) / 0.16);
   --plum: oklch(0.74 0.1 315);
   --plum-ink: oklch(0.85 0.075 315);
   --plum-soft: oklch(0.74 0.1 315 / 0.16);
 
-  --glass-fill: oklch(0.25 0.022 200 / 0.58);
-  --glass-fill-strong: oklch(0.25 0.022 200 / 0.86);
-  --glass-edge: oklch(0.95 0.03 192 / 0.13);
-  --glass-spec: oklch(0.98 0.02 192 / 0.2);
+  --glass-fill: oklch(0.25 0.0136 var(--tint) / 0.58);
+  --glass-fill-strong: oklch(0.25 0.0136 var(--tint) / 0.86);
+  --glass-edge: oklch(0.95 0.0186 var(--tint) / 0.13);
+  --glass-spec: oklch(0.98 0.0124 var(--tint) / 0.2);
   --glass-low: oklch(0 0 0 / 0.3);
+  --rim: linear-gradient(145deg, oklch(1 0 0 / 0.42), oklch(1 0 0 / 0.08) 34%, oklch(1 0 0 / 0.05) 64%, oklch(1 0 0 / 0.28));
+  --glow: inset 0 1px 1px oklch(1 0 0 / 0.16), inset 0 -8px 14px -12px oklch(1 0 0 / 0.22);
   --lift-1: 0 1px 2px oklch(0 0 0 / 0.25), 0 8px 24px -10px oklch(0 0 0 / 0.4);
   --lift-2: 0 2px 6px oklch(0 0 0 / 0.3), 0 20px 50px -16px oklch(0 0 0 / 0.6);
   --lift-3: 0 4px 12px oklch(0 0 0 / 0.35), 0 40px 90px -20px oklch(0 0 0 / 0.75);
-  --scrim: oklch(0.1 0.015 200 / 0.55);
+  --scrim: oklch(0.1 0.0093 var(--tint) / 0.55);
 
-  --sky-1: oklch(0.32 0.055 192);
-  --sky-2: oklch(0.27 0.045 165);
-  --sky-3: oklch(0.27 0.045 230);
+  --sky-1: oklch(0.34 calc(var(--ac) * 0.5) calc(var(--ah) + 28));
+  --sky-2: oklch(0.3 calc(var(--ac) * 0.4) calc(var(--ah) - 10));
+  --sky-3: oklch(0.27 calc(var(--ac) * 0.4) var(--ah));
 }
-.dark[data-light="dawn"] { --sky-1: oklch(0.33 0.05 45); --sky-2: oklch(0.29 0.05 195); --sky-3: oklch(0.26 0.04 20); }
-.dark[data-light="dusk"] { --sky-1: oklch(0.32 0.06 35); --sky-2: oklch(0.27 0.05 220); --sky-3: oklch(0.28 0.045 65); }
-.dark[data-light="night"] { --sky-1: oklch(0.29 0.055 235); --sky-2: oklch(0.26 0.045 190); --sky-3: oklch(0.24 0.045 260); }
+
+[data-accent="indigo"] { --ah: 285; --ac: 0.19; --acd: 0.12; --tint: 285; }
+[data-accent="teal"] { --ah: 190; --ac: 0.09; --acd: 0.105; --tint: 215; --ih: 250; }
+[data-accent="rose"] { --ah: 5; --ac: 0.18; --acd: 0.12; --tint: 330; --ih: 245; }
+[data-accent="graphite"] { --ah: 262; --ac: 0.025; --acd: 0.02; --tint: 262; --ih: 240; }
 
 /* Reader preferences (Display menu) */
+html { font-size: 87.5%; }
+html[data-text="roomy"] { font-size: 100%; }
 html[data-text="large"] { font-size: 112.5%; }
 html[data-text="larger"] { font-size: 125%; }
 
@@ -301,8 +308,10 @@ html[data-glass="solid"] {
   --glass-fill: var(--raised);
   --glass-fill-strong: var(--raised);
   --glass-edge: var(--line-2);
+  --rim: linear-gradient(var(--line-2), var(--line-2));
   --glass-blur: 0px;
 }
+html[data-glass="frosted"] { --glass-blur: 26px; --surface: color-mix(in oklch, var(--raised) 86%, transparent); --glass-fill: color-mix(in oklch, var(--raised) 72%, transparent); }
 @media (prefers-reduced-transparency: reduce) {
   :root, .dark { --surface: var(--raised); --glass-fill: var(--raised); --glass-fill-strong: var(--raised); --glass-edge: var(--line-2); --glass-blur: 0px; }
 }
@@ -339,21 +348,30 @@ html[data-glass="solid"] {
 @layer components {
 /* ── Materials ──────────────────────────────────────────────────────── */
 .backdrop-sky {
-  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  position: fixed; inset: 0; z-index: -1; pointer-events: none; contain: strict; transform: translateZ(0);
   background:
-    radial-gradient(60rem 44rem at 92% -8%, var(--sky-1), transparent 70%),
-    radial-gradient(52rem 42rem at 2% 28%, var(--sky-2), transparent 68%),
-    radial-gradient(64rem 46rem at 72% 108%, var(--sky-3), transparent 70%),
+    radial-gradient(58rem 44rem at 94% -6%, var(--sky-1), transparent 70%),
+    radial-gradient(50rem 42rem at 0% 34%, var(--sky-2), transparent 68%),
+    radial-gradient(60rem 46rem at 74% 106%, var(--sky-3), transparent 70%),
     var(--canvas);
 }
 .glass, .glass-strong {
-  background: var(--glass-fill);
-  border: 1px solid var(--glass-edge);
-  box-shadow: inset 0 1px 0 var(--glass-spec), inset 0 -1px 0 var(--glass-low), var(--lift-2);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
-  backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
+  --fill: var(--glass-fill);
+  background: var(--fill);
+  border: 1px solid transparent;
+  box-shadow: var(--glow), var(--lift-2);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.7);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.7);
 }
-.glass-strong { background: var(--glass-fill-strong); }
+.glass-strong { --fill: var(--glass-fill-strong); -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 1.7)) saturate(1.8); backdrop-filter: blur(calc(var(--glass-blur) * 1.7)) saturate(1.8); }
+.hero-live .btn.glass { box-shadow: var(--glow); }
+/* The lit rim: brightest where light enters and leaves, like a cut edge */
+.glass:not(dialog), .glass-strong:not(dialog) { position: relative; }
+:is(.glass, .glass-strong, .surface, .glass-card, .glass-card-hover, .stat-glass, .tail-card, .clinical-panel):not(.popover)::before {
+  content: ""; position: absolute; inset: -1px; padding: 1px; border-radius: inherit; background: var(--rim); pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.popover { border-color: var(--glass-edge); }
 
 /* The app's card. Translucent over the smooth sky, so it reads as glass
    without paying for a blur per card. */
@@ -361,9 +379,9 @@ html[data-glass="solid"] {
   position: relative;
   background: var(--surface);
   color: var(--ink);
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   border-radius: var(--radius-card);
-  box-shadow: inset 0 1px 0 var(--glass-spec), var(--lift-1);
+  box-shadow: var(--glow), var(--lift-1);
 }
 .hero-sky {
   background:
@@ -406,16 +424,16 @@ html[data-glass="solid"] {
 @media (hover: hover) { .btn-primary:hover > svg:last-child:not(:first-child) { transform: translateX(4px); } .icon-btn:hover > svg { transform: scale(1.1); } }
 .icon-btn > svg { transition: transform 0.5s var(--spring); }
 :is(.btn, .btn-primary, .btn-secondary, .btn-danger, .btn-success, .btn-ghost):disabled { opacity: 0.5; cursor: not-allowed; }
-.btn-primary { background: var(--accent); color: var(--on-accent); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.28), 0 6px 16px -8px var(--accent); }
+.btn-primary { background: var(--accent); color: var(--on-accent); box-shadow: inset 0 1px 1px oklch(1 0 0 / 0.45), inset 0 -7px 12px -9px oklch(1 0 0 / 0.5), 0 8px 18px -9px var(--accent); }
 .btn-success { background: var(--ok); color: var(--on-accent); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.25); }
 .btn-danger { background: var(--crit); color: var(--on-accent); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.25); }
-.btn-secondary { background: var(--raised); color: var(--ink); border-color: var(--line-2); }
+.btn-secondary { background: linear-gradient(var(--glass-fill-strong), var(--glass-fill-strong)) padding-box, var(--rim) border-box; color: var(--ink); box-shadow: var(--glow), 0 0 0 1px var(--line), var(--lift-1); }
 .btn-ghost { background: transparent; color: var(--ink-2); }
 @media (hover: hover) {
   .btn-primary:hover:not(:disabled) { background: color-mix(in oklch, var(--accent), var(--ink) 14%); }
   .btn-success:hover:not(:disabled) { background: color-mix(in oklch, var(--ok), var(--ink) 14%); }
   .btn-danger:hover:not(:disabled) { background: color-mix(in oklch, var(--crit), var(--ink) 14%); }
-  .btn-secondary:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-ink); }
+  .btn-secondary:hover:not(:disabled) { color: var(--accent-ink); box-shadow: var(--glow), 0 0 0 1px color-mix(in oklch, var(--accent) 50%, transparent), var(--lift-2); }
   .btn-ghost:hover:not(:disabled) { background: var(--well-2); color: var(--ink); }
 }
 .icon-btn {
@@ -432,7 +450,7 @@ html[data-glass="solid"] {
   background: var(--raised); color: var(--ink); font-size: max(var(--text-sm), 0.9rem);
   transition: border-color 0.16s, box-shadow 0.16s;
 }
-@media (pointer: coarse) { .input-field, .tail-input { font-size: 1rem; } }
+@media (pointer: coarse) { .input-field, .tail-input { font-size: 16px; } .btn, .btn-primary, .btn-secondary, .btn-danger, .btn-success, .btn-ghost, .icon-btn, .input-field, .tab-item, .menu-item, .menu-dropdown-item { min-height: 44px; } .icon-btn { min-width: 44px; } }
 .input-field::placeholder, .tail-input::placeholder { color: var(--ink-3); opacity: 1; }
 .input-field:focus, .tail-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .input-field[aria-invalid="true"] { border-color: var(--crit); box-shadow: 0 0 0 3px var(--crit-soft); }
@@ -450,11 +468,11 @@ select.input-field, select.tail-input { appearance: none; padding-right: 2.25rem
     border: 1px solid var(--glass-edge); border-radius: 1.15rem; background: var(--glass-fill-strong); color: var(--ink);
     -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7);
     box-shadow: inset 0 1px 0 var(--glass-spec), var(--lift-3);
-    opacity: 0; transform: translateY(-10px) scale(0.94); transform-origin: top; filter: blur(4px);
-    transition: opacity 0.16s, transform 0.2s, filter 0.16s, overlay 0.2s allow-discrete, display 0.2s allow-discrete;
+    opacity: 0; transform: translateY(-10px) scale(0.94); transform-origin: top;
+    transition: opacity 0.16s, transform 0.2s, overlay 0.2s allow-discrete, display 0.2s allow-discrete;
   }
-  select.input-field:open::picker(select) { opacity: 1; transform: none; filter: none; transition-duration: 0.2s, 0.55s, 0.2s, 0.2s, 0.2s; transition-timing-function: ease, var(--spring-soft), ease, ease, ease; }
-  @starting-style { select.input-field:open::picker(select) { opacity: 0; transform: translateY(-10px) scale(0.94); filter: blur(4px); } }
+  select.input-field:open::picker(select) { opacity: 1; transform: none; transition-duration: 0.2s, 0.55s, 0.2s, 0.2s; transition-timing-function: ease, var(--spring-soft), ease, ease; }
+  @starting-style { select.input-field:open::picker(select) { opacity: 0; transform: translateY(-10px) scale(0.94); } }
   select.input-field option { display: flex; align-items: center; gap: 0.6rem; min-height: 2.6rem; padding: 0.4rem 0.8rem; border-radius: 0.8rem; font-size: var(--text-sm); font-weight: 500; cursor: pointer; transition: background-color 0.12s, padding 0.35s var(--spring-soft); }
   select.input-field option:is(:hover, :focus-visible) { background: var(--accent-soft); color: var(--accent-ink); padding-left: 1.05rem; outline: none; }
   select.input-field option:checked { font-weight: 650; color: var(--accent-ink); }
@@ -471,7 +489,7 @@ select.input-field, select.tail-input { appearance: none; padding-right: 2.25rem
 }
 .dialog[open] { display: flex; flex-direction: column; opacity: 1; transform: none; transition-duration: 0.2s, 0.55s, 0.2s, 0.2s; transition-timing-function: ease, var(--spring-soft), ease, ease; }
 @starting-style { .dialog[open] { opacity: 0; transform: translateY(18px) scale(0.94); } }
-.dialog::backdrop { background: var(--scrim); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); opacity: 0; transition: opacity 0.2s, overlay 0.2s allow-discrete, display 0.2s allow-discrete; }
+.dialog::backdrop { background: var(--scrim); opacity: 0; transition: opacity 0.2s, overlay 0.2s allow-discrete, display 0.2s allow-discrete; }
 .dialog[open]::backdrop { opacity: 1; }
 @starting-style { .dialog[open]::backdrop { opacity: 0; } }
 .dialog-top { margin-top: 12dvh; }
@@ -485,7 +503,7 @@ select.input-field, select.tail-input { appearance: none; padding-right: 2.25rem
 
 .popover { transform-origin: top right; animation: bloom 0.55s var(--spring-soft) both; }
 .popover[data-closing] { animation: bloom 0.15s ease-in reverse both; }
-@keyframes bloom { from { opacity: 0; transform: scale(0.88) translateY(-14px); filter: blur(6px); } 40% { opacity: 1; filter: none; } }
+@keyframes bloom { from { opacity: 0; transform: scale(0.88) translateY(-14px); } 40% { opacity: 1; } }
 @keyframes pop { from { opacity: 0; transform: scale(0.96) translateY(-6px); } }
 
 /* ── Tables ─────────────────────────────────────────────────────────── */
@@ -499,7 +517,7 @@ select.input-field, select.tail-input { appearance: none; padding-right: 2.25rem
 /* ── Tabs ───────────────────────────────────────────────────────────── */
 .tab-bar { position: relative; display: flex; width: fit-content; max-width: 100%; gap: 0.125rem; padding: 0.25rem; overflow-x: auto; scrollbar-width: none; border-radius: 1rem; background: var(--well-2); box-shadow: inset 0 1px 2px var(--glass-low); }
 .tab-bar::-webkit-scrollbar { display: none; }
-.tab-thumb { position: absolute; top: 0.25rem; bottom: 0.25rem; border-radius: 0.8rem; background: var(--raised); border: 1px solid var(--glass-edge); box-shadow: inset 0 1px 0 var(--glass-spec), var(--lift-1); --lead: 0.3s; --trail: 0.52s; transition: left var(--lead) var(--spring-soft), right var(--trail) var(--spring-soft); }
+.tab-thumb { position: absolute; top: 0.25rem; bottom: 0.25rem; border-radius: 0.8rem; background: linear-gradient(var(--raised), var(--raised)) padding-box, var(--rim) border-box; border: 1px solid transparent; box-shadow: var(--glow), var(--lift-1); --lead: 0.3s; --trail: 0.52s; transition: left var(--lead) var(--spring-soft), right var(--trail) var(--spring-soft); }
 .tab-thumb[data-dir="right"] { --lead: 0.52s; --trail: 0.3s; }
 .tab-item { position: relative; display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.5rem; padding: 0 0.95rem; border-radius: 0.8rem; font-size: var(--text-sm); font-weight: 550; color: var(--ink-2); white-space: nowrap; transition: color 0.16s; }
 .tab-item:hover, .tab-item[aria-selected="true"], .tab-active { color: var(--ink); }
@@ -520,23 +538,31 @@ select.input-field, select.tail-input { appearance: none; padding-right: 2.25rem
 /* ── Switch and segmented control ───────────────────────────────────── */
 .switch { position: relative; width: 3.25rem; height: 1.95rem; flex: none; border-radius: 99px; background: var(--well-2); box-shadow: inset 0 0 0 1px var(--line-2), inset 0 2px 5px var(--glass-low); transition: background-color 0.28s, box-shadow 0.28s; }
 .switch[aria-checked="true"] { background: var(--accent); box-shadow: inset 0 1px 3px oklch(0.2 0.05 192 / 0.35), 0 6px 14px -8px var(--accent); }
-.switch > span { position: absolute; top: 0.225rem; left: 0.225rem; width: 1.5rem; height: 1.5rem; border-radius: 99px; background: linear-gradient(#fff, oklch(0.95 0.01 192)); box-shadow: inset 0 1px 0 #fff, 0 3px 8px -2px oklch(0.2 0.04 192 / 0.5); transition: left 0.55s var(--spring), width 0.4s var(--spring-soft); }
-.switch[aria-checked="true"] > span { left: 1.525rem; }
-.switch:active:not(:disabled) > span { width: 1.95rem; }
-.switch[aria-checked="true"]:active:not(:disabled) > span { left: 1.075rem; }
+.switch > span { position: absolute; top: 0.225rem; left: 0.225rem; width: 1.5rem; height: 1.5rem; border-radius: 99px; background: linear-gradient(#fff, oklch(0.95 0.01 192)); box-shadow: inset 0 1px 0 #fff, 0 3px 8px -2px oklch(0.2 0.04 192 / 0.5); transition: transform 0.5s var(--spring-soft); }
+.switch[aria-checked="true"] > span { transform: translateX(1.3rem); }
+.switch:active:not(:disabled) > span { transform: scaleX(1.12); }
+.switch[aria-checked="true"]:active:not(:disabled) > span { transform: translateX(1.2rem) scaleX(1.12); }
 
-/* ── Day and night switch ───────────────────────────────────────────── */
-.theme-switch { position: relative; width: 4.1rem; height: 2.15rem; margin: 0 0.35rem; flex: none; overflow: hidden; border-radius: 99px; background: linear-gradient(#2f8fb8, #9fdbe6); box-shadow: inset 0 2px 5px oklch(0.2 0.06 230 / 0.45), inset 0 0 0 1px oklch(1 0 0 / 0.35); transition: transform 0.5s var(--spring); }
-.theme-switch::after { content: ""; position: absolute; inset: -0.5rem 0; }
-.theme-switch:active { transform: scale(0.93); }
-.theme-switch .ts-night { position: absolute; inset: 0; background: radial-gradient(1px 1px at 22% 34%, #fff 99%, transparent), radial-gradient(1.4px 1.4px at 36% 66%, #fff 99%, transparent), radial-gradient(1px 1px at 48% 28%, #fff 99%, transparent), radial-gradient(1.2px 1.2px at 14% 70%, #fff 99%, transparent), linear-gradient(#0a1434, #2a3d72); opacity: 0; transition: opacity 0.5s; }
-.theme-switch .ts-cloud { position: absolute; right: 0.35rem; bottom: -0.35rem; width: 1rem; height: 1rem; border-radius: 99px; background: #fff; box-shadow: -0.75rem 0.3rem 0 0.05rem #fff, 0.75rem -0.2rem 0 0.12rem #fff; transition: transform 0.6s var(--ease-out-soft); }
-.theme-switch .ts-orb { position: absolute; top: 0.275rem; left: 0.3rem; width: 1.6rem; height: 1.6rem; border-radius: 99px; overflow: hidden; background: radial-gradient(circle at 34% 30%, #fff3c4, #ffc53d 60%, #f7a51c); box-shadow: 0 0 0 0.3rem oklch(1 0 0 / 0.18), 0 0 0 0.62rem oklch(1 0 0 / 0.12), 0 2px 6px oklch(0.2 0.06 230 / 0.4); transition: left 0.7s var(--spring), rotate 0.7s var(--ease-out-soft); }
-.theme-switch .ts-orb::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle at 30% 32%, #b9c3d6 0 14%, transparent 15%), radial-gradient(circle at 66% 58%, #b9c3d6 0 18%, transparent 19%), radial-gradient(circle at 34% 74%, #c3ccdc 0 9%, transparent 10%), #e8edf5; transform: translateX(105%); transition: transform 0.6s var(--ease-out-soft); }
+.swatch { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 99px; color: #fff; background: radial-gradient(circle at 32% 24%, oklch(1 0 0 / 0.55), transparent 42%), var(--swatch); box-shadow: inset 0 1px 1px oklch(1 0 0 / 0.6), inset 0 -6px 8px -6px oklch(1 0 0 / 0.55), 0 3px 8px -3px var(--swatch); transition: transform 0.45s var(--spring), box-shadow 0.2s; }
+.swatch:active { transform: scale(0.88); }
+.swatch[aria-pressed="true"] { box-shadow: inset 0 1px 1px oklch(1 0 0 / 0.6), 0 0 0 2px var(--raised), 0 0 0 4px var(--swatch); }
+
+/* ── Day and night switch ─────────────────────────────────────────────
+   A glass bead on a small sky. The sun folds its rays and turns into the moon. */
+.theme-switch { position: relative; width: 3.9rem; height: 2.1rem; margin: 0 0.3rem; flex: none; border-radius: 99px; overflow: hidden; isolation: isolate; background: linear-gradient(105deg, #5fb0f2, #bfe0fb); box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.5), inset 0 2px 5px oklch(0.3 0.08 258 / 0.35); transition: transform 0.45s var(--spring-soft); }
+.theme-switch:active { transform: scale(0.95); }
+.theme-switch .ts-night { position: absolute; inset: 0; z-index: -1; background: radial-gradient(1px 1px at 20% 32%, #fff 99%, transparent), radial-gradient(1.4px 1.4px at 34% 64%, #fff 99%, transparent), radial-gradient(1px 1px at 45% 28%, #fff 99%, transparent), linear-gradient(105deg, #0b1230, #35427e); box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.2); border-radius: inherit; opacity: 0; transition: opacity 0.35s; }
+.theme-switch .ts-bead { position: absolute; top: 0.2rem; left: 0.2rem; display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 99px; background: linear-gradient(160deg, oklch(1 0 0 / 0.96), oklch(0.97 0.02 90 / 0.8)); color: #f59b0b; box-shadow: inset 0 1px 1px #fff, inset 0 -4px 6px -4px oklch(0.7 0.1 80 / 0.4), 0 3px 8px -1px oklch(0.2 0.06 258 / 0.45); transition: transform 0.55s var(--spring-soft), color 0.3s; will-change: transform; }
+.theme-switch svg { width: 1.15rem; height: 1.15rem; overflow: visible; transition: transform 0.55s var(--ease-out-soft); }
+.theme-switch .ts-rays { transform-origin: 12px 12px; transition: transform 0.4s var(--ease-out-soft), opacity 0.25s; }
+.theme-switch .ts-core { transform-origin: 12px 12px; transition: transform 0.5s var(--spring-soft); }
+.theme-switch .ts-bite { transform: translate(14px, -12px); transition: transform 0.5s var(--ease-out-soft); }
 .theme-switch[aria-checked="true"] .ts-night { opacity: 1; }
-.theme-switch[aria-checked="true"] .ts-cloud { transform: translateY(2.2rem); }
-.theme-switch[aria-checked="true"] .ts-orb { left: 2.2rem; rotate: 360deg; }
-.theme-switch[aria-checked="true"] .ts-orb::after { transform: none; }
+.theme-switch[aria-checked="true"] .ts-bead { transform: translateX(1.8rem); color: #4456a6; }
+.theme-switch[aria-checked="true"] svg { transform: rotate(-20deg); }
+.theme-switch[aria-checked="true"] .ts-rays { transform: scale(0.3) rotate(60deg); opacity: 0; }
+.theme-switch[aria-checked="true"] .ts-core { transform: scale(1.75); }
+.theme-switch[aria-checked="true"] .ts-bite { transform: none; }
 
 /* A highlight that glides between menu items instead of blinking on and off */
 @supports (anchor-name: --a) {
@@ -576,32 +602,25 @@ select.input-field, select.tail-input { appearance: none; padding-right: 2.25rem
 
 /* ── Landing and sign-in ────────────────────────────────────────────── */
 .landing { scroll-behavior: smooth; }
-.hero-sky-paint { position: absolute; inset: 0; background: linear-gradient(#0b4a69, #24809e 45%, #c9ece8 72%, #6f9f77 73%); }
+.hero-sky-paint { position: absolute; inset: 0; background: linear-gradient(#0f4c8a, #4b9bd6 45%, #dcecf8 72%, #9ab3a8 73%); }
 /* Keeps white type legible whatever the hour */
-.hero-shade { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(80% 90% at 12% 40%, oklch(0.25 0.08 240 / 0.42), transparent 72%), linear-gradient(180deg, oklch(0.18 0.05 225 / 0.38), transparent 26%); }
-@media (max-width: 1023px) { .hero-shade { background: linear-gradient(180deg, oklch(0.2 0.05 225 / 0.6), oklch(0.2 0.05 225 / 0.3) 45%, transparent 62%); } }
-.hero-live { color: #fff; --glass-fill: oklch(0.24 0.045 215 / 0.5); --glass-edge: oklch(1 0 0 / 0.28); --glass-spec: oklch(1 0 0 / 0.5); --ink: #fff; --ink-2: oklch(0.94 0.015 200); --well-2: oklch(1 0 0 / 0.16); }
+.hero-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, oklch(0.24 0.06 262 / 0.82), transparent 34%), radial-gradient(80% 90% at 12% 40%, oklch(0.25 0.08 262 / 0.42), transparent 72%), linear-gradient(180deg, oklch(0.18 0.055 262 / 0.38), transparent 26%); }
+@media (max-width: 1023px) { .hero-shade { background: linear-gradient(180deg, oklch(0.2 0.055 262 / 0.6), oklch(0.2 0.055 262 / 0.3) 45%, transparent 62%); } }
+.hero-live { color: #fff; --glass-fill: oklch(0.22 0.045 262 / 0.56); --glass-edge: oklch(1 0 0 / 0.28); --glass-spec: oklch(1 0 0 / 0.5); --ink: #fff; --ink-2: oklch(0.95 0.01 262); --well-2: oklch(1 0 0 / 0.16); }
 .rise > span { display: inline-block; animation: rise 0.9s var(--ease-out-soft) both; animation-delay: calc(var(--i, 0) * 90ms + 120ms); }
-@keyframes rise { from { opacity: 0; transform: translateY(0.45em); filter: blur(10px); } }
+@keyframes rise { from { opacity: 0; transform: translateY(0.45em); } }
 .hero-panel { --glass-fill: color-mix(in oklch, var(--raised) 70%, transparent); }
 .shift-range:focus-visible { opacity: 1; background: transparent; appearance: none; border-radius: 1rem; }
 .shift-range:focus-visible::-webkit-slider-thumb { opacity: 0; }
-.login-film { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
-.login-film img { width: 100%; height: 100%; object-fit: cover; opacity: 0.5; }
-.login-film::after { content: ""; position: absolute; inset: 0; background: linear-gradient(120deg, color-mix(in oklch, var(--canvas) 20%, transparent), color-mix(in oklch, var(--canvas) 78%, transparent)); }
-.dark .login-film img { opacity: 0.22; }
+.login-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 50%; transition: opacity 0.6s; }
+.login-art::before { content: ""; position: absolute; inset: 0; z-index: -5; background: linear-gradient(0deg, oklch(0.24 0.06 262 / 0.88), oklch(0.24 0.06 262 / 0.5) 26%, transparent 48%); }
+.cta-panel { color: #fff; background: radial-gradient(40rem 24rem at 88% -10%, oklch(0.62 var(--ac) calc(var(--ah) - 30) / 0.75), transparent 70%), radial-gradient(34rem 22rem at 10% 120%, oklch(0.5 var(--ac) calc(var(--ah) + 34) / 0.7), transparent 70%), oklch(0.33 calc(var(--ac) * 0.7) var(--ah)); box-shadow: inset 0 1px 1px oklch(1 0 0 / 0.35), var(--lift-2); }
 
 /* ── Day and night ──────────────────────────────────────────────────────
-   The new light spreads from the switch, with a soft edge. */
-@property --reveal { syntax: "<length>"; inherits: false; initial-value: 0px; }
-::view-transition-group(root) { animation-duration: 0.9s; }
+   The new light opens from the switch. A clip on a finished picture, so it stays smooth. */
+::view-transition-group(root) { animation-duration: 0.6s; }
 ::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
-::view-transition-new(root) {
-  mix-blend-mode: normal;
-  -webkit-mask-image: radial-gradient(circle at var(--from-x, 100%) var(--from-y, 0%), #000 calc(var(--reveal) - 16rem), transparent var(--reveal));
-  mask-image: radial-gradient(circle at var(--from-x, 100%) var(--from-y, 0%), #000 calc(var(--reveal) - 16rem), transparent var(--reveal));
-  animation: spread 0.9s cubic-bezier(0.45, 0, 0.2, 1) both;
-}
-@keyframes spread { from { --reveal: 0px; } to { --reveal: var(--reach, 200vmax); } }
+::view-transition-new(root) { mix-blend-mode: normal; animation: spread 0.6s cubic-bezier(0.4, 0, 0.15, 1) both; }
+@keyframes spread { from { clip-path: circle(0 at var(--from-x, 100%) var(--from-y, 0%)); } to { clip-path: circle(var(--reach, 150vmax) at var(--from-x, 100%) var(--from-y, 0%)); } }
 .theme-changing *:not(.theme-switch, .theme-switch *) { transition: none !important; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }

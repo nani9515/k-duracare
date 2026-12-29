@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Bell, Building2, Check, Eye, EyeOff, Lock, Save, Sparkles, User, Video } from 'lucide-react';
+import { Bell, Building2, Check, Eye, EyeOff, Lock, Save, SlidersHorizontal, Sparkles, User, Video } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import PageBreadcrumb from '../components/common/PageBreadcrumb';
+import DisplayOptions from '../components/shell/DisplayOptions';
 import { Avatar, Card, Field, Switch, TabPanel, Tabs } from '../components/ui';
 
-const TABS = [['profile', 'Profile', User], ['security', 'Security', Lock], ['notifications', 'Notifications', Bell], ['hospital', 'Hospital', Building2], ['ai', 'AI', Sparkles], ['cameras', 'Cameras', Video]].map(([id, label, icon]) => ({ id, label, icon }));
+const TABS = [['display', 'Display', SlidersHorizontal], ['profile', 'Profile', User], ['security', 'Security', Lock], ['notifications', 'Notifications', Bell], ['hospital', 'Hospital', Building2], ['ai', 'AI', Sparkles], ['cameras', 'Cameras', Video]].map(([id, label, icon]) => ({ id, label, icon }));
 const HOSPITAL = [['name', 'Hospital name', 'sm:col-span-2'], ['regNo', 'Medical council registration number'], ['nabh', 'NABH accreditation ID'], ['beds', 'Beds in use'], ['icu', 'ICU beds'], ['email', 'Email'], ['phone', 'Main phone'], ['address', 'Address', 'sm:col-span-2']];
 const CAMERA = [['resolution', 'Picture quality', ['1080p Full HD', '4K Ultra HD', '720p HD']], ['fps', 'Frames per second', ['30, standard', '25', '15, saves bandwidth']], ['mode', 'When to record', ['All day and night', 'Only on movement or events', 'During set hours']], ['keep', 'Keep recordings for', ['30 days', '60 days', '90 days']]];
 const TOGGLES = {
@@ -18,7 +19,7 @@ const DEFAULTS = Object.fromEntries(Object.values(TOGGLES).flat().flatMap(([, ro
 
 export default function Settings() {
   const { user } = useAuth();
-  const [tab, setTab] = useState('profile');
+  const [tab, setTab] = useState('display');
   const [saved, setSaved] = useState(false);
   const [show, setShow] = useState(false);
   const [on, setOn] = useState(DEFAULTS);
@@ -46,6 +47,7 @@ export default function Settings() {
       <PageBreadcrumb pageTitle="Settings" description="Changes apply after you save" items={[{ label: 'System' }, { label: 'Settings' }]} action={<button type="submit" className={saved ? 'btn-success' : 'btn-primary'}>{saved ? <Check key="y" className="h-4 w-4 animate-scale-in" aria-hidden /> : <Save key="n" className="h-4 w-4" aria-hidden />}{saved ? 'Saved' : 'Save changes'}</button>} />
       <Tabs label="Settings" value={tab} onChange={setTab} tabs={TABS} />
       <TabPanel value={tab} className="space-y-5">
+        {tab === 'display' && <Card title="Display" description="These change straight away and stay on this device. Everyone can also find them under their name, top right."><DisplayOptions className="max-w-md space-y-5" /></Card>}
         {tab === 'profile' && (
           <Card title="Your profile"><div className="flex items-center gap-5 pb-6"><Avatar name={profile.name} size="xl" /><div><p className="text-2xl font-semibold tracking-tight">{profile.name}</p><p className="text-ink-2">{user.role}</p></div></div>
             <div className="grid gap-4 sm:grid-cols-2"><Field label="Full name">{input(profile, setProfile, 'name', { autoComplete: 'name' })}</Field><Field label="Email">{input(profile, setProfile, 'email', { type: 'email', autoComplete: 'email' })}</Field><Field label="Phone">{input(profile, setProfile, 'phone', { type: 'tel', autoComplete: 'tel' })}</Field><Field label="Role" hint="Only an administrator can change this, under Roles and access."><input value={user.role} readOnly className="input-field" /></Field><div className="sm:col-span-2"><Field label="About"><textarea rows={3} value={profile.bio} onChange={(e) => setProfile((p) => ({ ...p, bio: e.target.value }))} className="input-field" /></Field></div></div>

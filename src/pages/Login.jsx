@@ -3,7 +3,9 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Search } from 'lucide-react';
 import { useAuth, DEMO_MODE } from '../context/AuthContext';
 import ThemeToggleButton from '../components/common/ThemeToggleButton';
-import { Avatar, EmptyState } from '../components/ui';
+import { useTheme } from '../context/ThemeContext';
+import { Avatar, EmptyState, Modal } from '../components/ui';
+import { SearchBox } from '../components/ui/extras';
 
 const GROUPS = [
   ['Leadership and administration', ['admin', 'management', 'hr', 'payroll', 'attendance']],
@@ -11,6 +13,9 @@ const GROUPS = [
   ['Clinics and diagnostics', ['reception', 'opd', 'lab', 'ot', 'physio']],
   ['Operations and support', ['housekeeping', 'aayah', 'sweeper', 'scavenger', 'dhobi', 'security', 'guard', 'employee']],
 ];
+
+const QUICK = ['admin', 'doctor', 'nurse', 'hr', 'reception', 'security'];
+const SHORT = { admin: 'Administrator', hr: 'HR', reception: 'Front desk', security: 'Security' };
 
 export default function Login() {
   const { user, login, loginAsDemo, DEMO_USERS } = useAuth();
@@ -20,6 +25,8 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const { isDark } = useTheme();
+  const [all, setAll] = useState(false);
   const [query, setQuery] = useState('');
   const form = useRef(null);
   const target = location.state?.from || '/dashboard';
@@ -42,24 +49,25 @@ export default function Login() {
     .map((n) => DEMO_USERS.find((u) => u.username === n))
     .filter((u) => u && `${u.role} ${u.name} ${u.title} ${u.dept}`.toLowerCase().includes(q))]).filter(([, list]) => list.length);
 
+  const quick = QUICK.map((n) => DEMO_USERS.find((u) => u.username === n));
+
   return (
-    <div className="relative isolate min-h-dvh overflow-x-clip">
+    <div className="relative isolate min-h-dvh">
       <div className="backdrop-sky" aria-hidden />
-      <div className="login-film" aria-hidden><img src="/images/landing/corridor.jpg" alt="" /></div>
+      <main className="grid min-h-dvh gap-3 p-3 lg:grid-cols-[minmax(26rem,1fr)_1.3fr]">
+        <section className="flex flex-col px-4 py-3 sm:px-8">
+          <header className="flex items-center justify-between gap-4">
+            <Link to="/" className="flex items-center gap-3 rounded-xl">
+              <span className="h-10 w-10 overflow-hidden rounded-xl bg-white shadow-theme-sm"><img src="/images/logo/kanakadurga-hospital.jpg" alt="" width="40" height="40" className="h-full w-full object-cover object-top" /></span>
+              <span className="font-semibold leading-tight">Kanakadurga Hospital<span className="block text-xs font-normal text-ink-2">K-DuraCare</span></span>
+            </Link>
+            <ThemeToggleButton />
+          </header>
 
-      <div className="mx-auto flex min-h-dvh max-w-[82rem] flex-col px-4 py-4 sm:px-8 sm:py-6">
-        <header className="flex items-center justify-between">
-          <Link to="/" className="btn-ghost glass"><ArrowLeft className="h-4 w-4" aria-hidden />Home</Link>
-          <ThemeToggleButton className="glass" />
-        </header>
-
-        <main className="grid flex-1 items-center gap-5 py-6 lg:grid-cols-[minmax(0,27rem)_minmax(0,1fr)] lg:gap-8">
-          <section className="glass-strong rounded-[2rem] p-6 sm:p-9">
-            <span className="grid h-16 w-16 place-items-center overflow-hidden rounded-2xl bg-white shadow-theme-sm"><img src="/images/logo/kanakadurga-hospital.jpg" alt="Kanakadurga Hospital" width="64" height="64" className="h-full w-full object-cover object-top" /></span>
-            <h1 className="mt-6 text-[2.1rem] font-semibold leading-tight tracking-tight">Welcome back</h1>
-            <p className="mt-1.5 text-ink-2">Sign in to see your shift and today’s work.</p>
-
-            <form ref={form} onSubmit={submit} className="mt-7 space-y-5" noValidate={false}>
+          <div className="mx-auto my-auto w-full max-w-[24rem] py-12">
+            <h1 className="text-[2rem] font-semibold leading-tight tracking-tight">Sign in</h1>
+            <p className="mt-1.5 text-ink-2">Use your hospital account to continue.</p>
+            <form ref={form} onSubmit={submit} className="mt-8 space-y-4">
               <div>
                 <label htmlFor="identifier" className="input-label">Hospital ID or email</label>
                 <input id="identifier" value={identifier} onChange={(e) => { setIdentifier(e.target.value); setError(''); }} autoComplete="username" autoCapitalize="none" spellCheck={false} required aria-invalid={Boolean(error)} className="input-field min-h-12" />
@@ -68,52 +76,61 @@ export default function Login() {
                 <label htmlFor="password" className="input-label">Password</label>
                 <div className="relative">
                   <input id="password" type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => { setPassword(e.target.value); setError(''); }} autoComplete="current-password" required aria-invalid={Boolean(error)} aria-describedby="login-error" className="input-field min-h-12 pr-12" />
-                  <button type="button" onClick={() => setShowPassword((p) => !p)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} className="icon-btn absolute right-0.5 top-0.5">
+                  <button type="button" onClick={() => setShowPassword((p) => !p)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} className="icon-btn absolute right-0.5 top-1/2 -translate-y-1/2">
                     {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                   </button>
                 </div>
               </div>
               <p id="login-error" role="alert" className="text-sm font-medium text-crit-ink empty:hidden">{error}</p>
-              <button type="submit" className="btn-primary min-h-13 w-full text-base">Sign in<ArrowRight className="h-4.5 w-4.5" aria-hidden /></button>
+              <button type="submit" className="btn-primary min-h-12 w-full text-base">Sign in</button>
             </form>
             <p className="mt-6 text-sm text-ink-2">Trouble signing in? Ask your HR desk to check your account.</p>
-          </section>
+          </div>
+          <Link to="/" className="btn-ghost btn-sm -ml-3 self-start"><ArrowLeft className="h-4 w-4" aria-hidden />Back to home</Link>
+        </section>
 
+        <aside className="login-art dark hero-live relative isolate flex min-h-[34rem] flex-col justify-end overflow-hidden rounded-[2rem] p-4 sm:p-6">
+          <div className="absolute inset-0 -z-10" aria-hidden>
+            <img src="/images/landing/hospital-day.webp" alt="" style={{ opacity: isDark ? 0 : 1 }} />
+            <img src="/images/landing/hospital-night.webp" alt="" style={{ opacity: isDark ? 1 : 0 }} />
+          </div>
           {DEMO_MODE && (
-            <section aria-labelledby="demo-title" className="glass-strong flex min-h-0 flex-col rounded-[2rem] p-5 sm:p-7 lg:max-h-[44rem]">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <h2 id="demo-title" className="text-xl font-semibold">Explore the demo</h2>
-                  <p className="text-sm text-ink-2">Open any of the {DEMO_USERS.length} roles without a password. All records are demonstration data.</p>
-                </div>
-                <div className="relative w-full sm:w-56">
-                  <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" aria-hidden />
-                  <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Find a role" placeholder="Find a role" className="input-field pl-10" />
-                </div>
+            <section aria-labelledby="demo-title" className="glass rounded-[1.6rem] p-5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div><h2 id="demo-title" className="text-lg font-semibold">Explore the demo</h2><p className="text-sm text-ink-2">No password needed. All records are sample data.</p></div>
+                <button type="button" onClick={() => setAll(true)} className="btn min-h-10 bg-white/15 text-white hover:bg-white/25">All {DEMO_USERS.length} roles</button>
               </div>
-              <div className="custom-scrollbar -mr-3 mt-4 min-h-0 flex-1 overflow-y-auto pr-3">
-                {groups.map(([title, people]) => (
-                  <div key={title} className="mb-5 last:mb-0">
-                    <h3 className="mb-1.5 text-sm font-medium tracking-normal text-ink-2">{title}</h3>
-                    <ul className="grid gap-1.5 sm:grid-cols-2">
-                      {people.map((u) => (
-                        <li key={u.id}>
-                          <button type="button" onClick={() => enterAs(u)} className="group flex min-h-14 w-full items-center gap-3 rounded-2xl border border-line bg-raised px-3 py-2 text-left transition-colors hover:border-accent">
-                            <Avatar initials={u.avatar} size="sm" />
-                            <span className="min-w-0 flex-1"><span className="block text-sm font-semibold leading-snug">{u.role}</span><span className="block truncate text-xs text-ink-2">{u.name}</span></span>
-                            <ArrowRight className="h-4 w-4 shrink-0 text-ink-3 transition-transform group-hover:translate-x-0.5 group-hover:text-accent" aria-hidden />
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+              <ul className="mt-4 grid grid-cols-2 gap-2 xl:grid-cols-3">
+                {quick.map((u) => (
+                  <li key={u.id}><button type="button" onClick={() => enterAs(u)} className="group flex min-h-12 w-full items-center justify-between gap-2 rounded-2xl bg-white/12 px-4 py-2 text-left text-sm font-semibold transition-colors hover:bg-white/22">{SHORT[u.username] || u.role}<ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden /></button></li>
                 ))}
-                {!groups.length && <EmptyState icon={Search} title="No role matches that">Try “nurse”, “payroll” or a department.</EmptyState>}
-              </div>
+              </ul>
             </section>
           )}
-        </main>
-      </div>
+        </aside>
+      </main>
+
+      {all && (
+        <Modal open size="lg" onClose={() => setAll(false)} title="Choose a role" description="Each one opens to its own work.">
+          <SearchBox label="Find a role" value={query} onChange={setQuery} />
+          {groups.map(([title, people]) => (
+            <div key={title} className="mt-5">
+              <h3 className="mb-1.5 text-sm font-medium tracking-normal text-ink-2">{title}</h3>
+              <ul className="grid gap-1.5 sm:grid-cols-2">
+                {people.map((u) => (
+                  <li key={u.id}>
+                    <button type="button" onClick={() => enterAs(u)} className="flex min-h-12 w-full items-center gap-3 rounded-2xl bg-well px-3 py-2 text-left transition-colors hover:bg-accent-soft">
+                      <Avatar initials={u.avatar} size="sm" />
+                      <span className="min-w-0"><span className="block text-sm font-semibold leading-snug">{u.role}</span><span className="block truncate text-xs text-ink-2">{u.name}</span></span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+          {!groups.length && <EmptyState icon={Search} title="No role matches that">Try “nurse”, “payroll” or a department.</EmptyState>}
+        </Modal>
+      )}
     </div>
   );
 }

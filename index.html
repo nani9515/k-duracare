@@ -7,7 +7,7 @@
     <!-- Favicon -->
     <link rel="icon" type="image/jpeg" href="/images/logo/kanakadurga-hospital.jpg" />
     <link rel="apple-touch-icon" href="/images/logo/kanakadurga-hospital.jpg" />
-    <meta name="theme-color" content="#167568" />
+    <meta name="theme-color" content="#f2f4f9" />
 
     <!-- Apply saved display choices before first paint, so nothing flashes -->
     <script>
@@ -15,9 +15,9 @@
         var d = document.documentElement;
         if (localStorage.getItem('theme') === 'dark') d.classList.add('dark');
         d.dataset.text = localStorage.getItem('kd_text') || 'default';
-        d.dataset.glass = localStorage.getItem('kd_glass') || 'glass';
-        var h = new Date().getHours();
-        d.dataset.light = h >= 5 && h < 9 ? 'dawn' : h >= 9 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'dusk' : 'night';
+        var g = localStorage.getItem('kd_glass');
+        d.dataset.glass = g === 'solid' || g === 'frosted' ? g : 'liquid';
+        d.dataset.accent = localStorage.getItem('kd_accent') || 'blue';
       } catch (e) {}
     </script>
 

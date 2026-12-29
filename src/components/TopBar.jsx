@@ -7,6 +7,7 @@ import { useSidebar } from '../context/SidebarContext';
 import { useNotifications } from '../context/NotificationsContext';
 import ThemeToggleButton from './common/ThemeToggleButton';
 import CommandPalette from './shell/CommandPalette';
+import Liquid from './ui/Liquid';
 import DisplayOptions from './shell/DisplayOptions';
 import { Avatar, EmptyState } from './ui';
 import { cn } from '@/utils';
@@ -103,7 +104,9 @@ export default function TopBar() {
 
   return (
     <header className="no-print sticky top-0 z-30 px-3 pt-3 sm:px-5 xl:pl-0">
-      <div className="glass flex h-16 items-center gap-1.5 rounded-[1.4rem] px-2 sm:gap-2 sm:px-3">
+      <div className="relative isolate flex h-14 items-center gap-1.5 rounded-[1.4rem] px-2 sm:gap-2 sm:px-3">
+        {/* Its own layer, so menus opened from the bar can blur the page too */}
+        <Liquid blur={9} className="glass absolute inset-0 -z-10 rounded-[1.4rem]" />
         <button type="button" onClick={toggleMobileSidebar} className="icon-btn xl:hidden" aria-label="Open navigation"><Menu className="h-5 w-5" /></button>
         <button type="button" onClick={toggleSidebar} className="icon-btn hidden xl:grid" aria-label={isExpanded ? 'Collapse navigation' : 'Expand navigation'} aria-expanded={isExpanded}><PanelLeft className="h-5 w-5" /></button>
 
