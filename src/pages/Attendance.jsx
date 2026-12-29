@@ -1,222 +1,122 @@
-import { useState, useEffect, useMemo } from "react";
-import {
-  CheckCircle, XCircle, Clock, AlertTriangle, Search, Sparkles,
-  Calendar, UserCheck, ChevronLeft, ChevronRight, Check, X, Download, RefreshCw, Filter
-} from "lucide-react";
-import { toast } from "react-hot-toast";
-import { todayAttendance, attendanceHistory } from "../data/attendance";
-import { todayStats, departmentCoverage } from "../data/employees";
-import PageBreadcrumb from "../components/common/PageBreadcrumb";
-import Badge from "../components/ui/badge/Badge";
-import Button from "../components/ui/button/Button";
-import { useAuth } from "../context/AuthContext";
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowRight, Check, ChevronLeft, ChevronRight, Download, Pencil, Save, X } from 'lucide-react';
+import { toast } from 'react-hot-toast';
+import { todayAttendance, attendanceHistory } from '../data/attendance';
+import { departmentCoverage, todayStats } from '../data/employees';
+import { SHIFT_PATTERNS, SHIFT_TONE } from '../data/shiftPatterns';
+import { useAuth } from '../context/AuthContext';
+import PageBreadcrumb from '../components/common/PageBreadcrumb';
+import { AttendanceCalendar, AttendanceHistory as MyHistory, CorrectionModal } from '../components/selfservice';
+import { Avatar, Card, DataTable, EmptyState, Meter, Pill, Ring, StatStrip, TabPanel, Tabs } from '../components/ui';
+import { AiNote, Pick, SearchBox, ShiftChip, usePager, useRouteTab } from '../components/ui/extras';
+import { downloadCsv } from '../utils/download';
+import { cn } from '@/utils';
 
-const SHIFTS = [
-  { id: "A", name: "Morning", start: "06:00", end: "14:00", color: "#f59e0b" },
-  { id: "B", name: "Evening", start: "14:00", end: "22:00", color: "#0ea5e9" },
-  { id: "C", name: "Night",   start: "22:00", end: "06:00", color: "#8b5cf6" },
-  { id: "G", name: "General", start: "09:00", end: "17:00", color: "#10b981" },
-];
-
-const DAYS_ABBR = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const ROSTER_NAMES = [
-  "Ramesh Reddy", "Lakshmi Devi", "Venkat Kumar", "Priya Sharma",
-  "Srinivas Rao", "Kavitha Nair", "Rajesh Babu", "Meena Yadav",
-  "Kumar Goud", "Sunitha Pillai", "Ravi Murthy", "Padma Naidu",
-  "Nagaraju Verma", "Sarala Singh", "Balaiah Teja"
-];
-const ROSTER_DEPTS = ["ICU", "Nursing", "OPD", "OT", "Lab", "Security", "Reception", "Housekeeping"];
-
-const WEEKLY_ROSTER = ROSTER_NAMES.map((name, idx) => ({
-  empId: `KD-EMP-${String(idx + 1).padStart(4, "0")}`,
-  name,
-  dept: ROSTER_DEPTS[idx % ROSTER_DEPTS.length],
-  schedule: DAYS_ABBR.map((_, di) => {
-    if (di === 6) return "Off";
-    const r = (idx + di) % 5;
-    return r === 4 ? "Off" : SHIFTS[r % SHIFTS.length].id;
-  }),
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const NAMES = ['Ramesh Reddy', 'Lakshmi Devi', 'Venkat Kumar', 'Priya Sharma', 'Srinivas Rao', 'Kavitha Nair', 'Rajesh Babu', 'Meena Yadav', 'Kumar Goud', 'Sunitha Pillai', 'Ravi Murthy', 'Padma Naidu', 'Nagaraju Verma', 'Sarala Singh', 'Balaiah Teja'];
+const DEPTS = ['ICU', 'Nursing', 'OPD', 'OT', 'Lab', 'Security', 'Reception', 'Housekeeping'];
+const ROSTER = NAMES.map((name, i) => ({
+  empId: `KD-EMP-${String(i + 1).padStart(4, '0')}`, name, dept: DEPTS[i % DEPTS.length],
+  schedule: DAYS.map((_, d) => (d === 6 || (i + d) % 5 === 4 ? 'Off' : 'ABCG'[(i + d) % 5])),
 }));
-
 const CORRECTIONS = [
-  { id: "COR-001", name: "Priya Sharma",  dept: "Reception", date: "2026-09-19", type: "Punch Missing",       original: "Check-out missing",          requested: "Out: 17:35",                  reason: "Biometric terminal 2 offline during shift handover.",      aiNote: "Verified via CCTV Front Desk Cam 02 exit timestamp 17:34:40.", status: "Pending" },
-  { id: "COR-002", name: "Kavitha Nair",  dept: "OT",        date: "2026-09-18", type: "Late Regularization", original: "Check-in: 07:44 (Late 44m)",  requested: "On Duty: Emergency OT",        reason: "Called at 05:30 AM for emergency Cesarean section.",       aiNote: "Corroborated with OT Log Book & Dr. K. B. Chowdary sign-off.",      status: "Pending" },
-  { id: "COR-003", name: "Kumar Swamy",   dept: "ICU",       date: "2026-09-17", type: "Shift Correction",    original: "Marked Shift B (Evening)",    requested: "Worked Shift C (Night OT)",    reason: "Substituted for nurse on medical leave.",                  aiNote: "ICU Entry Cam 19:02 check-in matches ICU shift C roster.",     status: "Pending" },
-  { id: "COR-004", name: "Padma Naidu",   dept: "Nursing",   date: "2026-09-16", type: "Absent Regularization",original: "Marked Absent",              requested: "Emergency Leave",              reason: "Family medical emergency — medical certificate submitted.", aiNote: "Certificate verified. Recommend EL deduction instead of LOP.", status: "Pending" },
+  { id: 'COR-001', name: 'Priya Sharma', dept: 'Reception', date: '2026-09-19', type: 'Punch missing', original: 'Check-out missing', requested: 'Out: 17:35', reason: 'Biometric terminal 2 offline during shift handover.', aiNote: 'Verified via CCTV Front Desk Cam 02 exit timestamp 17:34:40.', status: 'Pending' },
+  { id: 'COR-002', name: 'Kavitha Nair', dept: 'OT', date: '2026-09-18', type: 'Late regularisation', original: 'Check-in: 07:44 (late by 44 min)', requested: 'On duty: emergency OT', reason: 'Called at 05:30 AM for emergency Cesarean section.', aiNote: 'Corroborated with OT Log Book & Dr. K. B. Chowdary sign-off.', status: 'Pending' },
+  { id: 'COR-003', name: 'Kumar Swamy', dept: 'ICU', date: '2026-09-17', type: 'Shift correction', original: 'Marked Shift B (Evening)', requested: 'Worked Shift C (Night OT)', reason: 'Substituted for nurse on medical leave.', aiNote: 'ICU Entry Cam 19:02 check-in matches ICU shift C roster.', status: 'Pending' },
+  { id: 'COR-004', name: 'Padma Naidu', dept: 'Nursing', date: '2026-09-16', type: 'Absence regularisation', original: 'Marked absent', requested: 'Emergency leave', reason: 'Family medical emergency — medical certificate submitted.', aiNote: 'Certificate verified. Recommend EL deduction instead of LOP.', status: 'Pending' },
 ];
+const STATUS_TONE = { Present: 'ok', Late: 'warn', Absent: 'crit', Leave: 'info', 'On Duty': 'plum', 'Half Day': 'warn' };
+const PATHS = { today: '/attendance', history: '/attendance/history', weekly: '/attendance/weekly', coverage: '/attendance/coverage', corrections: '/attendance/corrections' };
+const toneOf = (c) => (c >= 90 ? 'ok' : c >= 80 ? 'warn' : 'crit');
 
-function getStatusBadge(status) {
-  switch (status) {
-    case "Present": return <Badge variant="light" color="success" size="sm">Present</Badge>;
-    case "Late": return <Badge variant="light" color="warning" size="sm">Late</Badge>;
-    case "Absent": return <Badge variant="light" color="error" size="sm">Absent</Badge>;
-    case "Leave": return <Badge variant="light" color="purple" size="sm">Leave</Badge>;
-    case "On Duty": return <Badge variant="light" color="info" size="sm">On Duty</Badge>;
-    case "Half Day": return <Badge variant="light" color="warning" size="sm">Half Day</Badge>;
-    default: return <Badge variant="light" color="light" size="sm">{status || "Off"}</Badge>;
-  }
-}
+const Person = ({ name, sub, tone }) => <span className="flex items-center gap-3"><Avatar name={name} size="sm" tone={tone} /><span><span className="block whitespace-nowrap font-semibold">{name}</span><span className="block text-xs text-ink-2">{sub}</span></span></span>;
+const Time = ({ children }) => <span className="whitespace-nowrap tabular-nums">{children || <span className="text-ink-3">—</span>}</span>;
 
-function LiveStats() {
-  const [stats, setStats] = useState(todayStats || { present: 278, absent: 18, onLeave: 12, late: 8, weeklyOff: 4, total: 312 });
-  useEffect(() => {
-    const t = setInterval(() => {
-      setStats(s => ({ ...s, present: Math.min((s.present || 278) + (Math.random() > 0.9 ? 1 : 0), s.total || 312) }));
-    }, 5000);
-    return () => clearInterval(t);
-  }, []);
-  return stats;
-}
-
-// ── Weekly Roster ─────────────────────────────────────────────────────────────
-function WeeklyRoster() {
-  const [weekOffset, setWeekOffset] = useState(0);
-  const [editMode, setEditMode]     = useState(false);
-  const [roster, setRoster]         = useState(WEEKLY_ROSTER);
-  const [deptFilter, setDeptFilter] = useState("All");
-
-  const today  = new Date();
-  const monday = new Date(today);
-  monday.setDate(today.getDate() - ((today.getDay() + 6) % 7) + weekOffset * 7);
-  const weekDates = DAYS_ABBR.map((_, i) => { const d = new Date(monday); d.setDate(monday.getDate() + i); return d; });
-
-  const visible = deptFilter === "All" ? roster : roster.filter(r => r.dept === deptFilter);
-  const todayCol = (today.getDay() + 6) % 7;
-
-  const changeShift = (empId, dayIdx, val) => {
-    setRoster(prev => prev.map(r => r.empId === empId ? { ...r, schedule: r.schedule.map((s, j) => j === dayIdx ? val : s) } : r));
-  };
-
+function Today({ rows }) {
+  const [q, setQ] = useState('');
+  const [status, setStatus] = useState('All');
+  const [dept, setDept] = useState('All');
+  const shown = rows.filter((e) => `${e.employeeName} ${e.employeeId}`.toLowerCase().includes(q.toLowerCase()) && (status === 'All' || e.status === status) && (dept === 'All' || e.department === dept));
   return (
     <div className="surface overflow-hidden">
-      {/* Header bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => setWeekOffset(w => w - 1)}>
-            <ChevronLeft className="w-4 h-4" />
-          </Button>
-          <span className="text-sm font-semibold text-ink px-1">
-            {weekDates[0].toLocaleDateString("en-IN", { day: "numeric", month: "short" })} – {weekDates[6].toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
-          </span>
-          <Button variant="outline" size="sm" onClick={() => setWeekOffset(w => w + 1)}>
-            <ChevronRight className="w-4 h-4" />
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => setWeekOffset(0)}>
-            Today
-          </Button>
-        </div>
+      <div className="flex flex-wrap items-center gap-3 p-4 sm:px-6">
+        <SearchBox label="Search staff" placeholder="Name or staff ID" value={q} onChange={setQ} />
+        <Pick label="Status" value={status} onChange={setStatus} options={[['All', 'Any status'], ...Object.keys(STATUS_TONE)]} />
+        <Pick label="Department" value={dept} onChange={setDept} options={[['All', 'All departments'], ...new Set(rows.map((r) => r.department))]} />
+      </div>
+      <DataTable caption="Today's muster" rows={shown} rowKey={(r) => r.employeeId} empty={<EmptyState title="No one matches these filters" />} columns={[
+        { key: 'n', label: 'Name', render: (r) => <Person name={r.employeeName} sub={r.employeeId} tone={STATUS_TONE[r.status]} /> },
+        { key: 'department', label: 'Department' },
+        { key: 'shift', label: 'Shift', render: (r) => (SHIFT_TONE[r.shift] ? <Pill tone={SHIFT_TONE[r.shift]}>{r.shift}</Pill> : <span className="text-ink-2">{r.shift || '—'}</span>) },
+        { key: 'in', label: 'Punched in', render: (r) => <Time>{r.checkIn}</Time> },
+        { key: 'out', label: 'Punched out', render: (r) => <Time>{r.checkOut}</Time> },
+        { key: 'status', label: 'Status', render: (r) => <Pill tone={STATUS_TONE[r.status]} dot>{r.status}</Pill> },
+        ...(rows.some((r) => r.aiNote) ? [{ key: 'aiNote', label: 'AI note' }] : []),
+      ]} />
+    </div>
+  );
+}
 
-        <div className="flex items-center gap-2.5">
-          <select
-            value={deptFilter}
-            onChange={e => setDeptFilter(e.target.value)}
-            className="input-field text-xs py-1.5 w-auto"
-          >
-            <option value="All">All Departments</option>
-            {ROSTER_DEPTS.map(d => <option key={d} value={d}>{d}</option>)}
-          </select>
-          <Button
-            variant={editMode ? "primary" : "outline"}
-            size="sm"
-            onClick={() => {
-              setEditMode(e => !e);
-              if (editMode) toast.success("Roster assignments saved!");
-            }}
-            startIcon={editMode ? <Check className="w-4 h-4" /> : <RefreshCw className="w-4 h-4" />}
-          >
-            {editMode ? "Save Roster" : "Edit Assignments"}
-          </Button>
+function History({ rows }) {
+  const [q, setQ] = useState('');
+  const [dept, setDept] = useState('All');
+  const [month, setMonth] = useState('2026-09');
+  const found = useMemo(() => rows.filter((r) => `${r.employeeName} ${r.employeeId}`.toLowerCase().includes(q.toLowerCase()) && (dept === 'All' || r.department === dept) && (!month || r.date.startsWith(month))), [rows, q, dept, month]);
+  const { rows: shown, pager } = usePager(found, 20);
+  return (
+    <div className="surface overflow-hidden">
+      <div className="flex flex-wrap items-center gap-3 p-4 sm:px-6">
+        <SearchBox label="Search staff" placeholder="Name or staff ID" value={q} onChange={setQ} />
+        <input type="month" aria-label="Month" value={month} onChange={(e) => setMonth(e.target.value)} className="input-field w-auto" />
+        <Pick label="Department" value={dept} onChange={setDept} options={[['All', 'All departments'], ...new Set(rows.map((r) => r.department))]} />
+      </div>
+      <DataTable caption="Attendance history" rows={shown} empty={<EmptyState title="No records for this month">Sample records cover September 2026.</EmptyState>} columns={[
+        { key: 'date', label: 'Date', render: (r) => <Time>{new Date(r.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', weekday: 'short' })}</Time> },
+        { key: 'n', label: 'Name', render: (r) => <Person name={r.employeeName} sub={r.employeeId} tone={STATUS_TONE[r.status]} /> },
+        { key: 'department', label: 'Department' },
+        { key: 'shift', label: 'Shift', render: (r) => <Pill tone={SHIFT_TONE[r.shift]}>{r.shift}</Pill> },
+        { key: 'in', label: 'In', render: (r) => <Time>{r.checkIn}</Time> },
+        { key: 'out', label: 'Out', render: (r) => <Time>{r.checkOut}</Time> },
+        { key: 'status', label: 'Status', render: (r) => <Pill tone={STATUS_TONE[r.status]} dot>{r.status}</Pill> },
+        { key: 'ot', label: 'Overtime', render: (r) => <Time>{r.overtime > 0 && `${r.overtime} min`}</Time> },
+      ]} />
+      {pager}
+    </div>
+  );
+}
+
+function WeeklyRoster({ canEdit, scope }) {
+  const [week, setWeek] = useState(0);
+  const [editing, setEditing] = useState(false);
+  const [roster, setRoster] = useState(ROSTER);
+  const [dept, setDept] = useState(scope || 'All');
+  const today = new Date();
+  const todayCol = week === 0 ? (today.getDay() + 6) % 7 : -1;
+  const dates = DAYS.map((_, i) => { const d = new Date(today); d.setDate(today.getDate() - ((today.getDay() + 6) % 7) + week * 7 + i); return d; });
+  const label = (d, year) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', ...(year && { year: 'numeric' }) });
+  const change = (id, day, value) => setRoster((prev) => prev.map((r) => (r.empId === id ? { ...r, schedule: r.schedule.map((s, i) => (i === day ? value : s)) } : r)));
+  return (
+    <div className="surface overflow-hidden">
+      <div className="flex flex-wrap items-center gap-3 p-4 sm:px-6">
+        <div className="flex items-center gap-1">
+          <button type="button" className="icon-btn" aria-label="Previous week" onClick={() => setWeek(week - 1)}><ChevronLeft className="h-5 w-5" /></button>
+          <p className="min-w-44 text-center font-semibold tabular-nums" aria-live="polite">{label(dates[0])} to {label(dates[6], true)}</p>
+          <button type="button" className="icon-btn" aria-label="Next week" onClick={() => setWeek(week + 1)}><ChevronRight className="h-5 w-5" /></button>
+          {week !== 0 && <button type="button" className="btn-ghost btn-sm" onClick={() => setWeek(0)}>This week</button>}
+        </div>
+        <div className="ml-auto flex flex-wrap gap-3">
+          {!scope && <Pick label="Department" value={dept} onChange={setDept} options={[['All', 'All departments'], ...DEPTS]} />}
+          {canEdit && <button type="button" className={editing ? 'btn-primary' : 'btn-secondary'} onClick={() => { if (editing) toast.success('Roster saved.'); setEditing(!editing); }}>{editing ? <Save className="h-4 w-4" aria-hidden /> : <Pencil className="h-4 w-4" aria-hidden />}{editing ? 'Save roster' : 'Edit roster'}</button>}
         </div>
       </div>
-
-      {/* Shift legend */}
-      <div className="flex flex-wrap items-center gap-4 bg-well px-5 py-2.5 text-xs border-b border-line">
-        {SHIFTS.map(s => (
-          <span key={s.id} className="flex items-center gap-1.5 font-medium text-ink">
-            <span
-              className="inline-flex h-5 w-5 items-center justify-center rounded font-mono font-semibold text-2xs"
-              style={{ backgroundColor: `${s.color}20`, color: s.color }}
-            >
-              {s.id}
-            </span>
-            {s.name} ({s.start}–{s.end})
-          </span>
-        ))}
-        <span className="text-ink-3 font-mono">Off = Scheduled Off</span>
-      </div>
-
-      {/* Roster Table */}
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[700px] border-collapse text-sm">
-          <thead>
-            <tr className="border-b border-line bg-well">
-              <th className="table-header w-52">Employee</th>
-              {DAYS_ABBR.map((d, i) => (
-                <th
-                  key={d}
-                  className={`table-header text-center ${
-                    weekOffset === 0 && i === todayCol
-                      ? "bg-accent-soft text-accent-ink"
-                      : ""
-                  }`}
-                >
-                  <div className="font-semibold">{d}</div>
-                  <div className="text-2xs font-normal text-ink-3">{weekDates[i].getDate()}</div>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {visible.map(emp => (
-              <tr key={emp.empId} className="table-row">
-                <td className="table-cell">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-soft text-accent-ink font-semibold text-xs flex-shrink-0">
-                      {emp.name.charAt(0)}
-                    </div>
-                    <div>
-                      <p className="font-semibold text-ink text-xs">{emp.name}</p>
-                      <p className="text-2xs text-ink-2 font-mono">{emp.dept}</p>
-                    </div>
-                  </div>
-                </td>
-                {emp.schedule.map((sid, di) => {
-                  const shift = SHIFTS.find(s => s.id === sid);
-                  const isToday = weekOffset === 0 && di === todayCol;
-                  return (
-                    <td
-                      key={di}
-                      className={`table-cell text-center ${
-                        isToday ? "bg-accent-soft" : ""
-                      }`}
-                    >
-                      {editMode ? (
-                        <select
-                          value={sid}
-                          onChange={e => changeShift(emp.empId, di, e.target.value)}
-                          className="rounded border border-line bg-raised text-2xs font-semibold py-1 px-1 text-center w-full"
-                          style={{ color: shift?.color }}
-                        >
-                          {SHIFTS.map(s => <option key={s.id} value={s.id}>{s.id}</option>)}
-                          <option value="Off">Off</option>
-                        </select>
-                      ) : sid === "Off" ? (
-                        <span className="text-2xs text-ink-3 font-mono font-medium">Off</span>
-                      ) : (
-                        <span
-                          className="inline-flex items-center justify-center rounded-md px-2 py-0.5 font-mono text-xs font-semibold"
-                          style={{
-                            backgroundColor: shift ? `${shift.color}15` : "transparent",
-                            color: shift?.color || "#465fff",
-                            border: `1px solid ${shift ? `${shift.color}35` : "transparent"}`
-                          }}
-                        >
-                          {sid}
-                        </span>
-                      )}
-                    </td>
-                  );
-                })}
+      <ul className="flex flex-wrap gap-x-6 gap-y-2 bg-well px-5 py-3 text-sm text-ink-2 sm:px-6">{SHIFT_PATTERNS.map((s) => <li key={s.id} className="flex items-center gap-2.5"><ShiftChip id={s.id} />{s.name}, {s.start} to {s.end}</li>)}</ul>
+      <div className="custom-scrollbar overflow-x-auto" tabIndex={0} role="region" aria-label="Weekly roster">
+        <table className="data-table min-w-[46rem]">
+          <thead><tr><th scope="col">Name</th>{DAYS.map((d, i) => <th key={d} scope="col" className={cn('text-center', i === todayCol && 'bg-accent-soft text-accent-ink')}>{d}<span className="block text-base font-semibold tabular-nums text-ink">{dates[i].getDate()}</span></th>)}</tr></thead>
+          <tbody>
+            {roster.filter((r) => dept === 'All' || r.dept === dept).map((r) => (
+              <tr key={r.empId}><td><Person name={r.name} sub={r.dept} /></td>
+                {r.schedule.map((s, i) => <td key={DAYS[i]} className={cn('text-center', i === todayCol && 'bg-accent-soft/50')}>{editing ? <select aria-label={`${r.name}, ${DAYS[i]}`} value={s} onChange={(e) => change(r.empId, i, e.target.value)} className="input-field w-20 px-3">{SHIFT_PATTERNS.map((p) => <option key={p.id}>{p.id}</option>)}<option>Off</option></select> : <ShiftChip id={s} />}</td>)}
               </tr>
             ))}
           </tbody>
@@ -226,474 +126,108 @@ function WeeklyRoster() {
   );
 }
 
-// ── Coverage Matrix ───────────────────────────────────────────────────────────
-function CoverageMatrix() {
-  const coverage = departmentCoverage || [];
-  const HOURS = ["06", "08", "10", "12", "14", "16", "18", "20", "22", "00"];
-
+const HOURS = ['06', '08', '10', '12', '14', '16', '18', '20', '22', '00'];
+function Coverage({ rows }) {
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {coverage.map(dept => {
-          const cov   = dept.coverage || 85;
-          const total   = dept.total || dept.required || 20;
-          const present = dept.present || Math.round(cov * 0.01 * total);
-          const colorClass = cov >= 90 ? "text-ok-ink" : cov >= 75 ? "text-warn-ink" : "text-crit-ink";
-          const barBg = cov >= 90 ? "bg-ok" : cov >= 75 ? "bg-warn" : "bg-crit";
-
-          return (
-            <div key={dept.dept} className="surface p-5">
-              <div className="flex items-center justify-between mb-3">
-                <div>
-                  <h3 className="text-sm font-semibold text-ink">{dept.dept}</h3>
-                  <p className="text-xs text-ink-2">{dept.category || "Clinical Station"}</p>
-                </div>
-                <div className="text-right">
-                  <p className={`text-2xl font-semibold font-mono ${colorClass}`}>{cov}%</p>
-                  <p className="text-xs text-ink-2 font-mono">{present}/{total} on floor</p>
-                </div>
-              </div>
-
-              {/* Progress bar */}
-              <div className="h-2 w-full rounded-full bg-well-2 overflow-hidden mb-3">
-                <div className={`h-full rounded-full ${barBg} transition duration-500`} style={{ width: `${cov}%` }} />
-              </div>
-
-              <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                {["Morning", "Evening", "Night"].map((sh, si) => (
-                  <div key={sh} className="rounded-lg border border-line bg-well p-2">
-                    <span className="text-ink-2 block text-2xs">{sh}</span>
-                    <span className="font-mono font-semibold text-ink">
-                      {Math.round(present / 3) + (si === 0 ? 1 : 0)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              {cov < 80 && (
-                <div className="mt-3 flex items-center gap-2 rounded-lg border border-crit/30 bg-crit-soft p-2 text-xs text-crit-ink">
-                  <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-                  <span>Below 80% staffing minimum — immediate floater nurse recommended</span>
-                </div>
-              )}
+    <div className="space-y-5">
+      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {rows.map((d) => (
+          <li key={d.dept} className="surface flex items-center gap-5 p-5">
+            <Ring size={92} stroke={9} value={d.coverage} tone={toneOf(d.coverage)} label={`${d.dept} cover ${d.coverage}%`}><span className="text-xl font-semibold tabular-nums">{d.coverage}%</span></Ring>
+            <div className="min-w-0 flex-1"><h3 className="text-lg font-semibold">{d.dept}</h3><p className="text-sm text-ink-2"><strong className="font-semibold text-ink">{d.present}</strong> of {d.required} on the floor</p>
+              <p className="mt-2 flex flex-wrap gap-x-4 text-sm tabular-nums text-ink-2">{['Morning', 'Evening', 'Night'].map((s, i) => <span key={s}>{s} <strong className="font-semibold text-ink">{Math.floor(d.present / 3) + (i < d.present % 3 ? 1 : 0)}</strong></span>)}</p>
+              {d.coverage < 85 && <p className="mt-2 text-sm font-medium text-warn-ink">Close to the staffing minimum. Consider a floater.</p>}
             </div>
-          );
-        })}
-      </div>
-
-      {/* Hourly Occupancy Heatmap */}
-      <div className="surface p-6">
-        <div className="mb-4">
-          <h3 className="text-base font-semibold text-ink">Hourly Occupancy & Sensor Heatmap</h3>
-          <p className="text-xs text-ink-2">Station sensor telemetry corroborating physical presence</p>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full border-separate border-spacing-1.5 text-xs">
-            <thead>
-              <tr>
-                <th className="w-36 text-left font-semibold text-ink-2 p-1">Department</th>
-                {HOURS.map(h => (
-                  <th key={h} className="text-center font-mono text-2xs text-ink-3 p-1">
-                    {h}:00
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {coverage.slice(0, 6).map(dept => (
-                <tr key={dept.dept}>
-                  <td className="font-medium text-ink p-1 whitespace-nowrap">{dept.dept}</td>
-                  {HOURS.map((h, hi) => {
-                    const base = dept.coverage || 80;
-                    const intensity = Math.min(100, Math.max(40, base + Math.sin(hi + (dept.dept.charCodeAt(0) % 6)) * 15));
-                    const isHigh = intensity >= 85;
-                    const isMed = intensity >= 65 && intensity < 85;
-                    const cellBg = isHigh
-                      ? "bg-ok-soft text-ok-ink"
-                      : isMed
-                      ? "bg-warn-soft text-warn-ink"
-                      : "bg-crit-soft text-crit-ink";
-                    return (
-                      <td key={h} className="p-0.5">
-                        <div className={`h-7 rounded flex items-center justify-center font-mono text-2xs font-semibold ${cellBg}`}>
-                          {Math.round(intensity)}%
-                        </div>
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
+          </li>
+        ))}
+      </ul>
+      <Card title="Occupancy through the day" description="Share of required staff seen by station sensors, sample data" flush>
+        <div className="custom-scrollbar overflow-x-auto p-5 sm:p-6" tabIndex={0} role="region" aria-label="Occupancy by hour">
+          <table className="w-full min-w-[44rem] border-separate border-spacing-1 text-sm">
+            <thead><tr><th scope="col" className="text-left font-medium text-ink-2">Department</th>{HOURS.map((h) => <th key={h} scope="col" className="font-medium tabular-nums text-ink-2">{h}:00</th>)}</tr></thead>
+            <tbody>{rows.slice(0, 6).map((d) => <tr key={d.dept}><th scope="row" className="whitespace-nowrap pr-4 text-left font-medium">{d.dept}</th>{HOURS.map((h, i) => { const v = Math.round(Math.min(100, Math.max(40, d.coverage + Math.sin(i + (d.dept.charCodeAt(0) % 6)) * 15))); return <td key={h} className="h-11 min-w-12 rounded-xl text-center font-semibold tabular-nums" style={{ background: `color-mix(in oklch, var(--accent) ${Math.round((v - 60) * 1.05) + 6}%, var(--well))`, color: v > 88 ? 'var(--on-accent)' : 'var(--ink)' }}>{v}</td>; })}</tr>)}</tbody>
           </table>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }
 
-// ── Attendance History ────────────────────────────────────────────────────────
-function AttendanceHistory() {
-  const [search, setSearch]           = useState("");
-  const [deptFilter, setDeptFilter]   = useState("All");
-  const [monthFilter, setMonthFilter] = useState("2026-09");
-  const [page, setPage]               = useState(0);
-  const PER_PAGE = 20;
-
-  const depts = useMemo(() => ["All", ...new Set(attendanceHistory.map(r => r.department))], []);
-
-  const filtered = useMemo(() => attendanceHistory.filter(r => {
-    const name = r.employeeName || "";
-    const id   = r.employeeId   || "";
-    return (
-      (!search || name.toLowerCase().includes(search.toLowerCase()) || id.toLowerCase().includes(search.toLowerCase())) &&
-      (deptFilter === "All" || r.department === deptFilter) &&
-      (!monthFilter || r.date?.startsWith(monthFilter))
-    );
-  }), [search, deptFilter, monthFilter]);
-
-  const totalPages = Math.ceil(filtered.length / PER_PAGE);
-  const pageData   = filtered.slice(page * PER_PAGE, (page + 1) * PER_PAGE);
-
+function Corrections({ rows, decide }) {
+  if (!rows.length) return <div className="surface"><EmptyState icon={Check} title="No corrections to review" /></div>;
   return (
-    <div className="surface overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-3" />
-          <input
-            type="text"
-            placeholder="Search employee name or ID..."
-            value={search}
-            onChange={e => { setSearch(e.target.value); setPage(0); }}
-            className="input-field pl-9 text-xs"
-          />
-        </div>
-        <input
-          type="month"
-          value={monthFilter}
-          onChange={e => { setMonthFilter(e.target.value); setPage(0); }}
-          className="input-field text-xs w-auto"
-        />
-        <select
-          value={deptFilter}
-          onChange={e => { setDeptFilter(e.target.value); setPage(0); }}
-          className="input-field text-xs w-auto"
-        >
-          {depts.map(d => <option key={d} value={d}>{d === "All" ? "All Departments" : d}</option>)}
-        </select>
-        <span className="text-xs font-mono text-ink-2 ml-auto">
-          {filtered.length} total entries
-        </span>
-      </div>
+    <ul className="grid items-start gap-4 xl:grid-cols-2">
+      {rows.map((c) => (
+        <li key={c.id} className="surface p-5 sm:p-6">
+          <div className="flex items-start justify-between gap-4"><Person name={c.name} sub={`${c.dept}, ${c.id}`} /><Pill dot>{c.status}</Pill></div>
+          <p className="mt-4 font-semibold">{c.type}, {new Date(c.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1"><span className="text-ink-2 line-through decoration-ink-3">{c.original}</span><ArrowRight className="h-4 w-4 text-ink-3" aria-label="changes to" /><span className="font-semibold text-accent-ink">{c.requested}</span></div>
+          <p className="mt-3 text-sm text-ink-2">{c.reason}</p>
+          <AiNote className="mt-4">{c.aiNote}</AiNote>
+          {c.status === 'Pending' && <div className="mt-5 flex gap-3"><button type="button" onClick={() => decide(c, 'Approved')} className="btn-primary flex-1"><Check className="h-4 w-4" aria-hidden />Approve</button><button type="button" onClick={() => decide(c, 'Rejected')} className="btn-secondary flex-1"><X className="h-4 w-4" aria-hidden />Reject</button></div>}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-sm">
-          <thead>
-            <tr className="border-b border-line bg-well">
-              {["Date", "Employee", "Department", "Shift", "Check In", "Check Out", "Status", "Overtime"].map(h => (
-                <th key={h} className="table-header">{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {pageData.map((rec, i) => (
-              <tr key={rec.id || i} className="table-row">
-                <td className="table-cell font-mono text-xs text-ink-2">{rec.date}</td>
-                <td className="table-cell">
-                  <p className="font-semibold text-ink text-xs">{rec.employeeName}</p>
-                  <p className="text-2xs text-ink-2 font-mono">{rec.employeeId}</p>
-                </td>
-                <td className="table-cell text-xs text-ink-2">{rec.department}</td>
-                <td className="table-cell text-xs text-ink-2 font-mono">{rec.shift || "General"}</td>
-                <td className="table-cell font-mono text-xs text-ok-ink">{rec.checkIn || "—"}</td>
-                <td className="table-cell font-mono text-xs text-accent-ink">{rec.checkOut || "—"}</td>
-                <td className="table-cell">{getStatusBadge(rec.status)}</td>
-                <td className="table-cell font-mono text-xs">
-                  {rec.overtime > 0 ? (
-                    <span className="text-warn-ink font-semibold">+{rec.overtime}m</span>
-                  ) : (
-                    <span className="text-ink-3">—</span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between border-t border-line p-4">
-          <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(0, p - 1))} disabled={page === 0}>
-            <ChevronLeft className="w-4 h-4" /> Previous
-          </Button>
-          <span className="text-xs text-ink-2 font-mono">
-            Page {page + 1} of {totalPages}
-          </span>
-          <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))} disabled={page === totalPages - 1}>
-            Next <ChevronRight className="w-4 h-4" />
-          </Button>
-        </div>
-      )}
+function MyAttendance() {
+  const [date, setDate] = useState(null);
+  return (
+    <div className="space-y-5">
+      <PageBreadcrumb pageTitle="My attendance" description="Your punches, leave and time off this month" items={[{ label: 'Attendance' }, { label: 'My attendance' }]} action={<button type="button" className="btn-primary" onClick={() => setDate('2026-09-24')}>Request a correction</button>} />
+      <AttendanceCalendar onCorrect={setDate} />
+      <MyHistory onCorrect={setDate} />
+      {date && <CorrectionModal open date={date} onClose={() => setDate(null)} />}
     </div>
   );
 }
 
-// ── Main Attendance Component ─────────────────────────────────────────────────
-export default function Attendance() {
-  const { canCorrectAttendance } = useAuth();
-  const [activeTab, setActiveTab]       = useState("today");
-  const [search, setSearch]             = useState("");
-  const [statusFilter, setStatusFilter] = useState("All");
-  const [deptFilter, setDeptFilter]     = useState("All");
-  const [corrections, setCorrections]   = useState(CORRECTIONS);
-  const [attendanceData]                = useState(todayAttendance || []);
-  const stats                           = LiveStats();
+function TeamAttendance() {
+  const { user, canCorrectAttendance, canManageShifts } = useAuth();
+  const [tab, setTab] = useRouteTab(PATHS);
+  const [corrections, setCorrections] = useState(CORRECTIONS);
+  const [present, setPresent] = useState(todayStats.present);
+  const scope = user.deptScope;
+  const inScope = (key) => (r) => !scope || r[key] === scope;
+  const muster = todayAttendance.filter(inScope('department'));
+  const cover = departmentCoverage.filter(inScope('dept'));
+  const queue = corrections.filter(inScope('dept'));
+  const total = todayStats.total;
 
-  const depts = useMemo(() => ["All", ...new Set((todayAttendance || []).map(e => e.department).filter(Boolean))], []);
+  useEffect(() => {
+    const timer = setInterval(() => setPresent((p) => Math.min(p + (Math.random() > 0.9 ? 1 : 0), total)), 5000);
+    return () => clearInterval(timer);
+  }, [total]);
 
-  const filtered = useMemo(() => attendanceData.filter(e => {
-    const name = e.employeeName || e.name || "";
-    const id   = e.employeeId   || e.id   || "";
-    return (
-      (statusFilter === "All" || e.status === statusFilter) &&
-      (deptFilter   === "All" || e.department === deptFilter) &&
-      (!search || name.toLowerCase().includes(search.toLowerCase()) || id.toLowerCase().includes(search.toLowerCase()))
-    );
-  }), [attendanceData, search, statusFilter, deptFilter]);
-
-  const handleCorrection = (id, action) => {
-    setCorrections(prev => prev.map(c => c.id === id ? { ...c, status: action === "approve" ? "Approved" : "Rejected" } : c));
-    toast.success(`Correction ${action === "approve" ? "approved" : "rejected"}`);
+  const count = (s) => muster.filter((r) => r.status === s).length;
+  const stats = scope
+    ? [{ label: `Present in ${scope}`, value: cover[0]?.present ?? count('Present'), tone: 'ok', meter: cover[0]?.coverage }, { label: 'Needed today', value: cover[0]?.required ?? '—' }, { label: 'Late', value: count('Late'), tone: 'warn' }, { label: 'On leave', value: count('Leave'), tone: 'info' }]
+    : [{ label: 'Present now', value: present, note: `${Math.round((present / total) * 100)}% of ${total} staff`, tone: 'ok' }, { label: 'Absent', value: todayStats.absent, tone: 'crit' }, { label: 'On leave', value: todayStats.onLeave, tone: 'info' }, { label: 'Weekly off', value: todayStats.weeklyOff }];
+  const decide = (c, status) => { setCorrections((prev) => prev.map((x) => (x.id === c.id ? { ...x, status } : x))); toast.success(`${c.name}’s correction ${status.toLowerCase()}.`); };
+  const exportMuster = () => {
+    downloadCsv(`muster-${new Date().toISOString().slice(0, 10)}.csv`, ['Staff ID', 'Name', 'Department', 'Shift', 'In', 'Out', 'Status'], muster.map((r) => [r.employeeId, r.employeeName, r.department, r.shift, r.checkIn, r.checkOut, r.status]));
+    toast.success('Muster downloaded.');
   };
 
-  const presentVal = stats.present || 278;
-  const totalVal   = stats.total   || 312;
-  const presentPct = Math.round((presentVal / totalVal) * 100);
-
-  const statItems = [
-    { label: "Present Today", value: presentVal, color: "text-ok-ink" },
-    { label: "Absent",        value: stats.absent || 18, color: "text-crit-ink" },
-    { label: "On Leave",      value: stats.onLeave || 12, color: "text-warn-ink" },
-    { label: "Late Punches",  value: stats.late || 8, color: "text-warn-ink" },
-    { label: "Weekly Off",    value: stats.weeklyOff || 4, color: "text-ink-2" },
-    { label: "Floor Coverage",value: `${presentPct}%`, color: "text-accent-ink" },
-  ];
-
-  const TABS = [
-    { id: "today",       label: "Today's Muster" },
-    { id: "history",     label: "Attendance History" },
-    { id: "weekly",      label: "Weekly Roster" },
-    { id: "coverage",    label: "Coverage Matrix" },
-    { id: "corrections", label: `Corrections (${corrections.filter(c => c.status === "Pending").length})` },
-  ];
-
   return (
-    <div className="space-y-6">
-      {/* Top Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <PageBreadcrumb
-          pageTitle="Attendance & Workforce Roster"
-          breadcrumbs={[
-            { label: 'Workforce', path: '/employees' },
-            { label: 'Attendance' }
-          ]}
-        />
-        <div className="flex items-center gap-2.5">
-          <div className="inline-flex items-center gap-2 rounded-full border border-ok/30 bg-ok-soft px-3 py-1 text-xs font-semibold text-ok-ink">
-            <span className="live-dot" /> Live Biometric Stream
-          </div>
-          <Button variant="outline" size="sm" startIcon={<Download className="w-4 h-4" />}>
-            Export Muster
-          </Button>
-        </div>
-      </div>
-
-      {/* Stats Grid */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        {statItems.map(item => (
-          <div key={item.label} className="surface p-4 text-center">
-            <p className={`text-2xl font-semibold font-mono sm:text-3xl ${item.color}`}>{item.value}</p>
-            <p className="mt-1 text-xs font-medium text-ink-2">{item.label}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* Tabs */}
-      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-well-2 p-1.5 w-fit">
-        {TABS.map(tab => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition ${
-              activeTab === tab.id
-                ? "bg-raised text-accent-ink"
-                : "text-ink-2 hover:text-ink"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {/* TODAY'S MUSTER */}
-      {activeTab === "today" && (
-        <div className="surface overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
-            <div className="relative flex-1 min-w-[220px]">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-3" />
-              <input
-                type="text"
-                placeholder="Search employee name or ID..."
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                className="input-field pl-9 text-xs"
-              />
-            </div>
-            <select
-              value={statusFilter}
-              onChange={e => setStatusFilter(e.target.value)}
-              className="input-field text-xs w-auto"
-            >
-              <option value="All">All Statuses</option>
-              {["Present", "Late", "Absent", "Leave", "On Duty", "Half Day"].map(s => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
-            <select
-              value={deptFilter}
-              onChange={e => setDeptFilter(e.target.value)}
-              className="input-field text-xs w-auto"
-            >
-              {depts.map(d => <option key={d} value={d}>{d === "All" ? "All Departments" : d}</option>)}
-            </select>
-            <span className="text-xs font-mono text-ink-2 ml-auto">
-              Showing {filtered.length} of {attendanceData.length}
-            </span>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-sm">
-              <thead>
-                <tr className="border-b border-line bg-well">
-                  {["Employee", "Department", "Shift", "Check In", "Check Out", "Status", "AI Sensor Note"].map(h => (
-                    <th key={h} className="table-header">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {filtered.slice(0, 30).map((emp, i) => (
-                  <tr key={emp.employeeId || i} className="table-row">
-                    <td className="table-cell">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-soft text-accent-ink font-semibold text-xs flex-shrink-0">
-                          {(emp.employeeName || emp.name || "U").charAt(0)}
-                        </div>
-                        <div>
-                          <p className="font-semibold text-ink text-xs">
-                            {emp.employeeName || emp.name}
-                          </p>
-                          <p className="text-2xs text-ink-2 font-mono">
-                            {emp.employeeId || emp.id}
-                          </p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="table-cell text-xs text-ink-2">{emp.department}</td>
-                    <td className="table-cell text-xs text-ink-2 font-mono">{emp.shift || "General"}</td>
-                    <td className="table-cell font-mono text-xs text-ok-ink font-semibold">{emp.checkIn || "—"}</td>
-                    <td className="table-cell font-mono text-xs text-accent-ink font-semibold">{emp.checkOut || "—"}</td>
-                    <td className="table-cell">{getStatusBadge(emp.status)}</td>
-                    <td className="table-cell">
-                      {emp.aiNote ? (
-                        <div className="flex items-center gap-1.5 text-xs text-accent-ink">
-                          <Sparkles className="w-3.5 h-3.5 flex-shrink-0 text-accent-ink" />
-                          <span className="truncate max-w-[260px]">{emp.aiNote}</span>
-                        </div>
-                      ) : (
-                        <span className="text-ink-3 text-xs">—</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {activeTab === "history"     && <AttendanceHistory />}
-      {activeTab === "weekly"      && <WeeklyRoster />}
-      {activeTab === "coverage"    && <CoverageMatrix />}
-
-      {/* CORRECTIONS */}
-      {activeTab === "corrections" && (
-        <div className="space-y-4">
-          {corrections.map(corr => (
-            <div key={corr.id} className="surface p-5">
-              <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                <div className="flex-1 space-y-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="light" color="primary" size="sm">
-                      <span className="font-mono">{corr.id}</span>
-                    </Badge>
-                    <span className="text-sm font-semibold text-ink">{corr.name}</span>
-                    <span className="text-xs text-ink-2">· {corr.dept}</span>
-                    <span className="text-xs text-ink-3 font-mono">· {corr.date}</span>
-                    <Badge variant="light" color="warning" size="sm">{corr.type}</Badge>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="rounded-xl border border-crit/30 bg-crit-soft p-3 text-xs">
-                      <p className="font-semibold text-crit-ink text-2xs mb-1">Original Biometric Entry</p>
-                      <p className="font-mono text-ink">{corr.original}</p>
-                    </div>
-                    <div className="rounded-xl border border-ok/30 bg-ok-soft p-3 text-xs">
-                      <p className="font-semibold text-ok-ink text-2xs mb-1">Requested Regularization</p>
-                      <p className="font-mono text-ink">{corr.requested}</p>
-                    </div>
-                  </div>
-
-                  <p className="text-xs text-ink-2">
-                    <strong className="text-ink">Staff Note: </strong>
-                    {corr.reason}
-                  </p>
-
-                  <div className="flex items-start gap-2 rounded-xl border border-accent/30 bg-accent-soft p-3 text-xs text-accent-ink">
-                    <Sparkles className="w-4 h-4 flex-shrink-0 text-accent-ink mt-0.5" />
-                    <p>{corr.aiNote}</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  {corr.status === "Pending" && canCorrectAttendance() ? (
-                    <>
-                      <Button
-                        variant="success"
-                        size="sm"
-                        startIcon={<Check className="w-4 h-4" />}
-                        onClick={() => handleCorrection(corr.id, "approve")}
-                      >
-                        Approve
-                      </Button>
-                      <Button
-                        variant="danger"
-                        size="sm"
-                        startIcon={<X className="w-4 h-4" />}
-                        onClick={() => handleCorrection(corr.id, "reject")}
-                      >
-                        Reject
-                      </Button>
-                    </>
-                  ) : (
-                    <Badge variant="light" color={corr.status === "Approved" ? "success" : corr.status === "Rejected" ? "error" : "warning"} size="md">
-                      {corr.status}
-                    </Badge>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+    <div className="space-y-5">
+      <PageBreadcrumb pageTitle="Attendance" description={scope ? `${scope} team` : 'Everyone on the hospital roster today'} items={[{ label: 'Workforce' }, { label: 'Attendance' }]} action={<button type="button" onClick={exportMuster} className="btn-secondary"><Download className="h-4 w-4" aria-hidden />Export muster</button>} />
+      <StatStrip items={stats} />
+      <Tabs label="Attendance views" value={tab} onChange={setTab} tabs={[{ id: 'today', label: 'Today' }, { id: 'history', label: 'History' }, { id: 'weekly', label: 'Weekly roster' }, { id: 'coverage', label: 'Coverage' }, canCorrectAttendance() && { id: 'corrections', label: 'Corrections', count: queue.filter((c) => c.status === 'Pending').length }].filter(Boolean)} />
+      <TabPanel value={tab}>
+        {tab === 'today' && <Today rows={muster} />}
+        {tab === 'history' && <History rows={attendanceHistory.filter(inScope('department'))} />}
+        {tab === 'weekly' && <WeeklyRoster canEdit={canManageShifts()} scope={scope} />}
+        {tab === 'coverage' && <Coverage rows={cover} />}
+        {tab === 'corrections' && canCorrectAttendance() && <Corrections rows={queue} decide={decide} />}
+      </TabPanel>
     </div>
   );
+}
+
+export default function Attendance() {
+  const { canViewTeamAttendance } = useAuth();
+  const [view] = useRouteTab({ team: '/attendance', me: '/attendance/me' });
+  return view === 'me' || !canViewTeamAttendance() ? <MyAttendance /> : <TeamAttendance />;
 }

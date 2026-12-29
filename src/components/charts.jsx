@@ -29,3 +29,20 @@ export function Legend({ items }) {
     </ul>
   );
 }
+
+const TONES = ['accent', 'info', 'warn', 'plum', 'ok', 'crit'];
+
+/** Fills shared by every chart: `url(#fade-accent)` under a line, `url(#hatch-accent)` for a bar.
+ *  The hatched bar follows the pattern fills in Evil Charts (MIT). */
+export function Fades() {
+  return (
+    <defs>
+      {TONES.map((t) => (
+        <linearGradient key={t} id={`fade-${t}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={`var(--${t})`} stopOpacity={0.42} /><stop offset="100%" stopColor={`var(--${t})`} stopOpacity={0} /></linearGradient>
+      ))}
+      {TONES.map((t) => (
+        <pattern key={t} id={`hatch-${t}`} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="7" height="7" fill={`var(--${t})`} opacity="0.32" /><rect width="3" height="7" fill={`var(--${t})`} opacity="0.75" /></pattern>
+      ))}
+    </defs>
+  );
+}

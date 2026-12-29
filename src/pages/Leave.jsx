@@ -1,676 +1,160 @@
-import { useState, useMemo, useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import {
-  Calendar, Clock, Check, X, Sparkles, AlertTriangle, User,
-  Plus, ChevronLeft, ChevronRight, FileText, BarChart3, Filter
-} from "lucide-react";
-import { toast } from "react-hot-toast";
-import { leaveRequests, leaveBalances as initialBalances, leaveCalendarData } from "../data/leaves";
-import { employees } from "../data/employees";
-import { useAuth } from "../context/AuthContext";
-import PageBreadcrumb from "../components/common/PageBreadcrumb";
-import Badge from "../components/ui/badge/Badge";
-import Button from "../components/ui/button/Button";
+import { useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock, FileText, Plane, Plus, X } from 'lucide-react';
+import { toast } from 'react-hot-toast';
+import { leaveRequests, leaveBalances, leaveCalendarData } from '../data/leaves';
+import { employees } from '../data/employees';
+import { useAuth } from '../context/AuthContext';
+import PageBreadcrumb from '../components/common/PageBreadcrumb';
+import { Avatar, Card, EmptyState, Field, Modal, Pill, Ring, StatStrip, TabPanel, Tabs } from '../components/ui';
+import { AiNote, Pick, useRouteTab } from '../components/ui/extras';
+import { cn } from '@/utils';
 
-const LEAVE_TYPES = [
-  "Casual Leave", "Sick Leave", "Earned Leave", "Maternity Leave",
-  "Paternity Leave", "Emergency Leave", "Compensatory Leave"
-];
-
-const LEAVE_COLORS = {
-  "Casual Leave":       "primary",
-  "Sick Leave":         "error",
-  "Earned Leave":       "success",
-  "Maternity Leave":    "purple",
-  "Paternity Leave":    "info",
-  "Emergency Leave":    "warning",
-  "Compensatory Leave": "warning",
+const TYPES = ['Casual Leave', 'Sick Leave', 'Earned Leave', 'Maternity Leave', 'Paternity Leave', 'Emergency Leave', 'Compensatory Leave'];
+const TONE = { 'Casual Leave': 'info', 'Sick Leave': 'crit', 'Earned Leave': 'ok', 'Maternity Leave': 'plum', 'Paternity Leave': 'plum', 'Emergency Leave': 'warn', 'Compensatory Leave': 'accent' };
+const IMPACT = {
+  'KD-EMP-0001': 'High effect on cover. Only 2 senior staff are scheduled, so a replacement is needed.',
+  'KD-EMP-0002': 'Medium effect on cover. Night shift may drop below 80%, so the roster may need a change.',
+  'KD-EMP-0005': 'Low effect on cover. There is enough backup, and a shift swap would close the gap.',
 };
+const PATHS = { requests: '/leave/requests', pending: '/leave/pending', calendar: '/leave/calendar', balance: '/leave/balance' };
+const plural = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
+const shortDate = (d) => new Date(`${d}T00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+const range = (r) => (r.from === r.to ? shortDate(r.from) : `${shortDate(r.from)} to ${shortDate(r.to)}`);
+const daysBetween = (a, b) => (a && b ? Math.round((new Date(b) - new Date(a)) / 864e5) + 1 : 0);
 
-const AI_IMPACTS = {
-  "KD-EMP-0001": { level: "High",   msg: "Only 2 senior doctors scheduled. Replacement required.",          color: "error" },
-  "KD-EMP-0002": { level: "Medium", msg: "Night shift coverage may drop below 80%. Roster adjustment advised.", color: "warning" },
-  "KD-EMP-0005": { level: "Low",    msg: "Sufficient backup available. Auto-suggest: Schedule shift swap.",  color: "success" },
-};
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const DAYS   = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-// ─── Apply Leave Modal ────────────────────────────────────────────────────────
-function ApplyLeaveModal({ onClose, onSubmit, currentUser }) {
-  const [form, setForm] = useState({
-    empId: currentUser?.empId || currentUser?.id || "",
-    type: "Casual Leave",
-    from: "",
-    to: "",
-    reason: "",
-  });
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (currentUser && !form.empId) {
-      setForm(p => ({ ...p, empId: currentUser.empId || currentUser.id || "" }));
-    }
-  }, [currentUser]);
-
-  const allSelectEmployees = useMemo(() => {
-    const list = [...employees];
-    if (currentUser) {
-      const userEmpId = currentUser.empId || currentUser.id;
-      const exists = list.some(e => (e.empId || e.id) === userEmpId);
-      if (!exists) {
-        list.unshift({
-          id: currentUser.id,
-          empId: userEmpId || 'KD-EMP-SELF',
-          name: currentUser.name,
-          department: currentUser.dept || 'Department'
-        });
-      }
-    }
-    return list;
-  }, [currentUser]);
-
-  const days = form.from && form.to
-    ? Math.max(1, Math.ceil((new Date(form.to) - new Date(form.from)) / 86400000) + 1)
-    : 0;
-
-  const impact = AI_IMPACTS[form.empId];
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!form.empId || !form.from || !form.to || !form.reason.trim()) {
-      toast.error("Please fill all required fields");
-      return;
-    }
-    if (new Date(form.to) < new Date(form.from)) {
-      toast.error("To date must be after From date");
-      return;
-    }
-    setLoading(true);
-    await new Promise(r => setTimeout(r, 600));
-    onSubmit(form);
-    toast.success("Leave application submitted successfully!");
-    setLoading(false);
-    onClose();
-  };
-
+function ApplyModal({ people, me, onClose, onSubmit }) {
+  const [form, setForm] = useState({ empId: me, type: TYPES[0], from: '', to: '', reason: '' });
+  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  const days = daysBetween(form.from, form.to);
+  const wrong = form.from && form.to && days < 1;
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-glass max-w-lg" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between pb-4 border-b border-line">
-          <div>
-            <h3 className="text-base font-semibold text-ink">Apply for Leave</h3>
-            <p className="text-xs text-ink-2 mt-0.5">Real-time staffing impact verification enabled</p>
-          </div>
-          <button onClick={onClose} className="text-ink-3 hover:text-ink-2">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-          <div>
-            <label className="input-label">Select Employee</label>
-            <select
-              value={form.empId}
-              onChange={e => setForm(p => ({ ...p, empId: e.target.value }))}
-              className="input-field text-sm"
-              required
-            >
-              <option value="">Choose employee...</option>
-              {allSelectEmployees.slice(0, 25).map(emp => (
-                <option key={emp.empId || emp.id} value={emp.empId || emp.id}>
-                  {emp.name} — {emp.department} ({emp.empId || emp.id})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="input-label">Leave Category</label>
-            <select
-              value={form.type}
-              onChange={e => setForm(p => ({ ...p, type: e.target.value }))}
-              className="input-field text-sm"
-            >
-              {LEAVE_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-            </select>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="input-label">Start Date</label>
-              <input
-                type="date"
-                value={form.from}
-                onChange={e => setForm(p => ({ ...p, from: e.target.value }))}
-                className="input-field font-mono text-sm"
-                required
-              />
-            </div>
-            <div>
-              <label className="input-label">End Date</label>
-              <input
-                type="date"
-                value={form.to}
-                onChange={e => setForm(p => ({ ...p, to: e.target.value }))}
-                className="input-field font-mono text-sm"
-                required
-              />
-            </div>
-          </div>
-
-          {days > 0 && (
-            <div className="rounded-xl border border-accent/30 bg-accent-soft p-3 text-xs text-accent-ink">
-              Total Duration: <strong className="font-mono">{days} day{days > 1 ? "s" : ""}</strong> ({form.type})
-            </div>
-          )}
-
-          {impact && (
-            <div className="rounded-xl border border-warn/30 bg-warn-soft p-3 text-xs">
-              <div className="flex items-center gap-1.5 mb-1 font-semibold text-warn-ink">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>AI Roster Impact: </span>
-                <Badge variant="solid" color={impact.color} size="sm">{impact.level}</Badge>
-              </div>
-              <p className="text-ink">{impact.msg}</p>
-            </div>
-          )}
-
-          <div>
-            <label className="input-label">Reason for Request</label>
-            <textarea
-              value={form.reason}
-              onChange={e => setForm(p => ({ ...p, reason: e.target.value }))}
-              className="input-field text-sm"
-              rows={3}
-              placeholder="State medical reason or emergency context..."
-              required
-            />
-          </div>
-
-          <div className="flex gap-3 pt-3">
-            <Button variant="outline" className="flex-1" onClick={onClose} type="button">
-              Cancel
-            </Button>
-            <Button variant="primary" className="flex-1" type="submit" disabled={loading}>
-              {loading ? "Submitting..." : "Submit Application"}
-            </Button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <Modal open onClose={onClose} icon={Plane} title="Apply for leave" description="Your approver sees how it affects cover."
+      footer={<><button type="button" className="btn-secondary" onClick={onClose}>Cancel</button><button type="submit" form="leave-form" className="btn-primary">Send request</button></>}>
+      <form id="leave-form" className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); if (!wrong) onSubmit({ ...form, days }); }}>
+        {people && <div className="sm:col-span-2"><Field label="For"><select value={form.empId} onChange={set('empId')} className="input-field">{people.map((p) => <option key={p.id} value={p.id}>{p.name}, {p.department}</option>)}</select></Field></div>}
+        <div className="sm:col-span-2"><Field label="Kind of leave"><select value={form.type} onChange={set('type')} className="input-field">{TYPES.map((t) => <option key={t}>{t}</option>)}</select></Field></div>
+        <Field label="First day" required><input type="date" required value={form.from} onChange={set('from')} className="input-field" /></Field>
+        <Field label="Last day" required error={wrong && 'Choose a day on or after the first day.'} hint={days > 0 ? plural(days) : undefined}><input type="date" required min={form.from} value={form.to} onChange={set('to')} aria-invalid={wrong || undefined} className="input-field" /></Field>
+        <div className="sm:col-span-2"><Field label="Reason" required><textarea required rows={3} value={form.reason} onChange={set('reason')} className="input-field" /></Field></div>
+        {people && IMPACT[form.empId] && <AiNote className="sm:col-span-2">{IMPACT[form.empId]}</AiNote>}
+      </form>
+    </Modal>
   );
 }
 
-// ─── Hospital Calendar ────────────────────────────────────────────────────────
-function HospitalCalendar({ requests }) {
-  const today = new Date();
-  const [viewYear, setViewYear]   = useState(today.getFullYear());
-  const [viewMonth, setViewMonth] = useState(today.getMonth());
-
-  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
-  const firstDay    = new Date(viewYear, viewMonth, 1).getDay();
-
-  const leaveMap = useMemo(() => {
-    const map = {};
-    requests.forEach(r => {
-      const from = new Date(r.from);
-      const to   = new Date(r.to);
-      for (let d = new Date(from); d <= to; d.setDate(d.getDate() + 1)) {
-        if (d.getMonth() === viewMonth && d.getFullYear() === viewYear) {
-          const key = d.getDate();
-          if (!map[key]) map[key] = [];
-          map[key].push(r);
-        }
-      }
-    });
-    return map;
-  }, [requests, viewMonth, viewYear]);
-
-  const calData = leaveCalendarData || {};
-
-  const cells = [];
-  for (let i = 0; i < firstDay; i++) cells.push(null);
-  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
-
-  const todayDate = today.getDate();
-  const isCurrentMonth = viewMonth === today.getMonth() && viewYear === today.getFullYear();
-
+function Requests({ rows, onDecide, self }) {
+  if (!rows.length) return <div className="surface"><EmptyState icon={FileText} title={self ? 'You have not asked for leave yet' : 'Nothing is waiting here'}>{self ? 'Requests you send appear here with their status.' : 'New requests appear as soon as staff send them.'}</EmptyState></div>;
   return (
-    <div className="surface p-6">
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <h3 className="text-base font-semibold text-ink">
-            {MONTHS[viewMonth]} {viewYear}
-          </h3>
-          <p className="text-xs text-ink-2 mt-0.5">Hospital Staff Leave & Holiday Schedule</p>
-        </div>
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              if (viewMonth === 0) { setViewMonth(11); setViewYear(y => y - 1); }
-              else setViewMonth(m => m - 1);
-            }}
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              if (viewMonth === 11) { setViewMonth(0); setViewYear(y => y + 1); }
-              else setViewMonth(m => m + 1);
-            }}
-          >
-            <ChevronRight className="w-4 h-4" />
-          </Button>
-        </div>
-      </div>
-
-      {/* Legend */}
-      <div className="flex flex-wrap items-center gap-4 mb-4 text-xs">
-        <span className="flex items-center gap-1.5 text-ink-2">
-          <span className="w-2.5 h-2.5 rounded bg-accent" /> Today
-        </span>
-        <span className="flex items-center gap-1.5 text-ink-2">
-          <span className="w-2.5 h-2.5 rounded bg-ok" /> Present / Approved
-        </span>
-        <span className="flex items-center gap-1.5 text-ink-2">
-          <span className="w-2.5 h-2.5 rounded bg-warn" /> Staff on Leave
-        </span>
-        <span className="flex items-center gap-1.5 text-ink-2">
-          <span className="w-2.5 h-2.5 rounded bg-plum" /> Gazetted Holiday
-        </span>
-      </div>
-
-      {/* Day of Week */}
-      <div className="grid grid-cols-7 gap-2 mb-2">
-        {DAYS.map(d => (
-          <div key={d} className="text-center font-semibold text-ink-3 text-xs py-1">
-            {d}
+    <ul className="surface divide-y divide-line overflow-hidden">
+      {rows.map((r) => (
+        <li key={r.id} className="grid gap-x-8 gap-y-4 px-5 py-5 sm:px-6 lg:grid-cols-[15rem_1fr_auto] lg:items-center">
+          <div className="flex items-center gap-3.5"><Avatar name={r.employeeName} tone={TONE[r.leaveType]} /><div className="min-w-0"><p className="truncate font-semibold">{r.employeeName}</p><p className="text-sm text-ink-2">{r.department}</p></div></div>
+          <div className="min-w-0">
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1"><span className="text-lg font-semibold tabular-nums">{range(r)}</span><span className="text-ink-2">{plural(r.days)}</span><Pill tone={TONE[r.leaveType]}>{r.leaveType}</Pill></p>
+            <p className="mt-1 text-sm text-ink-2">{r.reason}{r.rejectionReason && ` Rejected: ${r.rejectionReason}`}{r.approvedBy && ` Decided by ${r.approvedBy}.`}</p>
+            {onDecide && r.status === 'Pending' && IMPACT[r.employeeId] && <AiNote className="mt-3">{IMPACT[r.employeeId]}</AiNote>}
           </div>
-        ))}
-      </div>
+          {onDecide && r.status === 'Pending' ? <div className="flex gap-2.5"><button type="button" onClick={() => onDecide(r, 'Approved')} className="btn-primary flex-1"><Check className="h-4 w-4" aria-hidden />Approve</button><button type="button" onClick={() => onDecide(r, 'Rejected')} className="btn-secondary flex-1"><X className="h-4 w-4" aria-hidden />Reject</button></div> : <Pill dot className="justify-self-start lg:justify-self-end">{r.status}</Pill>}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
-      {/* Calendar Grid */}
-      <div className="grid grid-cols-7 gap-2">
-        {cells.map((day, i) => {
-          if (!day) return <div key={`e-${i}`} className="min-h-[70px]" />;
-          const isToday = isCurrentMonth && day === todayDate;
-          const leavesOnDay = leaveMap[day] || [];
-          const isWeekend = new Date(viewYear, viewMonth, day).getDay() === 0;
-          const calEntry = calData[`${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`];
-          const isHoliday = calEntry?.holiday;
-
+function LeaveCalendar({ requests, names }) {
+  const [month, setMonth] = useState(() => new Date(2026, 8, 1));
+  const y = month.getFullYear();
+  const m = month.getMonth();
+  const blanks = (month.getDay() + 6) % 7;
+  const days = new Date(y, m + 1, 0).getDate();
+  const today = new Date().toDateString();
+  const move = (n) => setMonth(new Date(y, m + n, 1));
+  return (
+    <Card title={month.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })} description={names ? 'Who is away, and hospital holidays' : 'Hospital holidays and how many people are away'}
+      action={<div className="flex items-center"><button type="button" className="icon-btn" aria-label="Previous month" onClick={() => move(-1)}><ChevronLeft className="h-5 w-5" /></button><button type="button" className="btn-ghost btn-sm" onClick={() => setMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1))}>Today</button><button type="button" className="icon-btn" aria-label="Next month" onClick={() => move(1)}><ChevronRight className="h-5 w-5" /></button></div>}>
+      <div key={month.getTime()} className="grid animate-fade-in grid-cols-7 gap-1 sm:gap-2">
+        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <span key={d} className="pb-1 text-center text-xs font-medium text-ink-2">{d}</span>)}
+        {Array.from({ length: blanks }, (_, i) => <span key={`b${i}`} />)}
+        {Array.from({ length: days }, (_, i) => {
+          const key = `${y}-${String(m + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`;
+          const info = leaveCalendarData[key];
+          const away = requests.filter((r) => r.status !== 'Rejected' && r.from <= key && r.to >= key);
+          const isToday = new Date(y, m, i + 1).toDateString() === today;
           return (
-            <div
-              key={day}
-              className={`min-h-[70px] rounded-xl border p-2 text-xs transition ${
-                isToday
-                  ? "border-accent/30 bg-accent-soft"
-                  : isHoliday
-                  ? "border-plum/30 bg-plum-soft"
-                  : isWeekend
-                  ? "border-line bg-well"
-                  : "border-line bg-raised"
-              }`}
-            >
-              <div className="flex items-center justify-between mb-1">
-                <span className={`font-mono text-xs font-semibold ${isToday ? "text-accent-ink" : "text-ink"}`}>
-                  {day}
-                </span>
-                {isHoliday && (
-                  <span className="text-2xs font-semibold text-plum-ink truncate">
-                    Holiday
-                  </span>
-                )}
-              </div>
-
-              {leavesOnDay.slice(0, 2).map((lr, li) => (
-                <div
-                  key={li}
-                  className="rounded px-1.5 py-0.5 text-2xs font-medium bg-accent-soft text-accent-ink truncate mb-1"
-                >
-                  {lr.employeeName?.split(" ")[0]} ({lr.leaveType?.split(" ")[0]})
-                </div>
-              ))}
-              {leavesOnDay.length > 2 && (
-                <span className="text-2xs font-medium text-ink-3">
-                  +{leavesOnDay.length - 2} more
-                </span>
-              )}
+            <div key={key} className={cn('min-h-14 rounded-xl p-1.5 sm:min-h-24 sm:rounded-2xl sm:p-2.5', info?.holiday ? 'bg-plum-soft' : (blanks + i) % 7 === 6 ? 'bg-well-2' : 'bg-well')}>
+              <span className={cn('inline-grid h-7 min-w-7 place-items-center rounded-full text-sm font-semibold tabular-nums', isToday && 'bg-accent text-on-accent')}>{i + 1}</span>
+              {info?.holiday && <span className="block truncate text-xs font-semibold text-plum-ink">{info.holidayName}</span>}
+              {names ? <>
+                {away.slice(0, 2).map((r) => <span key={r.id} className={cn('mt-1 hidden truncate rounded-lg px-1.5 py-0.5 text-xs font-medium sm:block', { info: 'bg-info-soft text-info-ink', crit: 'bg-crit-soft text-crit-ink', ok: 'bg-ok-soft text-ok-ink', warn: 'bg-warn-soft text-warn-ink' }[TONE[r.leaveType]] || 'bg-plum-soft text-plum-ink')}>{r.employeeName}</span>)}
+                {away.length > 2 && <span className="hidden text-xs text-ink-2 sm:block">and {away.length - 2} more</span>}
+                {away.length > 0 && <span className="mt-0.5 block text-center text-xs font-semibold text-accent-ink sm:hidden">{away.length}<span className="sr-only"> away</span></span>}
+              </> : info?.onLeave > 0 && <span className="mt-1 hidden text-xs text-ink-2 sm:block">{info.onLeave} away</span>}
             </div>
           );
         })}
       </div>
-    </div>
+    </Card>
   );
 }
 
-// ─── My Balance ───────────────────────────────────────────────────────────────
-function MyBalance({ balances }) {
+function Balances({ balances }) {
   return (
-    <div className="space-y-6">
-      <div className="surface p-6">
-        <h3 className="text-base font-semibold text-ink mb-4">My Leave Quota — FY 2026-27</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {(balances || []).map(b => {
-            const pct = Math.round((b.used / (b.allocated || 1)) * 100);
-            return (
-              <div key={b.type} className="rounded-xl border border-line bg-well p-4">
-                <div className="flex items-center justify-between mb-2">
-                  <Badge variant="light" color={LEAVE_COLORS[b.type] || "primary"} size="sm">
-                    {b.code}
-                  </Badge>
-                  <span className="font-mono text-xs font-semibold text-ink-2">
-                    {b.allocated}d total
-                  </span>
-                </div>
-                <p className="text-xs font-medium text-ink mb-3">{b.type}</p>
-                <div className="h-2 w-full rounded-full bg-well-2 overflow-hidden mb-3">
-                  <div
-                    className="h-full rounded-full bg-accent transition duration-300"
-                    style={{ width: `${Math.min(pct, 100)}%` }}
-                  />
-                </div>
-                <div className="flex items-center justify-between text-xs font-mono">
-                  <span className="text-crit-ink">Used: {b.used}</span>
-                  <span className="font-semibold text-ok-ink">Avail: {b.available}</span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </div>
+    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {balances.map((b) => (
+        <li key={b.type} className="surface flex items-center gap-6 p-6">
+          <Ring size={116} stroke={11} value={(b.available / b.allocated) * 100} tone={TONE[b.type]} label={`${b.available} of ${b.allocated} days left`}><span className="text-3xl font-semibold leading-none tabular-nums">{b.available}</span><span className="text-xs text-ink-2">left</span></Ring>
+          <div><h3 className="text-lg font-semibold">{b.type}</h3><p className="mt-1 text-sm text-ink-2">{plural(b.allocated)} a year</p><p className="text-sm text-ink-2">{b.used} used{b.pending > 0 && `, ${b.pending} waiting`}</p></div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
-// ─── Leave Request Card ───────────────────────────────────────────────────────
-function LeaveCard({ req, onAction }) {
-  const { canApproveLeave } = useAuth();
-  const impact = AI_IMPACTS[req.employeeId];
-  const statusColor = req.status === "Approved" ? "success" : req.status === "Rejected" ? "error" : "warning";
-
-  return (
-    <div className="surface p-5 transition hover:border-accent/30">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="flex-1 space-y-3">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-accent-soft text-accent-ink font-semibold text-xs flex-shrink-0">
-              {(req.employeeName || req.name || "?").charAt(0)}
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-ink">{req.employeeName || req.name}</p>
-              <p className="text-xs text-ink-2 font-mono">
-                {req.department} · {req.employeeId}
-              </p>
-            </div>
-            <Badge variant="light" color={LEAVE_COLORS[req.leaveType || req.type] || "primary"} size="sm">
-              {req.leaveType || req.type}
-            </Badge>
-          </div>
-
-          <div className="grid grid-cols-3 gap-3 rounded-xl border border-line bg-well p-3 text-xs">
-            <div>
-              <span className="text-ink-3 text-2xs font-semibold">From</span>
-              <p className="font-mono font-medium text-ink">{req.from}</p>
-            </div>
-            <div>
-              <span className="text-ink-3 text-2xs font-semibold">To</span>
-              <p className="font-mono font-medium text-ink">{req.to}</p>
-            </div>
-            <div>
-              <span className="text-ink-3 text-2xs font-semibold">Duration</span>
-              <p className="font-mono font-semibold text-accent-ink">{req.days} day(s)</p>
-            </div>
-          </div>
-
-          <p className="text-xs text-ink-2">
-            <strong className="text-ink">Reason: </strong>
-            {req.reason || "Not specified"}
-          </p>
-
-          {impact && (
-            <div className="flex items-start gap-2 rounded-xl border border-warn/30 bg-warn-soft p-3 text-xs">
-              <Sparkles className="w-4 h-4 text-warn-ink flex-shrink-0 mt-0.5" />
-              <div>
-                <span className="font-semibold text-warn-ink">AI Staffing Risk: </span>
-                <span className="text-ink">{impact.msg}</span>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="flex flex-col items-end gap-2.5 flex-shrink-0">
-          <Badge variant="light" color={statusColor} size="md">
-            {req.status}
-          </Badge>
-          {req.status === "Pending" && canApproveLeave() && (
-            <div className="flex items-center gap-2 mt-1">
-              <Button
-                variant="success"
-                size="sm"
-                startIcon={<Check className="w-4 h-4" />}
-                onClick={() => onAction(req.id, "approve")}
-              >
-                Approve
-              </Button>
-              <Button
-                variant="danger"
-                size="sm"
-                startIcon={<X className="w-4 h-4" />}
-                onClick={() => onAction(req.id, "reject")}
-              >
-                Reject
-              </Button>
-            </div>
-          )}
-          {req.approvedBy && (
-            <p className="text-2xs text-ink-3 font-mono">Audited by: {req.approvedBy}</p>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── Main Leave Component ─────────────────────────────────────────────────────
 export default function Leave() {
-  const { user } = useAuth();
-  const location = useLocation();
+  const { user, canApproveLeave } = useAuth();
+  const { pathname } = useLocation();
   const navigate = useNavigate();
+  const [tab, setTab] = useRouteTab(PATHS);
+  const [requests, setRequests] = useState(leaveRequests);
+  const [balances, setBalances] = useState(leaveBalances);
+  const [status, setStatus] = useState('All');
+  const approver = canApproveLeave();
+  const applying = pathname === '/leave/apply';
 
-  const [requests, setRequests]         = useState(leaveRequests);
-  const [balances, setBalances]         = useState(initialBalances);
-  const [showApply, setShowApply]       = useState(false);
-  const [statusFilter, setStatusFilter] = useState("All");
+  const visible = useMemo(() => requests.filter((r) => (approver ? !user.deptScope || r.department === user.deptScope : r.employeeId === user.empId)), [requests, approver, user]);
+  const pending = visible.filter((r) => r.status === 'Pending');
+  const people = approver && [{ id: user.empId, name: `${user.name} (you)`, department: user.dept }, ...employees.filter((e) => !user.deptScope || e.department === user.deptScope).slice(0, 25)];
+  const count = (s) => visible.filter((r) => r.status === s).length;
 
-  // Synchronize active tab with URL subroute
-  const activeTab = useMemo(() => {
-    const path = location.pathname;
-    if (path.includes('/leave/balance')) return 'balance';
-    if (path.includes('/leave/calendar')) return 'calendar';
-    if (path.includes('/leave/pending')) return 'pending';
-    return 'requests';
-  }, [location.pathname]);
-
-  useEffect(() => {
-    if (location.pathname.includes('/leave/apply')) {
-      setShowApply(true);
-    }
-  }, [location.pathname]);
-
-  const handleTabChange = (tabId) => {
-    if (tabId === 'requests') navigate('/leave/requests');
-    else if (tabId === 'pending') navigate('/leave/requests');
-    else if (tabId === 'calendar') navigate('/leave/calendar');
-    else if (tabId === 'balance') navigate('/leave/balance');
+  const decide = (r, next) => { setRequests((prev) => prev.map((x) => (x.id === r.id ? { ...x, status: next, approvedBy: user.name } : x))); toast.success(`${r.employeeName}’s leave ${next.toLowerCase()}.`); };
+  const submit = (form) => {
+    const who = people?.find((p) => p.id === form.empId);
+    const own = form.empId === user.empId;
+    setRequests((prev) => [{ id: `LR-${Date.now()}`, employeeId: form.empId, employeeName: own ? user.name : who.name, department: own ? user.deptScope || user.dept : who.department, leaveType: form.type, from: form.from, to: form.to, days: form.days, reason: form.reason, status: 'Pending', approvedBy: null }, ...prev]);
+    if (own) setBalances((prev) => prev.map((b) => (b.type === form.type ? { ...b, pending: b.pending + form.days, available: Math.max(0, b.available - form.days) } : b)));
+    toast.success('Leave request sent.');
+    navigate('/leave/requests');
   };
 
-  const handleCloseModal = () => {
-    setShowApply(false);
-    if (location.pathname.includes('/leave/apply')) {
-      navigate('/leave/requests');
-    }
-  };
-
-  const pending  = requests.filter(r => r.status === "Pending");
-  const filtered = requests.filter(r => statusFilter === "All" || r.status === statusFilter);
-
-  const handleAction = (id, action) => {
-    setRequests(prev => prev.map(r => r.id === id
-      ? { ...r, status: action === "approve" ? "Approved" : "Rejected", approvedBy: user?.name || "Admin" }
-      : r));
-    toast.success(`Leave request ${action === "approve" ? "approved" : "rejected"}`);
-  };
-
-  const handleNewLeave = (form) => {
-    const emp = employees.find(e => (e.empId || e.id) === form.empId) || (
-      (user?.empId === form.empId || user?.id === form.empId) ? user : null
-    );
-
-    const fromDate = new Date(form.from);
-    const toDate   = new Date(form.to);
-    const calcDays = Math.max(1, Math.ceil((toDate - fromDate) / 86400000) + 1);
-
-    const newReq = {
-      id: `LR-${Date.now()}`,
-      employeeId: form.empId || user?.empId || "KD-EMP-0001",
-      employeeName: emp?.name || user?.name || form.empId,
-      department: emp?.department || user?.dept || "General",
-      leaveType: form.type,
-      type: form.type,
-      from: form.from,
-      to: form.to,
-      days: calcDays,
-      reason: form.reason,
-      status: "Pending",
-      appliedOn: new Date().toISOString().split("T")[0],
-      approvedBy: null,
-    };
-
-    setRequests(prev => [newReq, ...prev]);
-
-    // Dynamically deduct / update leave balance
-    setBalances(prev => prev.map(b => {
-      if (b.type === form.type || b.code === form.type) {
-        return {
-          ...b,
-          pending: (b.pending || 0) + 1,
-          available: Math.max(0, (b.available || 0) - calcDays)
-        };
-      }
-      return b;
-    }));
-  };
-
-  const TABS = [
-    { id: "requests", label: `All Requests (${requests.length})`, icon: FileText },
-    { id: "pending",  label: `Pending Action (${pending.length})`, icon: Clock },
-    { id: "calendar", label: "Hospital Calendar",                 icon: Calendar },
-    { id: "balance",  label: "My Leave Balance",                  icon: BarChart3 },
-  ];
+  const view = tab === 'pending' && !approver ? 'requests' : tab;
+  const tabs = [{ id: 'requests', label: approver ? 'All requests' : 'My requests', icon: FileText }, approver && { id: 'pending', label: 'To decide', icon: Clock, count: pending.length }, { id: 'calendar', label: 'Calendar', icon: CalendarDays }, { id: 'balance', label: 'My balance', icon: Plane }].filter(Boolean);
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <PageBreadcrumb
-          pageTitle="Leave Requests & Entitlements"
-          breadcrumbs={[
-            { label: 'Workforce', path: '/employees' },
-            { label: 'Leave' }
-          ]}
-        />
-        <Button
-          variant="primary"
-          size="sm"
-          startIcon={<Plus className="w-4 h-4" />}
-          onClick={() => setShowApply(true)}
-        >
-          Apply for Leave
-        </Button>
-      </div>
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          { label: "Pending Approvals", value: pending.length, color: "text-warn-ink" },
-          { label: "Approved Requests", value: requests.filter(r => r.status === "Approved").length, color: "text-ok-ink" },
-          { label: "Staff on Floor Leave", value: 12, color: "text-accent-ink" },
-          { label: "Rejected Requests", value: requests.filter(r => r.status === "Rejected").length, color: "text-crit-ink" },
-        ].map(item => (
-          <div key={item.label} className="surface p-4 text-center">
-            <p className={`text-2xl sm:text-3xl font-semibold font-mono ${item.color}`}>{item.value}</p>
-            <p className="mt-1 text-xs font-medium text-ink-2">{item.label}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* Tab bar & Filter */}
+    <div className="space-y-5">
+      <PageBreadcrumb pageTitle="Leave" description={approver ? (user.deptScope ? `${user.deptScope} team requests, and your own leave` : 'Requests from every department, and your own leave') : 'Your requests, balance and hospital holidays'} items={[{ label: 'Planning' }, { label: 'Leave' }]} action={<button type="button" className="btn-primary" onClick={() => navigate('/leave/apply')}><Plus className="h-4 w-4" aria-hidden />Apply for leave</button>} />
+      {approver && <StatStrip items={[{ label: 'To decide', value: pending.length, tone: pending.length ? 'warn' : 'ok' }, { label: 'Approved', value: count('Approved'), tone: 'ok' }, { label: 'Rejected', value: count('Rejected') }, { label: 'Days requested', value: visible.reduce((n, r) => n + r.days, 0) }]} />}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-well-2 p-1.5 w-fit">
-          {TABS.map(tab => (
-            <button
-              key={tab.id}
-              className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition ${
-                activeTab === tab.id
-                  ? "bg-raised text-accent-ink"
-                  : "text-ink-2 hover:text-ink"
-              }`}
-              onClick={() => handleTabChange(tab.id)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        {(activeTab === "requests" || activeTab === "pending") && (
-          <select
-            value={statusFilter}
-            onChange={e => setStatusFilter(e.target.value)}
-            className="input-field text-xs w-auto"
-          >
-            <option value="All">All Statuses</option>
-            <option value="Pending">Pending</option>
-            <option value="Approved">Approved</option>
-            <option value="Rejected">Rejected</option>
-          </select>
-        )}
+        <Tabs label="Leave views" value={view} onChange={setTab} tabs={tabs} />
+        {view === 'requests' && approver && <Pick label="Status" value={status} onChange={setStatus} options={[['All', 'Any status'], 'Pending', 'Approved', 'Rejected']} />}
       </div>
-
-      {/* Requests Lists */}
-      {(activeTab === "requests" || activeTab === "pending") && (
-        <div className="space-y-4">
-          {(activeTab === "pending" ? pending : filtered).map(req => (
-            <LeaveCard key={req.id} req={req} onAction={handleAction} />
-          ))}
-          {(activeTab === "pending" ? pending : filtered).length === 0 && (
-            <div className="rounded-2xl border border-dashed border-line p-12 text-center">
-              <Calendar className="w-10 h-10 text-ink-3 mx-auto mb-3" />
-              <p className="text-sm font-medium text-ink-2">No matching leave requests</p>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Calendar */}
-      {activeTab === "calendar" && <HospitalCalendar requests={requests} />}
-
-      {/* Balance */}
-      {activeTab === "balance" && <MyBalance balances={balances} />}
-
-      {/* Modal */}
-      {showApply && (
-        <ApplyLeaveModal
-          onClose={handleCloseModal}
-          onSubmit={handleNewLeave}
-          currentUser={user}
-        />
-      )}
+      <TabPanel value={view}>
+        {view === 'requests' && <Requests self={!approver} onDecide={approver && decide} rows={visible.filter((r) => status === 'All' || r.status === status)} />}
+        {view === 'pending' && <Requests onDecide={decide} rows={pending} />}
+        {view === 'calendar' && <LeaveCalendar requests={visible} names={approver} />}
+        {view === 'balance' && <Balances balances={balances} />}
+      </TabPanel>
+      {applying && <ApplyModal people={people} me={user.empId} onClose={() => navigate('/leave/requests')} onSubmit={submit} />}
     </div>
   );
 }
