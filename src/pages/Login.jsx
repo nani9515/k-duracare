@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Search } from 'lucide-react';
 import { useAuth, DEMO_MODE } from '../context/AuthContext';
 import ThemeToggleButton from '../components/common/ThemeToggleButton';
+import { MorphLink, morph } from '../utils/morph';
 import { useTheme } from '../context/ThemeContext';
 import { Avatar, EmptyState, Modal } from '../components/ui';
 import { SearchBox } from '../components/ui/extras';
@@ -26,6 +27,9 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const { isDark } = useTheme();
+  // Arriving from the home page keeps its hour, until someone changes the theme here.
+  const [arrival] = useState({ isDark, night: location.state?.night });
+  const night = arrival.night !== undefined && arrival.isDark === isDark ? arrival.night : isDark;
   const [all, setAll] = useState(false);
   const [query, setQuery] = useState('');
   const form = useRef(null);
@@ -42,7 +46,7 @@ export default function Login() {
     form.current?.querySelector('#password')?.focus();
   };
 
-  const enterAs = (account) => { loginAsDemo(account); navigate('/dashboard', { replace: true }); };
+  const enterAs = (account) => morph(() => { loginAsDemo(account); navigate('/dashboard', { replace: true }); }, () => Boolean(document.querySelector('main h1')) && !document.querySelector('[data-page]'));
 
   const q = query.trim().toLowerCase();
   const groups = GROUPS.map(([title, names]) => [title, names
@@ -52,15 +56,15 @@ export default function Login() {
   const quick = QUICK.map((n) => DEMO_USERS.find((u) => u.username === n));
 
   return (
-    <div className="relative isolate min-h-dvh">
+    <div className="relative isolate min-h-dvh" data-page="login">
       <div className="backdrop-sky" aria-hidden />
       <main className="grid min-h-dvh gap-3 p-3 lg:grid-cols-[minmax(26rem,1fr)_1.3fr]">
         <section className="flex flex-col px-4 py-3 sm:px-8">
           <header className="flex items-center justify-between gap-4">
-            <Link to="/" className="flex items-center gap-3 rounded-xl">
+            <MorphLink to="/" className="flex items-center gap-3 rounded-xl">
               <span className="h-10 w-10 overflow-hidden rounded-xl bg-white shadow-theme-sm"><img src="/images/logo/kanakadurga-hospital.jpg" alt="" width="40" height="40" className="h-full w-full object-cover object-top" /></span>
               <span className="font-semibold leading-tight">Kanakadurga Hospital<span className="block text-xs font-normal text-ink-2">K-DuraCare</span></span>
-            </Link>
+            </MorphLink>
             <ThemeToggleButton />
           </header>
 
@@ -86,16 +90,16 @@ export default function Login() {
             </form>
             <p className="mt-6 text-sm text-ink-2">Trouble signing in? Ask your HR desk to check your account.</p>
           </div>
-          <Link to="/" className="btn-ghost btn-sm -ml-3 self-start"><ArrowLeft className="h-4 w-4" aria-hidden />Back to home</Link>
+          <MorphLink to="/" className="btn-ghost btn-sm -ml-3 self-start"><ArrowLeft className="h-4 w-4" aria-hidden />Back to home</MorphLink>
         </section>
 
         <aside className="login-art dark hero-live relative isolate flex min-h-[34rem] flex-col justify-end overflow-hidden rounded-[2rem] p-4 sm:p-6">
-          <div className="absolute inset-0 -z-10" aria-hidden>
-            <img src="/images/landing/hospital-day.webp" alt="" style={{ opacity: isDark ? 0 : 1 }} />
-            <img src="/images/landing/hospital-night.webp" alt="" style={{ opacity: isDark ? 1 : 0 }} />
+          <div className="morph-art absolute inset-0 -z-10 overflow-hidden" aria-hidden>
+            <img src="/images/landing/hospital-day.webp" alt="" style={{ opacity: night ? 0 : 1 }} />
+            <img src="/images/landing/hospital-night.webp" alt="" style={{ opacity: night ? 1 : 0 }} />
           </div>
           {DEMO_MODE && (
-            <section aria-labelledby="demo-title" className="glass rounded-[1.6rem] p-5 sm:p-6">
+            <section aria-labelledby="demo-title" className="morph-panel glass rounded-[1.6rem] p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div><h2 id="demo-title" className="text-lg font-semibold">Explore the demo</h2><p className="text-sm text-ink-2">No password needed. All records are sample data.</p></div>
                 <button type="button" onClick={() => setAll(true)} className="btn min-h-10 bg-white/15 text-white hover:bg-white/25">All {DEMO_USERS.length} roles</button>

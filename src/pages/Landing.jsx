@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import NumberFlow from '@number-flow/react';
-import { Link } from 'react-router-dom';
 import { ArrowRight, Clock3, Pause, Play } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import ThemeToggleButton from '../components/common/ThemeToggleButton';
@@ -12,6 +11,7 @@ import { useTheme } from '../context/ThemeContext';
 import { Pill } from '../components/ui';
 import Liquid from '../components/ui/Liquid';
 import { cn } from '@/utils';
+import { MorphLink } from '@/utils/morph';
 
 const COVERS = [
   ['Attendance', 'Punch in and out, see your own month at a glance, and ask for a correction when a punch is missed.'],
@@ -60,10 +60,10 @@ export default function Landing() {
   const light = lightAt(hour);
 
   return (
-    <div className="landing" data-hour={light}>
+    <div className="landing" data-page="home" data-hour={light}>
       <div className="backdrop-sky" aria-hidden />
 
-      <header className="fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-6">
+      <header className="morph-head fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-6">
         <Liquid className={cn('glass mx-auto flex h-16 max-w-[84rem] items-center gap-3 rounded-[1.4rem] px-3 transition-colors duration-500', overHero && 'dark hero-live')}>
           <a href="#top" className="flex min-w-0 flex-1 items-center gap-3 rounded-xl">
             <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-white"><img src="/images/logo/kanakadurga-hospital.jpg" alt="" width="44" height="44" className="h-full w-full object-cover object-top" /></span>
@@ -75,17 +75,19 @@ export default function Landing() {
             <a href="#covers" className="btn-ghost">What it covers</a>
           </nav>
           <ThemeToggleButton />
-          <Link to={cta.to} className="btn-primary">{cta.label}</Link>
+          <MorphLink to={cta.to} state={{ night: hour < 6 || hour >= 18 }} className="btn-primary">{cta.label}</MorphLink>
         </Liquid>
       </header>
 
       <main id="top">
         <section ref={hero} className="p-1.5 sm:p-2.5">
           <div className="dark hero-live relative isolate flex min-h-[calc(100dvh-0.75rem)] flex-col overflow-hidden rounded-[1.75rem] sm:min-h-[max(44rem,calc(100dvh-1.25rem))] sm:rounded-[2.25rem]">
-            <HospitalDay hour={hour} running={moving} />
-            <div className="hero-shade" aria-hidden />
+            <div className="morph-art absolute inset-0" aria-hidden>
+              <HospitalDay hour={hour} running={moving} />
+              <div className="hero-shade" />
+            </div>
 
-            <div className="relative mx-auto w-full max-w-[84rem] flex-1 px-5 pt-28 sm:px-8 lg:pt-[clamp(7rem,17vh,11rem)]">
+            <div className="morph-copy relative mx-auto w-full max-w-[84rem] flex-1 px-5 pt-28 sm:px-8 lg:pt-[clamp(7rem,17vh,11rem)]">
               <h1 aria-label="Care never clocks out" className="rise text-[clamp(3.4rem,6.8vw,7rem)] font-semibold leading-[0.92] tracking-[-0.05em]">
                 <span aria-hidden style={{ '--i': 0 }}>Care</span> <span aria-hidden style={{ '--i': 1 }}>never</span><br aria-hidden />
                 <span aria-hidden style={{ '--i': 2 }}>clocks</span> <span aria-hidden style={{ '--i': 3 }}>out</span>
@@ -94,7 +96,7 @@ export default function Landing() {
                 <span style={{ '--i': 4 }}>
                   <p className="text-lg text-white sm:text-xl">Know who is on shift, what needs doing, and who to turn to, at any hour of the day or night.</p>
                   <span className="mt-7 flex flex-wrap gap-3">
-                    <Link to={cta.to} className="btn min-h-14 bg-white px-7 text-base text-[#12213f] hover:bg-white/90">{cta.label}<ArrowRight className="h-4.5 w-4.5" aria-hidden /></Link>
+                    <MorphLink to={cta.to} state={{ night: hour < 6 || hour >= 18 }} className="btn min-h-14 bg-white px-7 text-base text-[#12213f] hover:bg-white/90">{cta.label}<ArrowRight className="h-4.5 w-4.5" aria-hidden /></MorphLink>
                     <a href="#roles" className="btn glass min-h-14 px-6 text-base text-white">See your role</a>
                   </span>
                 </span>
@@ -102,7 +104,7 @@ export default function Landing() {
             </div>
             <div className="h-56 sm:h-64 lg:h-10" aria-hidden />
 
-            <section aria-label="A day at the hospital" className="glass relative m-2 grid items-center gap-x-10 gap-y-3 rounded-[1.4rem] p-4 sm:m-4 sm:rounded-[1.75rem] sm:p-6 lg:grid-cols-[13rem_minmax(0,1fr)_17rem]">
+            <section aria-label="A day at the hospital" className="morph-panel glass relative m-2 grid items-center gap-x-10 gap-y-3 rounded-[1.4rem] p-4 sm:m-4 sm:rounded-[1.75rem] sm:p-6 lg:grid-cols-[13rem_minmax(0,1fr)_17rem]">
               <div>
                 <output className="flex items-baseline gap-1.5 text-[2.75rem] font-semibold leading-none tracking-[-0.04em] tabular-nums sm:text-5xl" aria-label={clock(hour)}>
                   <span aria-hidden><NumberFlow value={Math.floor(hour) % 12 || 12} /><span>:</span><NumberFlow value={minutes} format={{ minimumIntegerDigits: 2 }} /></span>
@@ -160,7 +162,7 @@ export default function Landing() {
         <section className="px-3 pb-3 sm:px-6 sm:pb-6">
           <div className="mx-auto flex max-w-[80rem] flex-wrap items-center justify-between gap-8 cta-panel rounded-[2rem] px-6 py-14 sm:px-14 sm:py-20">
             <h2 className="max-w-[17ch] text-[clamp(2rem,4.4vw,3.4rem)] font-semibold leading-[1.05] tracking-[-0.03em]">Your shift is waiting for you</h2>
-            <Link to={cta.to} className="btn min-h-13 bg-white px-8 text-base text-[#12213f] hover:bg-white/90">{cta.label}<ArrowRight className="h-4.5 w-4.5" aria-hidden /></Link>
+            <MorphLink to={cta.to} state={{ night: hour < 6 || hour >= 18 }} className="btn min-h-13 bg-white px-8 text-base text-[#12213f] hover:bg-white/90">{cta.label}<ArrowRight className="h-4.5 w-4.5" aria-hidden /></MorphLink>
           </div>
         </section>
       </main>

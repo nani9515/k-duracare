@@ -151,10 +151,21 @@ export default function TopBar() {
             )}
           </Popover>
 
+          <Popover label="Customize" buttonClassName="icon-btn sm:flex sm:w-auto sm:items-center sm:gap-2 sm:px-3 sm:text-sm sm:font-semibold" className="sm:w-80"
+            button={<><SlidersHorizontal className="h-4.5 w-4.5" aria-hidden /><span className="hidden lg:inline">Customize</span></>}>
+            {() => (
+              <div className="p-2">
+                <p className="font-semibold">Customize</p>
+                <p className="mb-4 text-sm text-ink-2">Changes apply straight away and stay on this device.</p>
+                <DisplayOptions className="space-y-4" />
+              </div>
+            )}
+          </Popover>
+
           <ThemeToggleButton className="hidden sm:inline-grid" />
 
           <Popover
-            label="Account and display"
+            label="Account"
             buttonClassName="flex min-h-11 items-center gap-2.5 rounded-xl p-1 text-left transition-colors hover:bg-well-2 sm:pr-2"
             className="sm:w-80"
             button={(
@@ -174,10 +185,6 @@ export default function TopBar() {
                   <p className="font-semibold">{user.name}</p>
                   <p className="text-sm text-ink-2">{user.title}</p>
                   <p className="text-xs text-ink-2">{user.dept}, {user.empId}</p>
-                </div>
-                <div className="border-t border-line px-2 py-3">
-                  <p className="mb-2 flex items-center gap-2 text-sm font-semibold"><SlidersHorizontal className="h-4 w-4" aria-hidden />Display</p>
-                  <DisplayOptions />
                 </div>
                 <div className="border-t border-line pt-2">
                   {DEMO_MODE && (
