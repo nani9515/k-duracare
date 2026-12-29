@@ -1,12 +1,10 @@
-import { useState, useEffect } from 'react';
-import {
-  ScrollText, Search, Filter, ShieldCheck, AlertCircle, Download,
-  CheckCircle, XCircle, Eye, Hash, Shield, Lock, Activity, Terminal, Copy, X
-} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Copy, Download, ScrollText } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import PageBreadcrumb from '../components/common/PageBreadcrumb';
-import Badge from '../components/ui/badge/Badge';
-import Button from '../components/ui/button/Button';
+import { EmptyState, Modal, Pill, StatStrip, Switch, DataTable } from '../components/ui';
+import { Pick, SearchBox, usePager } from '../components/ui/extras';
+import { downloadCsv } from '../utils/download';
 
 const INITIAL_LOGS = [
   { id: 'AL-9082', timestamp: '2026-09-22 16:21:04', user: 'admin', role: 'Super Administrator', action: 'Biometric Template Synced', resource: 'BIO-ICU-04 (Terminal)', ip: '192.168.1.10', status: 'Success', category: 'Hardware', sha: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', details: 'Template version v3.4 synced to 18 bedside biometric scanners.' },
@@ -19,327 +17,72 @@ const INITIAL_LOGS = [
   { id: 'AL-9075', timestamp: '2026-09-22 13:40:12', user: 'admin', role: 'Super Administrator', action: 'Role Permissions Modified', resource: 'ROLE-NURSE-JR', ip: '192.168.1.10', status: 'Success', category: 'Workforce', sha: 'cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce', details: 'Updated read access for electronic medication records (EMR) system.' },
 ];
 
+const LIVE = [
+  { user: 'ai-engine', role: 'Autonomous AI', action: 'PPE Compliance Check', resource: 'CAM-OT-01', ip: '10.0.4.12', status: 'Success', category: 'Security', details: 'Surgical mask and sterile gown verification passed (99.4% confidence).' },
+  { user: 'bio_scanner_02', role: 'Edge Device', action: 'Biometric Tap Recorded', resource: 'KD-EMP-0042', ip: '192.168.2.14', status: 'Success', category: 'Attendance', details: 'Face match score 0.98. Geolocation verified at Ward 3B.' },
+  { user: 'hr_manager', role: 'HR Administrator', action: 'Leave Balance Queried', resource: 'KD-EMP-0019', ip: '192.168.1.24', status: 'Success', category: 'Leave', details: 'Queried remaining sick leave balance for routine check.' },
+  { user: 'cctv_server', role: 'VMS Daemon', action: 'RTSP Stream Heartbeat', resource: 'CAM-ER-01', ip: '192.168.3.1', status: 'Success', category: 'Hardware', details: 'Stream ping: 18ms latency, 1080p@30fps steady.' },
+];
+
+const CATEGORIES = ['Attendance', 'Workforce', 'Leave', 'Payroll', 'Security', 'Hardware', 'Shifts'];
+const stamp = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 19).replace('T', ' ');
+const fingerprint = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, '0')).join('');
+
+function Entry({ log, onClose }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => { try { await navigator.clipboard.writeText(log.sha); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { toast.error('Copy failed. Select the text instead.'); } };
+  return (
+    <Modal open onClose={onClose} icon={ScrollText} title={log.action} description={`${log.id}, ${log.timestamp}`} footer={<button type="button" className="btn-primary" onClick={onClose}>Close</button>}>
+      <p>{log.details}</p>
+      <dl className="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2">{[['Who', `${log.user}, ${log.role}`], ['What it touched', log.resource], ['Kind', log.category], ['Address', log.ip]].map(([k, v]) => <div key={k}><dt className="text-sm text-ink-2">{k}</dt><dd className="mt-0.5 font-semibold">{v}</dd></div>)}<div><dt className="text-sm text-ink-2">Result</dt><dd className="mt-1"><Pill tone={log.status === 'Success' ? 'ok' : 'crit'} dot>{log.status}</Pill></dd></div></dl>
+      <div className="mt-5 rounded-2xl bg-well p-4"><div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold">SHA-256 fingerprint</h3><button type="button" className="btn-secondary btn-sm" onClick={copy}>{copied ? <Check key="y" className="h-4 w-4 animate-scale-in text-ok-ink" aria-hidden /> : <Copy key="n" className="h-4 w-4" aria-hidden />}{copied ? 'Copied' : 'Copy'}</button></div><p className="mt-2 select-all break-all font-mono text-sm text-ink-2">{log.sha}</p></div>
+    </Modal>
+  );
+}
+
 export default function AuditLogs() {
-  const [logs, setLogs]                 = useState(INITIAL_LOGS);
-  const [searchTerm, setSearchTerm]     = useState('');
-  const [actionFilter, setActionFilter] = useState('All');
-  const [statusFilter, setStatusFilter] = useState('All');
-  const [selectedLog, setSelectedLog]   = useState(null);
-  const [isLiveStream, setIsLiveStream] = useState(true);
+  const [logs, setLogs] = useState(INITIAL_LOGS);
+  const [q, setQ] = useState('');
+  const [category, setCategory] = useState('All');
+  const [status, setStatus] = useState('All');
+  const [open, setOpen] = useState(null);
+  const [live, setLive] = useState(true);
+  const next = useRef(9083);
 
-  // Live streaming simulation
   useEffect(() => {
-    if (!isLiveStream) return;
-    const interval = setInterval(() => {
-      const liveEvents = [
-        { user: 'ai-engine', role: 'Autonomous AI', action: 'PPE Compliance Check', resource: 'CAM-OT-01', ip: '10.0.4.12', status: 'Success', category: 'Security', details: 'Surgical mask and sterile gown verification passed (99.4% confidence).' },
-        { user: 'bio_scanner_02', role: 'Edge Device', action: 'Biometric Tap Recorded', resource: 'KD-EMP-0042', ip: '192.168.2.14', status: 'Success', category: 'Attendance', details: 'Face match score 0.98. Geolocation verified at Ward 3B.' },
-        { user: 'hr_manager', role: 'HR Administrator', action: 'Leave Balance Queried', resource: 'KD-EMP-0019', ip: '192.168.1.24', status: 'Success', category: 'Leave', details: 'Queried remaining sick leave balance for routine check.' },
-        { user: 'cctv_server', role: 'VMS Daemon', action: 'RTSP Stream Heartbeat', resource: 'CAM-ER-01', ip: '192.168.3.1', status: 'Success', category: 'Hardware', details: 'Stream ping: 18ms latency, 1080p@30fps steady.' },
-      ];
-      const randomEvent = liveEvents[Math.floor(Math.random() * liveEvents.length)];
-      const now = new Date();
-      const timeStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
-      const randomHash = Array.from({length: 64}, () => Math.floor(Math.random()*16).toString(16)).join('');
-
-      const newEntry = {
-        id: `AL-${Math.floor(9090 + Math.random() * 900)}`,
-        timestamp: timeStr,
-        ...randomEvent,
-        sha: randomHash,
-      };
-
-      setLogs(prev => [newEntry, ...prev.slice(0, 49)]);
+    if (!live) return undefined;
+    const timer = setInterval(() => {
+      const id = `AL-${next.current++}`;
+      setLogs((prev) => [{ id, timestamp: stamp(new Date()), sha: fingerprint(), ...LIVE[Math.floor(Math.random() * LIVE.length)] }, ...prev].slice(0, 50));
     }, 6000);
-    return () => clearInterval(interval);
-  }, [isLiveStream]);
+    return () => clearInterval(timer);
+  }, [live]);
 
-  const filteredLogs = logs.filter(log => {
-    const matchesSearch = log.user.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          log.action.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          log.resource.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          log.ip.includes(searchTerm) ||
-                          log.sha.includes(searchTerm.toLowerCase());
-    const matchesAction = actionFilter === 'All' || log.category === actionFilter;
-    const matchesStatus = statusFilter === 'All' || log.status === statusFilter;
-    return matchesSearch && matchesAction && matchesStatus;
-  });
-
-  const handleExportCSV = () => {
-    const headers = ['Log ID', 'Timestamp', 'User', 'Role', 'Category', 'Action', 'Resource', 'IP Address', 'Status', 'SHA256 Hash'];
-    const rows = filteredLogs.map(l => [
-      l.id, l.timestamp, l.user, `"${l.role}"`, l.category, `"${l.action}"`, `"${l.resource}"`, l.ip, l.status, l.sha
-    ]);
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `K-DuraCare_Audit_Trail_${new Date().toISOString().slice(0,10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast.success('Downloaded cryptographically signed audit log (CSV)');
-  };
-
-  const copyToClipboard = (text, label) => {
-    navigator.clipboard.writeText(text);
-    toast.success(`Copied ${label} to clipboard`);
-  };
+  const found = useMemo(() => logs.filter((l) => [l.id, l.user, l.role, l.action, l.resource, l.ip, l.sha].join(' ').toLowerCase().includes(q.toLowerCase()) && (category === 'All' || l.category === category) && (status === 'All' || l.status === status)), [logs, q, category, status]);
+  const { rows, pager } = usePager(found, 15);
+  const save = () => { downloadCsv(`audit-trail-${new Date().toISOString().slice(0, 10)}.csv`, ['ID', 'Time', 'User', 'Role', 'Kind', 'Action', 'Resource', 'Address', 'Result', 'SHA-256'], found.map((l) => [l.id, l.timestamp, l.user, l.role, l.category, l.action, l.resource, l.ip, l.status, l.sha])); toast.success('Audit trail downloaded.'); };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <PageBreadcrumb
-          pageTitle="Immutable System Audit Trail"
-          breadcrumbs={[
-            { label: 'Governance', path: '/audit-logs' },
-            { label: 'Audit Trail' }
-          ]}
-        />
-        <div className="flex items-center gap-2.5">
-          <Button
-            variant={isLiveStream ? "success" : "outline"}
-            size="sm"
-            onClick={() => {
-              setIsLiveStream(!isLiveStream);
-              toast.success(isLiveStream ? 'Live stream paused' : 'Live stream activated');
-            }}
-          >
-            <span className={`w-2 h-2 rounded-full mr-1.5 ${isLiveStream ? 'bg-raised' : 'bg-well-2'}`} />
-            {isLiveStream ? 'Live Ingestion' : 'Stream Paused'}
-          </Button>
-
-          <Button
-            variant="outline"
-            size="sm"
-            startIcon={<Download className="w-4 h-4" />}
-            onClick={handleExportCSV}
-          >
-            Export Signed CSV
-          </Button>
-        </div>
-      </div>
-
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          { label: 'Total Events Logged', value: '14,896', sub: 'SHA-256 Merkle verified', icon: ShieldCheck, color: 'text-accent-ink' },
-          { label: "Today's Events", value: logs.length + 420, sub: 'Workforce, CCTV, Payroll', icon: Activity, color: 'text-ok-ink' },
-          { label: 'Security Exceptions', value: '1', sub: 'Brute force gateway block', icon: AlertCircle, color: 'text-crit-ink' },
-          { label: 'Cryptographic Integrity', value: '100%', sub: 'Zero tampering detected', icon: Lock, color: 'text-plum-ink' },
-        ].map((m, idx) => (
-          <div key={idx} className="surface p-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-2xs font-semibold text-ink-2">{m.label}</span>
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-well text-ink-2">
-                <m.icon className="w-4 h-4" />
-              </div>
-            </div>
-            <p className={`text-2xl sm:text-3xl font-semibold font-mono ${m.color}`}>{m.value}</p>
-            <p className="text-2xs text-ink-2 mt-1 flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-ok" /> {m.sub}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="relative flex-1 min-w-[240px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-3" />
-          <input
-            type="text"
-            placeholder="Search by initiator, action, resource, hash, or IP..."
-            value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-            className="input-field pl-9 text-xs"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-well-2 p-1.5 w-fit">
-          {['All', 'Workforce', 'Leave', 'Payroll', 'Security', 'Hardware', 'Shifts'].map(cat => (
-            <button
-              key={cat}
-              onClick={() => setActionFilter(cat)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                actionFilter === cat
-                  ? 'bg-raised text-accent-ink'
-                  : 'text-ink-2 hover:text-ink'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-
-        <select
-          value={statusFilter}
-          onChange={e => setStatusFilter(e.target.value)}
-          className="input-field text-xs py-1.5 w-auto"
-        >
-          <option value="All">All Statuses</option>
-          <option value="Success">Success Only</option>
-          <option value="Failed">Failed Only</option>
-        </select>
-      </div>
-
-      {/* Audit Log Table */}
+    <div className="space-y-5">
+      <PageBreadcrumb pageTitle="Audit trail" description="Who did what, and when" items={[{ label: 'System' }, { label: 'Audit trail' }]} action={<button type="button" className="btn-secondary" onClick={save}><Download className="h-4 w-4" aria-hidden />Export CSV</button>} />
+      <StatStrip items={[{ label: 'All entries', value: 14896 + logs.length - INITIAL_LOGS.length }, { label: 'Today', value: 420 + logs.length }, { label: 'Failed', value: logs.filter((l) => l.status === 'Failed').length, tone: 'crit' }, { label: 'With a fingerprint', value: '100%', tone: 'ok' }]} />
       <div className="surface overflow-hidden">
-        <div className="p-4 border-b border-line flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs font-medium text-ink-2">
-            <Terminal className="w-4 h-4 text-accent-ink" />
-            <span>Showing {filteredLogs.length} events in chronological order</span>
-          </div>
-          <span className="text-2xs text-ink-3 font-mono">Merkle Block #89217</span>
+        <div className="flex flex-wrap items-center gap-3 p-4 sm:px-6">
+          <SearchBox label="Search the audit trail" placeholder="Person, action, address or fingerprint" value={q} onChange={setQ} />
+          <Pick label="Kind" value={category} onChange={setCategory} options={[['All', 'All kinds'], ...CATEGORIES]} />
+          <Pick label="Result" value={status} onChange={setStatus} options={[['All', 'Any result'], 'Success', 'Failed']} />
+          <div className="w-44"><Switch checked={live} onChange={setLive} label="Live updates" /></div>
         </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="border-b border-line bg-well">
-                <th className="table-header">Event ID / Hash</th>
-                <th className="table-header">Timestamp</th>
-                <th className="table-header">Initiator</th>
-                <th className="table-header">Category</th>
-                <th className="table-header">Action</th>
-                <th className="table-header">Target Resource</th>
-                <th className="table-header">IP Address</th>
-                <th className="table-header text-center">Status</th>
-                <th className="table-header text-right">Inspect</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {filteredLogs.map(log => (
-                <tr
-                  key={log.id}
-                  onClick={() => setSelectedLog(log)}
-                  className="table-row cursor-pointer"
-                >
-                  <td className="table-cell font-mono text-xs">
-                    <span className="font-semibold text-accent-ink">{log.id}</span>
-                    <span className="block text-2xs text-ink-3 truncate max-w-[110px]">{log.sha.slice(0, 12)}...</span>
-                  </td>
-                  <td className="table-cell font-mono text-xs text-ink-2 whitespace-nowrap">
-                    {log.timestamp}
-                  </td>
-                  <td className="table-cell">
-                    <p className="font-semibold text-ink text-xs">{log.user}</p>
-                    <p className="text-2xs text-ink-3">{log.role}</p>
-                  </td>
-                  <td className="table-cell">
-                    <Badge variant="light" color="light" size="sm">{log.category}</Badge>
-                  </td>
-                  <td className="table-cell font-medium text-ink text-xs">
-                    {log.action}
-                  </td>
-                  <td className="table-cell font-mono text-xs text-ink-2">
-                    {log.resource}
-                  </td>
-                  <td className="table-cell font-mono text-xs text-ink-2">
-                    {log.ip}
-                  </td>
-                  <td className="table-cell text-center">
-                    <Badge variant="light" color={log.status === 'Success' ? 'success' : 'error'} size="sm">
-                      {log.status}
-                    </Badge>
-                  </td>
-                  <td className="table-cell text-right">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="px-2 py-1"
-                      onClick={e => { e.stopPropagation(); setSelectedLog(log); }}
-                    >
-                      <Eye className="w-3.5 h-3.5" />
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable caption="Audit entries" rows={rows} rowKey={(l) => l.id} onRowClick={setOpen} empty={<EmptyState icon={ScrollText} title="No entries match" />} columns={[
+          { key: 'timestamp', label: 'Time', render: (l) => <span className="whitespace-nowrap tabular-nums"><span className="block font-semibold">{l.timestamp.slice(11)}</span><span className="text-xs text-ink-2">{l.timestamp.slice(0, 10)}</span></span> },
+          { key: 'action', label: 'Action', render: (l) => <button type="button" className="min-h-11 text-left font-semibold hover:text-accent-ink" onClick={(e) => { e.stopPropagation(); setOpen(l); }}>{l.action}<span className="block text-xs font-normal text-ink-2">{l.resource}</span></button> },
+          { key: 'user', label: 'Who', render: (l) => <span><span className="block font-medium">{l.user}</span><span className="text-xs text-ink-2">{l.role}</span></span> },
+          { key: 'category', label: 'Kind' }, { key: 'ip', label: 'Address', render: (l) => <span className="tabular-nums text-ink-2">{l.ip}</span> },
+          { key: 'status', label: 'Result', render: (l) => <Pill tone={l.status === 'Success' ? 'ok' : 'crit'} dot>{l.status}</Pill> },
+        ]} />
+        {pager}
       </div>
-
-      {/* Log Detail Inspector Modal */}
-      {selectedLog && (
-        <div className="modal-overlay" onClick={() => setSelectedLog(null)}>
-          <div className="modal-glass max-w-xl" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between pb-4 border-b border-line">
-              <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-soft text-accent-ink">
-                  <Shield className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-semibold text-ink">
-                    Audit Event · {selectedLog.id}
-                  </h3>
-                  <p className="font-mono text-xs text-ink-2">{selectedLog.timestamp}</p>
-                </div>
-              </div>
-              <button onClick={() => setSelectedLog(null)} className="text-ink-3 hover:text-ink-2 p-1">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="mt-4 space-y-4">
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="rounded-xl border border-line bg-well p-3">
-                  <span className="text-ink-3 block text-2xs font-semibold mb-1">Initiator & Role</span>
-                  <p className="font-semibold text-ink text-sm">{selectedLog.user}</p>
-                  <p className="text-ink-2 mt-0.5">{selectedLog.role}</p>
-                </div>
-                <div className="rounded-xl border border-line bg-well p-3">
-                  <span className="text-ink-3 block text-2xs font-semibold mb-1">Target Resource</span>
-                  <p className="font-mono font-semibold text-accent-ink text-sm">{selectedLog.resource}</p>
-                  <p className="text-ink-2 mt-0.5">Category: {selectedLog.category}</p>
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-line bg-well p-3.5 text-xs">
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="font-semibold text-ink">Action Telemetry</span>
-                  <Badge variant="light" color={selectedLog.status === 'Success' ? 'success' : 'error'} size="sm">
-                    {selectedLog.status}
-                  </Badge>
-                </div>
-                <p className="text-ink-2 leading-relaxed">
-                  {selectedLog.details || `${selectedLog.action} executed against ${selectedLog.resource}. Verified by internal policy engine.`}
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-accent/30 bg-accent-soft p-3.5">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-mono font-semibold text-accent-ink flex items-center gap-1.5">
-                    <Lock className="w-3.5 h-3.5" /> SHA-256 Cryptographic Hash
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 text-xs text-accent-ink"
-                    onClick={() => copyToClipboard(selectedLog.sha, 'SHA-256 Hash')}
-                  >
-                    <Copy className="w-3 h-3 mr-1" /> Copy
-                  </Button>
-                </div>
-                <p className="font-mono text-2xs text-accent-ink break-all select-all">
-                  {selectedLog.sha}
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between pt-2 border-t border-line text-xs">
-                <div className="flex items-center gap-1.5 text-ok-ink">
-                  <CheckCircle className="w-4 h-4" />
-                  <span>Valid Signature: K-DuraCare Root Authority</span>
-                </div>
-                <Button variant="primary" size="sm" onClick={() => setSelectedLog(null)}>
-                  Close
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {open && <Entry log={open} onClose={() => setOpen(null)} />}
     </div>
   );
 }

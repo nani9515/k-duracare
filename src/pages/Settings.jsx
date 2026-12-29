@@ -1,480 +1,62 @@
 import { useState } from 'react';
-import {
-  Settings as SettingsIcon, User, Lock, Bell, Video, Cpu,
-  Building2, Save, Check, Eye, EyeOff, Shield
-} from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { Bell, Building2, Check, Eye, EyeOff, Lock, Save, Sparkles, User, Video } from 'lucide-react';
 import { toast } from 'react-hot-toast';
+import { useAuth } from '../context/AuthContext';
 import PageBreadcrumb from '../components/common/PageBreadcrumb';
-import Badge from '../components/ui/badge/Badge';
-import Button from '../components/ui/button/Button';
+import { Avatar, Card, Field, Switch, TabPanel, Tabs } from '../components/ui';
 
-const TABS = [
-  { id: 'profile',       label: 'My Profile',     icon: User },
-  { id: 'security',      label: 'Security & Auth', icon: Lock },
-  { id: 'notifications', label: 'Notifications',   icon: Bell },
-  { id: 'hospital',      label: 'Hospital Info',   icon: Building2 },
-  { id: 'ai',            label: 'AI Automation',   icon: Cpu },
-  { id: 'cameras',       label: 'Camera Config',   icon: Video },
-];
-
-function ToggleSwitch({ value, onChange, label }) {
-  return (
-    <div className="flex items-center justify-between py-3.5 border-b border-line">
-      <span className="text-xs sm:text-sm font-medium text-ink">{label}</span>
-      <button
-        type="button"
-        onClick={() => onChange(!value)}
-        className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out  ${
-          value ? 'bg-accent' : 'bg-well-2'
-        }`}
-      >
-        <span
-          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-raised  ring-0 transition duration-200 ease-in-out ${
-            value ? 'translate-x-5' : 'translate-x-0'
-          }`}
-        />
-      </button>
-    </div>
-  );
-}
-
-function SettingSection({ title, children }) {
-  return (
-    <div className="rounded-xl border border-line bg-well p-4 mb-4">
-      <p className="text-xs font-semibold text-ink-2 mb-2">
-        {title}
-      </p>
-      <div className="divide-y divide-line">
-        {children}
-      </div>
-    </div>
-  );
-}
+const TABS = [['profile', 'Profile', User], ['security', 'Security', Lock], ['notifications', 'Notifications', Bell], ['hospital', 'Hospital', Building2], ['ai', 'AI', Sparkles], ['cameras', 'Cameras', Video]].map(([id, label, icon]) => ({ id, label, icon }));
+const HOSPITAL = [['name', 'Hospital name', 'sm:col-span-2'], ['regNo', 'Medical council registration number'], ['nabh', 'NABH accreditation ID'], ['beds', 'Beds in use'], ['icu', 'ICU beds'], ['email', 'Email'], ['phone', 'Main phone'], ['address', 'Address', 'sm:col-span-2']];
+const CAMERA = [['resolution', 'Picture quality', ['1080p Full HD', '4K Ultra HD', '720p HD']], ['fps', 'Frames per second', ['30, standard', '25', '15, saves bandwidth']], ['mode', 'When to record', ['All day and night', 'Only on movement or events', 'During set hours']], ['keep', 'Keep recordings for', ['30 days', '60 days', '90 days']]];
+const TOGGLES = {
+  security: [['Sign-in', [['autoLogout', 'Sign out after 30 minutes without use', '', true], ['mfa', 'Ask for a code by SMS when signing in', '', false], ['signActions', 'Record administrator actions in the audit trail', '', true]]]],
+  notifications: [['How to reach you', [['emailAlerts', 'Email', 'Critical notices only', true], ['smsAlerts', 'SMS', 'Emergencies, to the duty doctor’s phone', true]]], ['What to tell you about', [['cameraAlerts', 'Camera and zone events', '', true], ['attendanceAlerts', 'Attendance punches that do not match', '', true], ['leaveNotifs', 'Leave requests and shift swaps', '', true], ['payrollNotifs', 'Payroll progress', '', true], ['aiInsightsSummary', 'AI suggestions', '', false], ['dailyDigest', 'Morning staffing summary', 'Every day at 07:00', true]]]],
+  ai: [['Staffing and pay', [['staffingInsights', 'Warn when a department may be short', '', true], ['leaveImpactAnalysis', 'Show how a leave request affects cover', '', true], ['payrollAnomalyScan', 'Look for unusual payments', '', true], ['anomalyDetection', 'Look for unusual attendance', '', true], ['weeklyAIReport', 'Weekly summary by Google Gemini', '', true]]], ['Cameras', [['cctvAIMonitoring', 'Count people in each zone', '', true], ['activityClassification', 'Record posture and sitting time', 'Observes position, not performance.', false], ['autoAlertResolution', 'Close low-priority sensor events automatically', '', false]]]],
+  cameras: [['What to watch for', [['crowd', 'Crowding in corridors', '', true], ['sterile', 'Entry to sterile zones', '', true], ['ramp', 'Blocked emergency ramp', '', true]]]],
+};
+const DEFAULTS = Object.fromEntries(Object.values(TOGGLES).flat().flatMap(([, rows]) => rows.map(([key, , , on]) => [key, on])));
 
 export default function Settings() {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState('profile');
-  const [saved, setSaved]         = useState(false);
-  const [showPass, setShowPass]   = useState(false);
+  const [tab, setTab] = useState('profile');
+  const [saved, setSaved] = useState(false);
+  const [show, setShow] = useState(false);
+  const [on, setOn] = useState(DEFAULTS);
+  const [pass, setPass] = useState({ current: '', next: '', again: '' });
+  const [profile, setProfile] = useState({ name: user.name, email: user.email, phone: '98765 43210', bio: 'Hospital administration and workforce governance.' });
+  const [hospital, setHospital] = useState({ name: 'Kanakadurga Hospital', regNo: 'APMC-KNH-2003-1284', nabh: 'NABH-2019-0458', address: 'Vijayawada, Andhra Pradesh — 520010', beds: '120', icu: '12', email: 'info@kanakadurganursinghome.in', phone: '0866-234567' });
+  const [camera, setCamera] = useState(Object.fromEntries(CAMERA.map(([k, , o]) => [k, o[0]])));
 
-  // Profile form
-  const [profile, setProfile] = useState({
-    name: user?.name || 'Hospital Admin',
-    email: user?.email || 'admin@kduracare.in',
-    phone: '98765 43210',
-    role: user?.role || 'Administrator',
-    bio: 'Hospital administration & workforce governance.',
-  });
-
-  // Notification settings
-  const [notifSettings, setNotifSettings] = useState({
-    emailAlerts: true,
-    smsAlerts: true,
-    cameraAlerts: true,
-    attendanceAlerts: true,
-    leaveNotifs: true,
-    payrollNotifs: true,
-    aiInsightsSummary: false,
-    dailyDigest: true,
-  });
-
-  // AI settings
-  const [aiSettings, setAiSettings] = useState({
-    anomalyDetection: true,
-    staffingInsights: true,
-    leaveImpactAnalysis: true,
-    payrollAnomalyScan: true,
-    cctvAIMonitoring: true,
-    activityClassification: false,
-    autoAlertResolution: false,
-    weeklyAIReport: true,
-  });
-
-  // Hospital settings
-  const [hospital, setHospital] = useState({
-    name: 'Kanakadurga Hospital',
-    regNo: 'APMC-KNH-2003-1284',
-    nabh: 'NABH-2019-0458',
-    address: 'Vijayawada, Andhra Pradesh — 520010',
-    beds: '120',
-    icu: '12',
-    email: 'info@kanakadurganursinghome.in',
-    phone: '0866-234567',
-  });
-
-  const handleSave = async () => {
+  const changing = pass.current || pass.next || pass.again;
+  const short = pass.next && pass.next.length < 8;
+  const differs = pass.again && pass.again !== pass.next;
+  const save = (e) => {
+    e.preventDefault();
+    if (changing && (!pass.current || !pass.next || short || pass.again !== pass.next)) { setTab('security'); toast.error('Check the password fields first.'); return; }
+    setPass({ current: '', next: '', again: '' });
     setSaved(true);
-    await new Promise(r => setTimeout(r, 600));
-    setSaved(false);
-    toast.success('Configuration parameters updated successfully!');
+    setTimeout(() => setSaved(false), 1800);
+    toast.success('Settings saved.');
   };
+  const input = (state, set, key, props) => <input value={state[key]} onChange={(e) => set((s) => ({ ...s, [key]: e.target.value }))} className="input-field" {...props} />;
+  const toggles = (id) => TOGGLES[id].map(([title, rows]) => <Card key={title} title={title}><div className="divide-y divide-line">{rows.map(([key, label, description]) => <Switch key={key} checked={on[key]} onChange={(v) => setOn((s) => ({ ...s, [key]: v }))} label={label} description={description} />)}</div></Card>);
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <PageBreadcrumb
-          pageTitle="System Preferences & Hospital Config"
-          breadcrumbs={[
-            { label: 'Admin', path: '/settings' },
-            { label: 'Settings' }
-          ]}
-        />
-        <Button
-          variant="primary"
-          size="sm"
-          startIcon={saved ? <Check className="w-4 h-4" /> : <Save className="w-4 h-4" />}
-          onClick={handleSave}
-        >
-          {saved ? 'Saved!' : 'Save Settings'}
-        </Button>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        {/* Navigation Sidebar */}
-        <div className="surface p-2 lg:col-span-1 h-fit">
-          {TABS.map(tab => {
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold transition mb-1 ${
-                  isActive
-                    ? 'bg-accent-soft text-accent-ink'
-                    : 'text-ink-2 hover:bg-well hover:text-ink'
-                }`}
-              >
-                <tab.icon className={`w-4 h-4 ${isActive ? 'text-accent-ink' : 'text-ink-3'}`} />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Content area */}
-        <div className="lg:col-span-3">
-          {/* PROFILE */}
-          {activeTab === 'profile' && (
-            <div className="surface p-6">
-              <div className="flex items-center gap-4 mb-6 pb-6 border-b border-line">
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-accent-soft text-2xl font-semibold text-ink">
-                  {profile.name.charAt(0)}
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-ink">{profile.name}</h3>
-                  <p className="text-xs text-ink-2 mt-0.5">{profile.role}</p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="input-label">Full Name</label>
-                  <input
-                    className="input-field"
-                    value={profile.name}
-                    onChange={e => setProfile(p => ({ ...p, name: e.target.value }))}
-                  />
-                </div>
-                <div>
-                  <label className="input-label">Email Address</label>
-                  <input
-                    type="email"
-                    className="input-field"
-                    value={profile.email}
-                    onChange={e => setProfile(p => ({ ...p, email: e.target.value }))}
-                  />
-                </div>
-                <div>
-                  <label className="input-label">Contact Number</label>
-                  <input
-                    className="input-field font-mono"
-                    value={profile.phone}
-                    onChange={e => setProfile(p => ({ ...p, phone: e.target.value }))}
-                  />
-                </div>
-                <div>
-                  <label className="input-label">Assigned Clearance Role</label>
-                  <input
-                    className="input-field bg-well cursor-not-allowed"
-                    value={profile.role}
-                    disabled
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="input-label">Administrative Bio</label>
-                  <textarea
-                    className="input-field"
-                    value={profile.bio}
-                    onChange={e => setProfile(p => ({ ...p, bio: e.target.value }))}
-                    rows={3}
-                  />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* SECURITY */}
-          {activeTab === 'security' && (
-            <div className="surface p-6">
-              <h3 className="text-base font-semibold text-ink mb-4">Credentials & Password Policy</h3>
-              <div className="space-y-4 mb-6">
-                <div>
-                  <label className="input-label">Current Password</label>
-                  <input type="password" className="input-field" placeholder="••••••••" />
-                </div>
-                <div>
-                  <label className="input-label">New Password</label>
-                  <div className="relative">
-                    <input
-                      type={showPass ? 'text' : 'password'}
-                      className="input-field pr-10"
-                      placeholder="Min. 8 characters with numbers & symbols"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPass(p => !p)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-3 hover:text-ink-2"
-                    >
-                      {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
-                <div>
-                  <label className="input-label">Confirm New Password</label>
-                  <input type="password" className="input-field" placeholder="Re-enter new password" />
-                </div>
-              </div>
-
-              <SettingSection title="Session & Encryption Controls">
-                <ToggleSwitch value={true} onChange={() => {}} label="Auto-logout after 30 minutes of terminal inactivity" />
-                <ToggleSwitch value={false} onChange={() => {}} label="Enforce Multi-Factor Authentication (SMS OTP)" />
-                <ToggleSwitch value={true} onChange={() => {}} label="Cryptographically sign all administrator actions to Audit Trail" />
-              </SettingSection>
-
-              <div className="flex items-center gap-2 rounded-xl border border-ok/30 bg-ok-soft p-3.5 text-xs text-ok-ink">
-                <Shield className="w-4 h-4 text-ok-ink flex-shrink-0" />
-                <span>NABH & HIPAA Compliant — All audit records are cryptographically sealed with SHA-256 Merkle chain.</span>
-              </div>
-            </div>
-          )}
-
-          {/* NOTIFICATIONS */}
-          {activeTab === 'notifications' && (
-            <div className="surface p-6">
-              <h3 className="text-base font-semibold text-ink mb-4">Notification Channels & Delivery</h3>
-              <SettingSection title="Delivery Channels">
-                <ToggleSwitch
-                  value={notifSettings.emailAlerts}
-                  onChange={v => setNotifSettings(p => ({ ...p, emailAlerts: v }))}
-                  label="Official Email Alerts (Critical notifications)"
-                />
-                <ToggleSwitch
-                  value={notifSettings.smsAlerts}
-                  onChange={v => setNotifSettings(p => ({ ...p, smsAlerts: v }))}
-                  label="Emergency SMS Alerts (To registered duty doctor mobile)"
-                />
-              </SettingSection>
-
-              <SettingSection title="Automated Event Triggers">
-                <ToggleSwitch
-                  value={notifSettings.cameraAlerts}
-                  onChange={v => setNotifSettings(p => ({ ...p, cameraAlerts: v }))}
-                  label="CCTV & AI Security Zone Alerts"
-                />
-                <ToggleSwitch
-                  value={notifSettings.attendanceAlerts}
-                  onChange={v => setNotifSettings(p => ({ ...p, attendanceAlerts: v }))}
-                  label="Attendance & Biometric Punch Discrepancies"
-                />
-                <ToggleSwitch
-                  value={notifSettings.leaveNotifs}
-                  onChange={v => setNotifSettings(p => ({ ...p, leaveNotifs: v }))}
-                  label="Leave Applications & Roster Swap Requests"
-                />
-                <ToggleSwitch
-                  value={notifSettings.payrollNotifs}
-                  onChange={v => setNotifSettings(p => ({ ...p, payrollNotifs: v }))}
-                  label="Monthly Payroll Batch Calculation & Status"
-                />
-                <ToggleSwitch
-                  value={notifSettings.dailyDigest}
-                  onChange={v => setNotifSettings(p => ({ ...p, dailyDigest: v }))}
-                  label="Daily Morning Staffing Digest (07:00 AM)"
-                />
-              </SettingSection>
-            </div>
-          )}
-
-          {/* HOSPITAL INFO */}
-          {activeTab === 'hospital' && (
-            <div className="surface p-6">
-              <h3 className="text-base font-semibold text-ink mb-4">Hospital Organization Parameters</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="sm:col-span-2">
-                  <label className="input-label">Hospital Name</label>
-                  <input
-                    className="input-field"
-                    value={hospital.name}
-                    onChange={e => setHospital(p => ({ ...p, name: e.target.value }))}
-                  />
-                </div>
-                <div>
-                  <label className="input-label">State Medical Council Reg. No.</label>
-                  <input
-                    className="input-field font-mono"
-                    value={hospital.regNo}
-                    onChange={e => setHospital(p => ({ ...p, regNo: e.target.value }))}
-                  />
-                </div>
-                <div>
-                  <label className="input-label">NABH Accreditation ID</label>
-                  <input
-                    className="input-field font-mono"
-                    value={hospital.nabh}
-                    onChange={e => setHospital(p => ({ ...p, nabh: e.target.value }))}
-                  />
-                </div>
-                <div>
-                  <label className="input-label">Total Operational Beds</label>
-                  <input
-                    className="input-field font-mono"
-                    value={hospital.beds}
-                    onChange={e => setHospital(p => ({ ...p, beds: e.target.value }))}
-                  />
-                </div>
-                <div>
-                  <label className="input-label">ICU Specialized Beds</label>
-                  <input
-                    className="input-field font-mono"
-                    value={hospital.icu}
-                    onChange={e => setHospital(p => ({ ...p, icu: e.target.value }))}
-                  />
-                </div>
-                <div>
-                  <label className="input-label">Administrative Email</label>
-                  <input
-                    className="input-field"
-                    value={hospital.email}
-                    onChange={e => setHospital(p => ({ ...p, email: e.target.value }))}
-                  />
-                </div>
-                <div>
-                  <label className="input-label">Board Phone</label>
-                  <input
-                    className="input-field font-mono"
-                    value={hospital.phone}
-                    onChange={e => setHospital(p => ({ ...p, phone: e.target.value }))}
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="input-label">Hospital Physical Address</label>
-                  <input
-                    className="input-field"
-                    value={hospital.address}
-                    onChange={e => setHospital(p => ({ ...p, address: e.target.value }))}
-                  />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* AI SETTINGS */}
-          {activeTab === 'ai' && (
-            <div className="surface p-6">
-              <h3 className="text-base font-semibold text-ink mb-4">K-DuraCare AI Engine Preferences</h3>
-              <SettingSection title="Workforce & Clinical Telemetry">
-                <ToggleSwitch
-                  value={aiSettings.staffingInsights}
-                  onChange={v => setAiSettings(p => ({ ...p, staffingInsights: v }))}
-                  label="Live Department Coverage & Understaffing Prediction"
-                />
-                <ToggleSwitch
-                  value={aiSettings.leaveImpactAnalysis}
-                  onChange={v => setAiSettings(p => ({ ...p, leaveImpactAnalysis: v }))}
-                  label="Predictive Shift Impact Analysis on Leave Submission"
-                />
-                <ToggleSwitch
-                  value={aiSettings.payrollAnomalyScan}
-                  onChange={v => setAiSettings(p => ({ ...p, payrollAnomalyScan: v }))}
-                  label="Automated Anomaly Audit in Salary Computations"
-                />
-                <ToggleSwitch
-                  value={aiSettings.weeklyAIReport}
-                  onChange={v => setAiSettings(p => ({ ...p, weeklyAIReport: v }))}
-                  label="Weekly Synthesis Digest by Google Gemini"
-                />
-              </SettingSection>
-
-              <SettingSection title="Surveillance Vision Pipelines">
-                <ToggleSwitch
-                  value={aiSettings.cctvAIMonitoring}
-                  onChange={v => setAiSettings(p => ({ ...p, cctvAIMonitoring: v }))}
-                  label="Edge Vision Person Presence Detection (YOLO)"
-                />
-                <ToggleSwitch
-                  value={aiSettings.activityClassification}
-                  onChange={v => setAiSettings(p => ({ ...p, activityClassification: v }))}
-                  label="Observable Posture & Sitting Duration Tracking"
-                />
-                <ToggleSwitch
-                  value={aiSettings.autoAlertResolution}
-                  onChange={v => setAiSettings(p => ({ ...p, autoAlertResolution: v }))}
-                  label="Auto-resolve verified low-severity sensor events"
-                />
-              </SettingSection>
-            </div>
-          )}
-
-          {/* CAMERA CONFIG */}
-          {activeTab === 'cameras' && (
-            <div className="surface p-6">
-              <h3 className="text-base font-semibold text-ink mb-4">VMS Stream Encoding & Storage</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-                <div>
-                  <label className="input-label">RTSP Video Resolution</label>
-                  <select className="input-field">
-                    <option>1080p Full HD (1920x1080)</option>
-                    <option>4K Ultra HD (3840x2160)</option>
-                    <option>720p HD</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="input-label">Stream Frame Rate</label>
-                  <select className="input-field">
-                    <option>30 FPS (Standard)</option>
-                    <option>25 FPS</option>
-                    <option>15 FPS (Bandwidth Saver)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="input-label">NVR Recording Mode</label>
-                  <select className="input-field">
-                    <option>Continuous 24/7 Archival</option>
-                    <option>Motion & Event-Triggered</option>
-                    <option>Scheduled Operational Hours</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="input-label">Retention Archive Window</label>
-                  <select className="input-field">
-                    <option>30 Days (NABH Standard)</option>
-                    <option>60 Days</option>
-                    <option>90 Days</option>
-                  </select>
-                </div>
-              </div>
-
-              <SettingSection title="Vision Analytics Features">
-                <ToggleSwitch value={true} onChange={() => {}} label="Crowd Density & Corridor Bottleneck Alerts" />
-                <ToggleSwitch value={true} onChange={() => {}} label="Restricted Sterile Zone Access Protection" />
-                <ToggleSwitch value={true} onChange={() => {}} label="Emergency Ramp Obstruction Detection" />
-              </SettingSection>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+    <form onSubmit={save} noValidate className="mx-auto max-w-5xl space-y-5">
+      <PageBreadcrumb pageTitle="Settings" description="Changes apply after you save" items={[{ label: 'System' }, { label: 'Settings' }]} action={<button type="submit" className={saved ? 'btn-success' : 'btn-primary'}>{saved ? <Check key="y" className="h-4 w-4 animate-scale-in" aria-hidden /> : <Save key="n" className="h-4 w-4" aria-hidden />}{saved ? 'Saved' : 'Save changes'}</button>} />
+      <Tabs label="Settings" value={tab} onChange={setTab} tabs={TABS} />
+      <TabPanel value={tab} className="space-y-5">
+        {tab === 'profile' && (
+          <Card title="Your profile"><div className="flex items-center gap-5 pb-6"><Avatar name={profile.name} size="xl" /><div><p className="text-2xl font-semibold tracking-tight">{profile.name}</p><p className="text-ink-2">{user.role}</p></div></div>
+            <div className="grid gap-4 sm:grid-cols-2"><Field label="Full name">{input(profile, setProfile, 'name', { autoComplete: 'name' })}</Field><Field label="Email">{input(profile, setProfile, 'email', { type: 'email', autoComplete: 'email' })}</Field><Field label="Phone">{input(profile, setProfile, 'phone', { type: 'tel', autoComplete: 'tel' })}</Field><Field label="Role" hint="Only an administrator can change this, under Roles and access."><input value={user.role} readOnly className="input-field" /></Field><div className="sm:col-span-2"><Field label="About"><textarea rows={3} value={profile.bio} onChange={(e) => setProfile((p) => ({ ...p, bio: e.target.value }))} className="input-field" /></Field></div></div>
+          </Card>
+        )}
+        {tab === 'security' && <><Card title="Change your password" action={<button type="button" className="btn-ghost btn-sm" aria-pressed={show} onClick={() => setShow(!show)}>{show ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}{show ? 'Hide' : 'Show'}</button>}><div className="grid gap-4 sm:grid-cols-3"><Field label="Current password">{input(pass, setPass, 'current', { type: show ? 'text' : 'password', autoComplete: 'current-password' })}</Field><Field label="New password" hint="At least 8 characters" error={short && 'Use at least 8 characters.'}>{input(pass, setPass, 'next', { type: show ? 'text' : 'password', autoComplete: 'new-password' })}</Field><Field label="New password again" error={differs && 'The two passwords are different.'}>{input(pass, setPass, 'again', { type: show ? 'text' : 'password', autoComplete: 'new-password' })}</Field></div></Card>{toggles('security')}</>}
+        {tab === 'notifications' && toggles('notifications')}
+        {tab === 'hospital' && <Card title="Hospital details"><div className="grid gap-4 sm:grid-cols-2">{HOSPITAL.map(([key, label, className]) => <div key={key} className={className}><Field label={label}>{input(hospital, setHospital, key)}</Field></div>)}</div></Card>}
+        {tab === 'ai' && toggles('ai')}
+        {tab === 'cameras' && <><Card title="Recording"><div className="grid gap-4 sm:grid-cols-2">{CAMERA.map(([key, label, options]) => <Field key={key} label={label}><select className="input-field" value={camera[key]} onChange={(e) => setCamera((c) => ({ ...c, [key]: e.target.value }))}>{options.map((o) => <option key={o}>{o}</option>)}</select></Field>)}</div></Card>{toggles('cameras')}</>}
+      </TabPanel>
+    </form>
   );
 }

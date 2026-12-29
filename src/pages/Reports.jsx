@@ -1,185 +1,77 @@
 import { useState } from 'react';
-import { Download, FileText, FileSpreadsheet, BarChart3, Calendar, Users, Clock, Wallet, Shield, Activity, Sparkles, CheckCircle } from 'lucide-react';
+import { Check, Download, FileSpreadsheet, FileText, Printer, Sparkles } from 'lucide-react';
 import { toast } from 'react-hot-toast';
-import { employees } from '../data/employees';
+import { employees, departmentCoverage } from '../data/employees';
 import { attendanceHistory } from '../data/attendance';
 import { leaveRequests } from '../data/leaves';
 import { payrollRecords } from '../data/payroll';
+import { cameraAlerts } from '../data/cameras';
+import { SHIFT_PATTERNS } from '../data/shiftPatterns';
+import { useAuth } from '../context/AuthContext';
 import PageBreadcrumb from '../components/common/PageBreadcrumb';
-import Badge from '../components/ui/badge/Badge';
+import { Card, StatStrip, Tabs } from '../components/ui';
+import { downloadFile, printTable, toCsv, toXlsx } from '../utils/download';
 
+const by = (rows, key) => rows.reduce((m, r) => m.set(r[key], [...(m.get(r[key]) || []), r]), new Map());
+const gap = (d) => Math.max(0, d.required - d.present);
+
+// Each `make` gets a filter that keeps a department head to their own team.
 const REPORTS = [
-  { id: 'monthly-attendance',  title: 'Monthly Attendance Report',   desc: 'Full muster roll with present/absent/late/leave breakdown per department', icon: Users,     category: 'Attendance', formats: ['PDF', 'XLSX', 'CSV'] },
-  { id: 'shift-roster',        title: 'Shift Roster Export',         desc: 'Weekly/monthly shift assignments for all staff across all departments',    icon: Clock,     category: 'Shifts',     formats: ['PDF', 'XLSX'] },
-  { id: 'payroll-summary',     title: 'Payroll Summary Report',      desc: 'Gross, deductions, net pay per employee with statutory compliance summary', icon: Wallet,    category: 'Payroll',    formats: ['PDF', 'XLSX'] },
-  { id: 'leave-analysis',      title: 'Leave Analysis Report',       desc: 'Leave pattern analysis — type-wise, department-wise, seasonal trends',     icon: Calendar,  category: 'Leave',      formats: ['PDF', 'XLSX', 'CSV'] },
-  { id: 'department-coverage', title: 'Department Coverage Report',  desc: 'AI-driven staffing adequacy analysis per department with recommendations', icon: BarChart3,  category: 'Analytics',  formats: ['PDF', 'XLSX'] },
-  { id: 'cctv-incidents',      title: 'CCTV Incident Log',           desc: 'All AI-detected incidents, alerts resolved/pending with timestamps',       icon: Activity,  category: 'Security',   formats: ['PDF', 'CSV'] },
-  { id: 'nabh-compliance',     title: 'NABH Compliance Report',      desc: 'Audit-ready compliance summary — staffing ratios, training, policy',       icon: Shield,    category: 'Compliance', formats: ['PDF'] },
-  { id: 'ai-insights',         title: 'AI Insights Summary',         desc: 'Aggregated K-DuraCare AI recommendations, anomalies, and action items',   icon: Sparkles,  category: 'AI',         formats: ['PDF', 'XLSX'] },
-  { id: 'hr-analytics',        title: 'HR Analytics Report',         desc: 'Attrition analysis, hiring trends, performance correlations',              icon: Users,     category: 'HR',         formats: ['PDF', 'XLSX', 'CSV'] },
+  { id: 'monthly-attendance', title: 'Monthly attendance', desc: 'Days present, late, absent and on leave for each person', category: 'Attendance', permission: 'attendance_team', formats: ['PDF', 'XLSX', 'CSV'],
+    make: (mine) => [['Staff ID', 'Name', 'Department', 'Present', 'Late', 'Absent', 'Leave', 'Attendance %'], [...by(attendanceHistory.filter(mine), 'employeeId')].map(([id, days]) => { const n = (s) => days.filter((d) => d.status === s).length; return [id, days[0].employeeName, days[0].department, n('Present'), n('Late'), n('Absent'), n('Leave'), Math.round(((n('Present') + n('Late')) / days.length) * 100)]; })] },
+  { id: 'shift-roster', title: 'Shift roster', desc: 'Who works which shift, in every department', category: 'Shifts', permission: 'attendance_team', formats: ['PDF', 'XLSX'],
+    make: (mine) => [['Staff ID', 'Name', 'Department', 'Shift', 'Hours'], employees.filter(mine).map((e) => { const s = SHIFT_PATTERNS.find((p) => String(e.shift).includes(p.name)); return [e.id, e.name, e.department, s?.name || e.shift || '', s ? `${s.start} to ${s.end}` : '']; })] },
+  { id: 'payroll-summary', title: 'Payroll summary', desc: 'Gross, deductions and net pay for each person', category: 'Payroll', permission: 'payroll', formats: ['PDF', 'XLSX'],
+    make: () => [['Staff ID', 'Name', 'Department', 'Gross', 'PF', 'ESI', 'Professional tax', 'Loss of pay', 'Advance', 'Net'], payrollRecords.map((r) => [r.empId, r.name, r.dept, r.gross, r.pf, r.esi, r.pt, r.lop, r.advance, r.netPay])] },
+  { id: 'leave-analysis', title: 'Leave analysis', desc: 'Every request, by type, department and decision', category: 'Leave', permission: 'attendance_team', formats: ['PDF', 'XLSX', 'CSV'],
+    make: (mine) => [['Name', 'Department', 'Type', 'From', 'To', 'Days', 'Status'], leaveRequests.filter(mine).map((r) => [r.employeeName, r.department, r.leaveType, r.from, r.to, r.days, r.status])] },
+  { id: 'department-coverage', title: 'Department coverage', desc: 'Required against present, with the gap to fill', category: 'Analytics', permission: 'attendance_team', formats: ['PDF', 'XLSX'],
+    make: (mine) => [['Department', 'Required', 'Present', 'Cover %', 'People short'], departmentCoverage.filter(mine).map((d) => [d.dept, d.required, d.present, d.coverage, gap(d)])] },
+  { id: 'cctv-incidents', title: 'Safety events', desc: 'Camera events with time, place and status', category: 'Security', permission: 'monitor', formats: ['PDF', 'CSV'],
+    make: () => [['Event', 'Time', 'Severity', 'Type', 'Camera', 'What happened', 'Status'], cameraAlerts.map((a) => [a.id, a.time, a.severity, a.type, a.camera, a.message, a.status])] },
+  { id: 'nabh-compliance', title: 'NABH readiness', desc: 'Staffing against the required number, ready for an auditor to check', category: 'Compliance', permission: 'analytics', formats: ['PDF'],
+    make: (mine) => [['Department', 'Required staff', 'Present', 'Cover %', 'Meets 85%'], departmentCoverage.filter(mine).map((d) => [d.dept, d.required, d.present, d.coverage, d.coverage >= 85 ? 'Yes' : 'No'])] },
+  { id: 'ai-insights', title: 'AI suggestions', desc: 'Departments that may need help, most urgent first', category: 'AI', permission: 'analytics', formats: ['PDF', 'XLSX'],
+    make: (mine) => [['Department', 'Cover %', 'Suggestion'], [...departmentCoverage].filter(mine).sort((a, b) => a.coverage - b.coverage).map((d) => [d.dept, d.coverage, d.coverage < 85 ? `Find ${gap(d)} more people or a floater` : d.coverage < 90 ? 'Watch the next shift change' : 'No action needed'])] },
+  { id: 'hr-analytics', title: 'Workforce summary', desc: 'Headcount and job titles in each department', category: 'HR', permission: 'workforce', formats: ['PDF', 'XLSX', 'CSV'],
+    make: (mine) => [['Department', 'Staff', 'Share %', 'Job titles'], [...by(employees.filter(mine), 'department')].map(([dept, list]) => [dept, list.length, Math.round((list.length / employees.length) * 100), [...new Set(list.map((e) => e.designation))].join('; ')])] },
 ];
+const ICON = { PDF: Printer, XLSX: FileSpreadsheet, CSV: Download };
 
-const CATEGORY_BADGE = {
-  Attendance: 'info', Shifts: 'warning', Payroll: 'success',
-  Leave: 'purple', Analytics: 'primary', Security: 'error',
-  Compliance: 'info', AI: 'primary', HR: 'success',
-};
-
-const FMT_BADGE = { PDF: 'error', XLSX: 'success', CSV: 'warning' };
-
-/* ─── helpers ─── */
-function toCSV(headers, rows) {
-  return [headers.join(','), ...rows.map(r => r.map(c => `"${c}"`).join(','))].join('\n');
-}
-function triggerDownload(content, filename, mime) {
-  const blob = new Blob([content], { type: mime });
-  const url  = URL.createObjectURL(blob);
-  const a    = Object.assign(document.createElement('a'), { href: url, download: filename });
-  document.body.appendChild(a); a.click();
-  setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
-}
-function generateReportContent(reportId, fmt) {
-  const now = new Date().toLocaleString('en-IN');
-  const ext  = fmt.toLowerCase();
-  const mime = fmt === 'CSV' ? 'text/csv' : fmt === 'XLSX' ? 'application/vnd.ms-excel' : 'text/plain';
-
-  if (reportId === 'monthly-attendance' && fmt === 'CSV') {
-    const rows = (employees || []).map(e => [e.empId || e.id, e.name, e.department, 22, 2, 1, 1, '88%']);
-    return { content: toCSV(['Emp ID', 'Name', 'Department', 'Present', 'Absent', 'Late', 'On Leave', 'Attendance %'], rows), mime, ext };
-  }
-  return {
-    content: `K-DURACARE — Kanakadurga Nursing Home\n${reportId.toUpperCase()} · ${fmt}\nGenerated: ${now}\n\n[Report content ready for export]`,
-    mime, ext,
-  };
-}
-
-/* ─── Report card ─── */
-function ReportCard({ report, onDownload }) {
-  const [downloading, setDownloading] = useState(null);
-  const Icon = report.icon;
-
-  const handleDownload = async (fmt) => {
-    setDownloading(fmt);
-    await new Promise(r => setTimeout(r, 800));
-    try {
-      const { content, mime, ext } = generateReportContent(report.id, fmt);
-      triggerDownload(content, `${report.id}-${new Date().toISOString().slice(0, 10)}.${ext}`, mime);
-      onDownload(report.title, fmt);
-    } catch { toast.error('Download failed'); }
-    setDownloading(null);
-  };
-
-  return (
-    <div className="flex flex-col surface p-5 hover:border-line transition-colors">
-      {/* Header */}
-      <div className="flex items-start gap-3 mb-3">
-        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg border border-line bg-well">
-          <Icon className="h-5 w-5 text-ink-2" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-1">
-            <Badge variant="light" color={CATEGORY_BADGE[report.category] || 'primary'} size="sm">
-              {report.category}
-            </Badge>
-          </div>
-          <h3 className="text-sm font-semibold text-ink leading-snug">{report.title}</h3>
-        </div>
-      </div>
-
-      {/* Description */}
-      <p className="flex-1 text-xs text-ink-2 leading-relaxed mb-4">{report.desc}</p>
-
-      {/* Download buttons */}
-      <div className="flex flex-wrap gap-2">
-        {report.formats.map(fmt => {
-          const isLoading = downloading === fmt;
-          return (
-            <button
-              key={fmt}
-              onClick={() => handleDownload(fmt)}
-              disabled={!!downloading}
-              className="flex items-center gap-1.5 rounded-lg border border-line bg-well px-3 py-1.5 text-xs font-medium text-ink-2 hover:bg-well-2 hover:border-line disabled:opacity-40 transition-colors"
-            >
-              {isLoading
-                ? <div className="h-3 w-3 animate-spin rounded-full border-2 border-line border-t-line" />
-                : <Download className="h-3 w-3" />}
-              {isLoading ? 'Generating…' : fmt}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-/* ─── Page ─── */
 export default function Reports() {
-  const [categoryFilter, setCategoryFilter] = useState('All');
-  const [downloads, setDownloads] = useState([]);
+  const { user, hasPermission } = useAuth();
+  const [category, setCategory] = useState('All');
+  const [recent, setRecent] = useState([]);
+  const allowed = REPORTS.filter((r) => hasPermission(r.permission));
+  const mine = (row) => !user.deptScope || (row.department || row.dept) === user.deptScope;
 
-  const categories = ['All', ...new Set(REPORTS.map(r => r.category))];
-  const filtered   = REPORTS.filter(r => categoryFilter === 'All' || r.category === categoryFilter);
-
-  const handleDownload = (title, fmt) => {
-    setDownloads(prev => [{ title, fmt, time: new Date().toLocaleTimeString() }, ...prev].slice(0, 5));
-    toast.success(`${title} · ${fmt} downloaded`);
+  const get = (report, format) => {
+    const [headers, rows] = report.make(mine);
+    const name = `${report.id}-${new Date().toISOString().slice(0, 10)}`;
+    try {
+      if (format === 'PDF') printTable(report.title, headers, rows);
+      else downloadFile(format === 'CSV' ? toCsv(headers, rows) : toXlsx(headers, rows), `${name}.${format.toLowerCase()}`);
+    } catch { toast.error('That report could not be made. Please try again.'); return; }
+    setRecent((prev) => [{ key: Date.now(), title: report.title, format, id: report.id, time: new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) }, ...prev].slice(0, 5));
+    toast.success(format === 'PDF' ? 'Choose “Save as PDF” in the print window.' : `${report.title} downloaded.`);
   };
+  const last = recent[0];
 
   return (
-    <div className="space-y-6">
-      <PageBreadcrumb
-        pageTitle="Reports"
-        breadcrumbs={[{ label: 'Dashboard', path: '/' }, { label: 'Reports' }]}
-      />
-
-      {/* Summary row */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {[
-          { label: 'Total Templates',   value: REPORTS.length },
-          { label: 'Downloaded Today',  value: downloads.length },
-          { label: 'Scheduled Reports', value: 3 },
-          { label: 'AI-Powered',        value: REPORTS.filter(r => r.category === 'AI').length },
-        ].map(item => (
-          <div key={item.label} className="surface px-5 py-4">
-            <p className="text-2xl font-semibold text-ink">{item.value}</p>
-            <p className="mt-0.5 text-xs text-ink-3">{item.label}</p>
-          </div>
+    <div className="space-y-5">
+      <PageBreadcrumb pageTitle="Reports" description={user.deptScope ? `Limited to the ${user.deptScope} team` : 'Only the reports your role can open'} items={[{ label: 'Insight' }, { label: 'Reports' }]} />
+      <StatStrip items={[{ label: 'Reports for you', value: allowed.length }, { label: 'Downloaded this visit', value: recent.length, tone: 'ok' }, { label: 'Scheduled', value: 3 }, { label: 'Made with AI', value: allowed.filter((r) => r.category === 'AI').length }]} />
+      <Tabs label="Report types" id="reports" value={category} onChange={setCategory} tabs={['All', ...new Set(allowed.map((r) => r.category))].map((c) => ({ id: c, label: c }))} />
+      <ul id="reports-panel" className="surface divide-y divide-line overflow-hidden">
+        {allowed.filter((r) => category === 'All' || r.category === category).map((r) => (
+          <li key={r.id} className="flex animate-fade-in flex-wrap items-center gap-x-6 gap-y-3 px-5 py-5 sm:px-6">
+            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-accent-soft text-accent-ink">{r.category === 'AI' ? <Sparkles className="h-6 w-6" aria-hidden /> : <FileText className="h-6 w-6" aria-hidden />}</span>
+            <div className="min-w-60 flex-1"><h2 className="text-lg font-semibold">{r.title}</h2><p className="text-sm text-ink-2">{r.desc}</p></div>
+            <div className="flex flex-wrap gap-2">{r.formats.map((f) => { const done = last?.id === r.id && last.format === f; const Icon = done ? Check : ICON[f]; return <button key={f} type="button" onClick={() => get(r, f)} className="btn-secondary btn-sm" aria-label={`${r.title} as ${f}`}><Icon key={done} className={`h-4 w-4 ${done ? 'animate-scale-in text-ok-ink' : ''}`} aria-hidden />{f}</button>; })}</div>
+          </li>
         ))}
-      </div>
-
-      {/* Category filter */}
-      <div className="tab-bar flex-wrap">
-        {categories.map(cat => (
-          <button key={cat} className={categoryFilter === cat ? 'tab-active' : 'tab-item'} onClick={() => setCategoryFilter(cat)}>
-            {cat}
-          </button>
-        ))}
-      </div>
-
-      {/* Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filtered.map(report => (
-          <ReportCard key={report.id} report={report} onDownload={handleDownload} />
-        ))}
-      </div>
-
-      {/* Recent downloads */}
-      {downloads.length > 0 && (
-        <div className="surface p-5">
-          <p className="mb-3 text-sm font-semibold text-ink">Recent downloads</p>
-          <div className="space-y-2.5">
-            {downloads.map((d, i) => (
-              <div key={i} className="flex items-center gap-3 text-xs">
-                <CheckCircle className="h-3.5 w-3.5 text-accent-ink flex-shrink-0" />
-                <span className="flex-1 text-ink">{d.title}</span>
-                <Badge variant="light" color={FMT_BADGE[d.fmt] || 'primary'} size="sm">{d.fmt}</Badge>
-                <span className="font-mono text-2xs text-ink-3">{d.time}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      </ul>
+      {recent.length > 0 && <Card title="Recent" flush><ul className="divide-y divide-line">{recent.map((d) => <li key={d.key} className="flex items-center gap-3 px-5 py-3 sm:px-6"><Check className="h-4 w-4 text-ok-ink" aria-hidden /><span className="flex-1">{d.title}</span><span className="text-sm text-ink-2">{d.format}, {d.time}</span></li>)}</ul></Card>}
     </div>
   );
 }

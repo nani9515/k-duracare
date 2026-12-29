@@ -1,408 +1,88 @@
 import { useState } from 'react';
-import {
-  Sparkles, AlertTriangle, CheckCircle, Download, TrendingUp,
-  Users, Calendar, Wallet, Clock, Activity, BarChart2
-} from 'lucide-react';
-import {
-  AreaChart, Area, BarChart, Bar, XAxis, YAxis, ResponsiveContainer,
-  Tooltip, PieChart, Pie, Cell, LineChart, Line
-} from 'recharts';
+import { Check, Download, Send, ShieldCheck } from 'lucide-react';
+import { toast } from 'react-hot-toast';
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { payrollSummary, payrollRecords, monthlyPayrollTrend } from '../data/payroll';
-import { detectPayrollAnomalies } from '../services/aiService';
 import { departmentCoverage, todayStats } from '../data/employees';
+import { SHIFT_PATTERNS } from '../data/shiftPatterns';
+import { detectPayrollAnomalies } from '../services/aiService';
+import { useAuth } from '../context/AuthContext';
 import PageBreadcrumb from '../components/common/PageBreadcrumb';
-import Badge from '../components/ui/badge/Badge';
-import Button from '../components/ui/button/Button';
+import { axis, ChartTip, cursor, Fades, grid, Legend } from '../components/charts';
+import { Avatar, Card, DataTable, Modal, Pill, StatStrip, TabPanel, Tabs, TONES } from '../components/ui';
+import { AiNote, ShiftChip, useRouteTab } from '../components/ui/extras';
+import { downloadCsv } from '../utils/download';
+import { cn } from '@/utils';
 
-const COLORS = ['#465fff', '#12b76a', '#f79009', '#9e77ed', '#f04438', '#0ba5ec'];
+const PATHS = { hospital: '/analytics/hospital', departments: '/analytics/departments', attendance: '/analytics/attendance', leave: '/analytics/leave', payroll: '/analytics/payroll', shifts: '/analytics/shifts' };
+const EXPENSE = [['Nursing', 2100000], ['ICU', 1800000], ['Doctors', 1400000], ['OT', 900000], ['Others', 732500], ['Housekeeping', 620000], ['Security', 480000]].map(([dept, amount]) => ({ dept, amount }));
+const WEEK = [['Mon', 92], ['Tue', 94], ['Wed', 91], ['Thu', 95], ['Fri', 93], ['Sat', 88], ['Sun', 85]].map(([day, rate]) => ({ day, rate }));
+const LEAVE = [['Apr', 45, 30, 20], ['May', 52, 25, 18], ['Jun', 48, 40, 22], ['Jul', 55, 35, 30], ['Aug', 50, 28, 25], ['Sep', 58, 32, 28]].map(([month, casual, sick, earned]) => ({ month, casual, sick, earned }));
+const HEADCOUNT = { A: 112, B: 98, C: 86, G: 30 };
+const ROSTER = [['Nurse 001', 'Nursing', 'AABBCC-'], ['Nurse 002', 'Nursing', 'BBCCAA-'], ['ICU Nurse 001', 'ICU', 'CCAABB-'], ['Security 001', 'Security', 'CCCCCCC'], ['Reception 001', 'Reception', 'GGGGGG-']];
+const lakh = (v, d = 1) => `₹${(v / 1e5).toFixed(d)}L`;
+const rupees = (v) => `₹${v.toLocaleString('en-IN')}`;
+const Chart = ({ label, tall, children }) => <div className={tall ? 'h-80' : 'h-64'} role="img" aria-label={label}><ResponsiveContainer width="100%" height="100%">{children}</ResponsiveContainer></div>;
 
-const deptExpenseData = [
-  { dept: 'Nursing', amount: 2100000 },
-  { dept: 'ICU', amount: 1800000 },
-  { dept: 'Doctors', amount: 1400000 },
-  { dept: 'OT', amount: 900000 },
-  { dept: 'Housekeeping', amount: 620000 },
-  { dept: 'Security', amount: 480000 },
-  { dept: 'Others', amount: 732500 },
-];
+const AttendanceWeek = ({ tall }) => (
+  <Card title="Attendance this week" description="Thursday was the best day. Weekends dip."><Chart tall={tall} label="Attendance from 92% on Monday to 85% on Sunday"><BarChart data={WEEK} margin={{ left: -22, top: 14 }}><Fades /><CartesianGrid {...grid} /><XAxis {...axis} dataKey="day" /><YAxis {...axis} domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} /><Tooltip cursor={cursor} content={<ChartTip format={(v) => `${v}%`} />} /><Bar dataKey="rate" name="Present" radius={[12, 12, 5, 5]} maxBarSize={56}>{WEEK.map((d) => <Cell key={d.day} fill={d.rate === 95 ? 'var(--accent)' : 'url(#hatch-accent)'} stroke="var(--accent)" />)}</Bar></BarChart></Chart></Card>
+);
+const LeaveTrend = ({ tall }) => (
+  <Card title="Leave taken" description="Requests each month" action={<Legend items={[{ label: 'Casual', color: 'var(--accent)' }, { label: 'Sick', color: 'var(--crit)' }, { label: 'Earned', color: 'var(--info)' }]} />}><Chart tall={tall} label="Casual leave is highest every month; sick leave peaked in June"><LineChart data={LEAVE} margin={{ left: -24, top: 14, right: 8 }}><CartesianGrid {...grid} /><XAxis {...axis} dataKey="month" /><YAxis {...axis} /><Tooltip content={<ChartTip />} />{[['casual', 'Casual', 'accent'], ['sick', 'Sick', 'crit'], ['earned', 'Earned', 'info']].map(([k, n, c]) => <Line key={k} type="monotone" dataKey={k} name={n} stroke={`var(--${c})`} strokeWidth={3} dot={false} activeDot={{ r: 6 }} />)}</LineChart></Chart></Card>
+);
+const PayTrend = () => (
+  <Card title="Payroll" description="Gross and net, ₹ lakh" action={<Legend items={[{ label: 'Gross', color: 'var(--accent)' }, { label: 'Net', color: 'var(--info)' }]} />}><Chart label="Payroll rose from 78 to 84.3 lakh gross between April and September"><AreaChart data={monthlyPayrollTrend} margin={{ left: -12, top: 14, right: 8 }}><Fades /><CartesianGrid {...grid} /><XAxis {...axis} dataKey="month" /><YAxis {...axis} domain={[7000000, 8600000]} tickFormatter={(v) => (v / 1e5).toFixed(0)} /><Tooltip content={<ChartTip format={(v) => lakh(v)} />} /><Area type="monotone" dataKey="gross" name="Gross" stroke="var(--accent)" strokeWidth={3} fill="url(#fade-accent)" /><Area type="monotone" dataKey="net" name="Net" stroke="var(--info)" strokeWidth={3} fill="url(#fade-info)" /></AreaChart></Chart></Card>
+);
+const Spend = () => (
+  <Card title="Where salaries go" description="By department, this month"><Chart label="Nursing and ICU take almost half of the salary budget"><BarChart data={EXPENSE} layout="vertical" margin={{ left: 20, right: 20 }}><Fades /><XAxis type="number" hide /><YAxis {...axis} type="category" dataKey="dept" width={92} /><Tooltip cursor={cursor} content={<ChartTip format={(v) => lakh(v)} />} /><Bar dataKey="amount" name="Salaries" radius={10} maxBarSize={22}>{EXPENSE.map((e, i) => <Cell key={e.dept} fill={i < 2 ? 'var(--accent)' : 'url(#hatch-accent)'} />)}</Bar></BarChart></Chart></Card>
+);
+const DepartmentCover = () => (
+  <Card title="Cover by department" description="Present against required, today" flush><DataTable caption="Department cover" rows={[...departmentCoverage].sort((a, b) => a.coverage - b.coverage)} rowKey={(d) => d.dept} columns={[{ key: 'dept', label: 'Department', render: (d) => <strong className="font-semibold">{d.dept}</strong> }, { key: 'bar', label: 'Cover', render: (d) => <span className="block h-7 w-full min-w-56 overflow-hidden rounded-xl bg-well-2"><span className={cn('flex h-full items-center rounded-xl px-3 text-sm font-semibold tabular-nums text-on-accent', TONES[d.coverage >= 90 ? 'ok' : d.coverage >= 85 ? 'accent' : 'warn'].solid)} style={{ width: `${d.coverage}%` }}>{d.coverage}%</span></span> }, { key: 'present', label: 'Present', className: 'text-right' }, { key: 'required', label: 'Required', className: 'text-right' }]} /></Card>
+);
 
-const attendanceTrend7 = [
-  { day: 'Mon', rate: 92 }, { day: 'Tue', rate: 94 }, { day: 'Wed', rate: 91 },
-  { day: 'Thu', rate: 95 }, { day: 'Fri', rate: 93 }, { day: 'Sat', rate: 88 }, { day: 'Sun', rate: 85 },
-];
-
-const leaveTrendData = [
-  { month: 'Apr', casual: 45, sick: 30, earned: 20 },
-  { month: 'May', casual: 52, sick: 25, earned: 18 },
-  { month: 'Jun', casual: 48, sick: 40, earned: 22 },
-  { month: 'Jul', casual: 55, sick: 35, earned: 30 },
-  { month: 'Aug', casual: 50, sick: 28, earned: 25 },
-  { month: 'Sep', casual: 58, sick: 32, earned: 28 },
-];
-
-function HospitalAnalytics() {
+function PayrollView({ canProcess }) {
+  const [records, setRecords] = useState(payrollRecords);
+  const [confirming, setConfirming] = useState(false);
+  const [state, setState] = useState(payrollSummary.status);
+  const flagged = detectPayrollAnomalies(records);
+  const cut = (r) => r.pf + r.esi + r.pt + r.lop + (r.advance || 0);
+  const total = records.reduce((n, r) => n + r.netPay, 0);
   return (
-    <div className="space-y-6">
-      {/* Top Cards */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          { label: 'Total Enrolled', value: todayStats.total, icon: Users, color: 'text-accent-ink' },
-          { label: 'Avg Attendance', value: '87.2%', icon: Calendar, color: 'text-ok-ink' },
-          { label: 'Monthly Payroll', value: '₹79.6L', icon: Wallet, color: 'text-warn-ink' },
-          { label: 'Overtime (Sep)', value: '1,420h', icon: Clock, color: 'text-plum-ink' },
-        ].map(m => (
-          <div key={m.label} className="surface p-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-ink-2">{m.label}</span>
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-well text-ink-2">
-                <m.icon className="w-4 h-4" />
-              </div>
-            </div>
-            <p className={`text-2xl sm:text-3xl font-semibold font-mono ${m.color}`}>{m.value}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* Primary Graphs */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="surface p-6">
-          <h3 className="text-base font-semibold text-ink mb-1">Monthly Payroll Trend</h3>
-          <p className="text-xs text-ink-2 mb-4">Gross vs Net salary expenditure (in ₹ Lakhs)</p>
-          <div className="h-56 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={monthlyPayrollTrend}>
-                <defs>
-                  <linearGradient id="grossGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#465fff" stopOpacity={0.25} />
-                    <stop offset="95%" stopColor="#465fff" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient id="netGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#12b76a" stopOpacity={0.25} />
-                    <stop offset="95%" stopColor="#12b76a" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <XAxis dataKey="month" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
-                <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} tickFormatter={v => `₹${(v / 100000).toFixed(0)}L`} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#1f2937',
-                    border: '1px solid #374151',
-                    borderRadius: '0.75rem',
-                    color: '#f9fafb',
-                    fontSize: '12px',
-                  }}
-                  formatter={v => [`₹${(v / 100000).toFixed(1)}L`]}
-                />
-                <Area type="monotone" dataKey="gross" stroke="#465fff" strokeWidth={2} fill="url(#grossGrad)" name="Gross" />
-                <Area type="monotone" dataKey="net" stroke="#12b76a" strokeWidth={2} fill="url(#netGrad)" name="Net" />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        <div className="surface p-6">
-          <h3 className="text-base font-semibold text-ink mb-1">Department Expense Allocation</h3>
-          <p className="text-xs text-ink-2 mb-4">Relative salary budget split across hospital units</p>
-          <div className="h-56 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie data={deptExpenseData} cx="50%" cy="50%" innerRadius={48} outerRadius={80} dataKey="amount" paddingAngle={3}>
-                  {deptExpenseData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-                </Pie>
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#1f2937',
-                    border: '1px solid #374151',
-                    borderRadius: '0.75rem',
-                    color: '#f9fafb',
-                    fontSize: '12px',
-                  }}
-                  formatter={v => [`₹${(v / 100000).toFixed(1)}L`]}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </div>
-
-      {/* Secondary Graphs */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="surface p-6">
-          <h3 className="text-base font-semibold text-ink mb-1">Weekly Attendance Rate</h3>
-          <p className="text-xs text-ink-2 mb-4">Past 7 days physical punch fulfillment (%)</p>
-          <div className="h-48 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={attendanceTrend7}>
-                <XAxis dataKey="day" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
-                <YAxis domain={[75, 100]} stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#1f2937',
-                    border: '1px solid #374151',
-                    borderRadius: '0.75rem',
-                    color: '#f9fafb',
-                    fontSize: '12px',
-                  }}
-                />
-                <Bar dataKey="rate" fill="#465fff" radius={[4, 4, 0, 0]} name="Attendance %" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        <div className="surface p-6">
-          <h3 className="text-base font-semibold text-ink mb-1">Leave Utilization — 6 Months</h3>
-          <p className="text-xs text-ink-2 mb-4">Historical leave volume by type</p>
-          <div className="h-48 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={leaveTrendData}>
-                <XAxis dataKey="month" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
-                <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#1f2937',
-                    border: '1px solid #374151',
-                    borderRadius: '0.75rem',
-                    color: '#f9fafb',
-                    fontSize: '12px',
-                  }}
-                />
-                <Line type="monotone" dataKey="casual" stroke="#465fff" strokeWidth={2} dot={false} name="Casual" />
-                <Line type="monotone" dataKey="sick" stroke="#12b76a" strokeWidth={2} dot={false} name="Sick" />
-                <Line type="monotone" dataKey="earned" stroke="#f79009" strokeWidth={2} dot={false} name="Earned" />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </div>
+    <div className="space-y-5">
+      <StatStrip items={[{ label: 'Gross', value: lakh(payrollSummary.grossPayroll) }, { label: 'Overtime', value: lakh(payrollSummary.overtime, 2) }, { label: 'Deductions', value: lakh(payrollSummary.deductions, 2) }, { label: 'Net', value: lakh(payrollSummary.netPayroll), tone: 'ok' }]} />
+      {flagged.map((a) => <AiNote key={a.empId + a.type}><strong className="font-semibold">{a.name}.</strong> {a.detail}.</AiNote>)}
+      <Card title={payrollSummary.month} description={`${payrollSummary.totalEmployees} staff. ${records.length} sample records shown.`} flush
+        action={<div className="flex flex-wrap items-center gap-2.5"><Pill tone={state === 'Draft' ? 'warn' : 'ok'} dot>{state}</Pill><button type="button" className="btn-secondary btn-sm" onClick={() => { downloadCsv('payroll-september-2026.csv', ['Staff ID', 'Name', 'Department', 'Basic', 'Gross', 'Deductions', 'Net', 'Status'], records.map((r) => [r.empId, r.name, r.dept, r.basic, r.gross, cut(r), r.netPay, r.status])); toast.success('Payroll downloaded.'); }}><Download className="h-4 w-4" aria-hidden />Export CSV</button>{canProcess && state === 'Draft' && <button type="button" className="btn-secondary btn-sm" onClick={() => { setRecords((prev) => prev.map((r) => ({ ...r, status: 'Verified' }))); setState('Verified'); toast.success('Register verified.'); }}><ShieldCheck className="h-4 w-4" aria-hidden />Verify register</button>}{canProcess && state !== 'Transferred' && <button type="button" className="btn-primary btn-sm" disabled={state !== 'Verified'} title={state === 'Verified' ? undefined : 'Verify the register first'} onClick={() => setConfirming(true)}><Send className="h-4 w-4" aria-hidden />Transfer</button>}</div>}>
+        <DataTable caption="Payroll records" rows={records} rowKey={(r) => r.empId} columns={[{ key: 'name', label: 'Name', render: (r) => <span className="flex items-center gap-3"><Avatar name={r.name} size="sm" /><span><span className="block whitespace-nowrap font-semibold">{r.name}</span><span className="text-xs text-ink-2">{r.dept}</span></span></span> }, ...[['Basic', (r) => r.basic], ['Gross', (r) => r.gross], ['Deductions', cut], ['Net pay', (r) => r.netPay]].map(([label, get]) => ({ key: label, label, className: 'text-right', render: (r) => <span className={cn('tabular-nums', label === 'Net pay' && 'text-base font-semibold')}>{rupees(get(r))}</span> })), { key: 'status', label: 'Status', render: (r) => <Pill tone={{ Flagged: 'warn', Calculated: 'info' }[r.status] || 'ok'} dot>{r.status}</Pill> }]} />
+      </Card>
+      {confirming && <Modal open size="sm" onClose={() => setConfirming(false)} icon={Send} title="Send this payroll?" description={`${records.length} sample payments, ${rupees(total)} in total. This demo does not move any money.`} footer={<><button type="button" className="btn-secondary" onClick={() => setConfirming(false)}>Go back</button><button type="button" className="btn-primary" onClick={() => { setRecords((prev) => prev.map((r) => ({ ...r, status: 'Transferred' }))); setState('Transferred'); setConfirming(false); toast.success('Marked as transferred. No money was moved.'); }}><Check className="h-4 w-4" aria-hidden />Mark as transferred</button></>} />}
     </div>
   );
 }
 
-function PayrollPage() {
-  const anomalies = detectPayrollAnomalies(payrollRecords);
-
-  return (
-    <div className="space-y-6">
-      {/* Summary */}
-      <div className="surface p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-          <div className="flex items-center gap-2.5">
-            <h3 className="text-base font-semibold text-ink">September 2026 Payroll Summary</h3>
-            <Badge variant="light" color="warning" size="sm">{payrollSummary.status}</Badge>
-          </div>
-          <Button variant="outline" size="sm" startIcon={<Download className="w-4 h-4" />}>
-            Export CSV
-          </Button>
-        </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-          {[
-            ['Active Employees', payrollSummary.totalEmployees, 'text-ink'],
-            ['Gross Total', `₹${(payrollSummary.grossPayroll / 100000).toFixed(1)}L`, 'text-accent-ink'],
-            ['Overtime Pay', `₹${(payrollSummary.overtime / 100000).toFixed(2)}L`, 'text-warn-ink'],
-            ['Total Deductions', `₹${(payrollSummary.deductions / 100000).toFixed(2)}L`, 'text-crit-ink'],
-            ['Net Disbursed', `₹${(payrollSummary.netPayroll / 100000).toFixed(1)}L`, 'text-ok-ink'],
-          ].map(([l, v, c]) => (
-            <div key={l} className="rounded-xl border border-line bg-well p-3.5 text-center">
-              <p className={`text-xl font-semibold font-mono ${c}`}>{v}</p>
-              <p className="text-xs text-ink-2 mt-1">{l}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* AI Anomaly Detection */}
-      {anomalies.length > 0 && (
-        <div className="rounded-2xl border border-warn/30 bg-warn-soft p-5">
-          <div className="flex items-center gap-2 mb-3">
-            <Sparkles className="w-4 h-4 text-warn-ink" />
-            <h4 className="text-sm font-semibold text-warn-ink">AI Payroll Anomaly Engine</h4>
-          </div>
-          <div className="space-y-2.5">
-            {anomalies.map((a, i) => (
-              <div
-                key={i}
-                className="rounded-xl border border-warn/30 bg-raised p-3 text-xs"
-              >
-                <div className="flex items-center justify-between mb-1">
-                  <span className="font-semibold text-ink font-mono">{a.empId} — {a.name}</span>
-                  <Badge variant="light" color={a.severity === 'High' ? 'error' : 'warning'} size="sm">
-                    {a.type}
-                  </Badge>
-                </div>
-                <p className="text-ink-2">{a.detail}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Payroll Records */}
-      <div className="surface overflow-hidden">
-        <div className="p-4 border-b border-line flex items-center justify-between">
-          <h4 className="text-sm font-semibold text-ink">Individual Employee Records</h4>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm">Verify Register</Button>
-            <Button variant="primary" size="sm">Execute Transfer</Button>
-          </div>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="border-b border-line bg-well">
-                <th className="table-header">Employee</th>
-                <th className="table-header">Department</th>
-                <th className="table-header text-right">Basic</th>
-                <th className="table-header text-right">Gross</th>
-                <th className="table-header text-right">Deductions</th>
-                <th className="table-header text-right">Net Pay</th>
-                <th className="table-header">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {payrollRecords.map(r => (
-                <tr key={r.empId} className="table-row">
-                  <td className="table-cell">
-                    <p className="font-semibold text-ink text-xs">{r.name}</p>
-                    <p className="text-2xs text-ink-3 font-mono">{r.empId}</p>
-                  </td>
-                  <td className="table-cell text-xs text-ink-2">{r.dept}</td>
-                  <td className="table-cell text-right font-mono text-xs text-ink">
-                    ₹{r.basic.toLocaleString('en-IN')}
-                  </td>
-                  <td className="table-cell text-right font-mono text-xs font-semibold text-warn-ink">
-                    ₹{r.gross.toLocaleString('en-IN')}
-                  </td>
-                  <td className="table-cell text-right font-mono text-xs text-crit-ink">
-                    -₹{(r.pf + r.esi + r.pt + r.lop).toLocaleString('en-IN')}
-                  </td>
-                  <td className="table-cell text-right font-mono text-xs font-semibold text-ok-ink">
-                    ₹{r.netPay.toLocaleString('en-IN')}
-                  </td>
-                  <td className="table-cell">
-                    <Badge variant="light" color={r.status === 'Calculated' ? 'info' : 'warning'} size="sm">
-                      {r.status}
-                    </Badge>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ShiftsPage() {
-  const shifts = [
-    { code: 'SHIFT-A', name: 'Morning Shift', start: '07:00', end: '14:00', duration: '7h', employees: 112, color: 'text-warn-ink', bar: 'bg-warn' },
-    { code: 'SHIFT-B', name: 'Evening Shift', start: '13:00', end: '20:00', duration: '7h', employees: 98, color: 'text-accent-ink', bar: 'bg-accent' },
-    { code: 'SHIFT-C', name: 'Night Shift', start: '19:00', end: '08:00+1', duration: '13h', employees: 86, color: 'text-plum-ink', bar: 'bg-plum' },
-    { code: 'GENERAL', name: 'General Shift', start: '09:00', end: '17:30', duration: '8.5h', employees: 30, color: 'text-ok-ink', bar: 'bg-ok' },
-  ];
-
-  const roster = [
-    { emp: 'Nurse 001', dept: 'Nursing', d1: 'A', d2: 'A', d3: 'B', d4: 'B', d5: 'C', d6: 'C', d7: 'OFF' },
-    { emp: 'Nurse 002', dept: 'Nursing', d1: 'B', d2: 'B', d3: 'C', d4: 'C', d5: 'A', d6: 'A', d7: 'OFF' },
-    { emp: 'ICU Nurse 001', dept: 'ICU', d1: 'C', d2: 'C', d3: 'A', d4: 'A', d5: 'B', d6: 'B', d7: 'OFF' },
-    { emp: 'Security 001', dept: 'Security', d1: 'C', d2: 'C', d3: 'C', d4: 'C', d5: 'C', d6: 'C', d7: 'C' },
-    { emp: 'Reception 001', dept: 'Reception', d1: 'G', d2: 'G', d3: 'G', d4: 'G', d5: 'G', d6: 'G', d7: 'OFF' },
-  ];
-
-  const days = ['Sep 20', 'Sep 21', 'Sep 22', 'Sep 23', 'Sep 24', 'Sep 25', 'Sep 26'];
-  const shiftColors = {
-    A: 'bg-warn-soft text-warn-ink border border-warn/30',
-    B: 'bg-accent-soft text-accent-ink border border-accent/30',
-    C: 'bg-plum-soft text-plum-ink border border-plum/30',
-    G: 'bg-ok-soft text-ok-ink border border-ok/30',
-    OFF: 'bg-well-2 text-ink-2',
-  };
-
-  return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {shifts.map(s => (
-          <div key={s.code} className="surface p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <div className={`w-2.5 h-2.5 rounded-full ${s.bar}`} />
-              <p className="text-xs font-semibold text-ink">{s.name}</p>
-            </div>
-            <p className={`font-mono text-xs font-semibold ${s.color}`}>{s.start} → {s.end}</p>
-            <p className="text-xs text-ink-2 mt-1">{s.employees} staff rostered</p>
-          </div>
-        ))}
-      </div>
-
-      <div className="surface overflow-hidden">
-        <div className="p-4 border-b border-line">
-          <h4 className="text-sm font-semibold text-ink">Sample Roster Distribution — Sep 20–26</h4>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="border-b border-line bg-well">
-                <th className="table-header">Employee</th>
-                <th className="table-header">Dept</th>
-                {days.map(d => <th key={d} className="table-header text-center">{d}</th>)}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {roster.map((r, i) => (
-                <tr key={i} className="table-row">
-                  <td className="table-cell font-semibold text-ink text-xs">{r.emp}</td>
-                  <td className="table-cell text-xs text-ink-2">{r.dept}</td>
-                  {['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7'].map(d => (
-                    <td key={d} className="table-cell text-center">
-                      <span className={`inline-block font-mono text-2xs font-semibold px-2 py-0.5 rounded ${shiftColors[r[d]]}`}>
-                        {r[d]}
-                      </span>
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const PAGE_TABS = ['Hospital Analytics', 'Payroll', 'Shifts'];
+const ShiftsView = () => (
+  <div className="space-y-5">
+    <StatStrip items={SHIFT_PATTERNS.map((s) => ({ label: s.name, value: HEADCOUNT[s.id], note: `${s.start} to ${s.end}`, tone: s.tone }))} />
+    <Card title="Sample roster, 20 to 26 September" flush><DataTable caption="Sample roster" rows={ROSTER} rowKey={(r) => r[0]} columns={[{ key: 'n', label: 'Name', render: (r) => <span><strong className="block whitespace-nowrap font-semibold">{r[0]}</strong><span className="text-xs text-ink-2">{r[1]}</span></span> }, ...Array.from({ length: 7 }, (_, i) => ({ key: i, label: `Sep ${20 + i}`, className: 'text-center', render: (r) => <span className="grid place-items-center"><ShiftChip id={r[2][i]} /></span> }))]} /></Card>
+  </div>
+);
 
 export default function Analytics() {
-  const [activeTab, setActiveTab] = useState('Hospital Analytics');
-
+  const { canViewPayroll, canProcessPayroll } = useAuth();
+  const [tab, setTab] = useRouteTab(PATHS);
+  const pay = canViewPayroll();
   return (
-    <div className="space-y-6">
-      <PageBreadcrumb
-        pageTitle="Operational Analytics & Statistical Reports"
-        breadcrumbs={[
-          { label: 'Workforce', path: '/employees' },
-          { label: 'Analytics' }
-        ]}
-      />
-
-      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-well-2 p-1.5 w-fit">
-        {PAGE_TABS.map(tab => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition ${
-              activeTab === tab
-                ? 'bg-raised text-accent-ink'
-                : 'text-ink-2 hover:text-ink'
-            }`}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
-
-      {activeTab === 'Hospital Analytics' && <HospitalAnalytics />}
-      {activeTab === 'Payroll' && <PayrollPage />}
-      {activeTab === 'Shifts' && <ShiftsPage />}
+    <div className="space-y-5">
+      <PageBreadcrumb pageTitle="Analytics" description="How the hospital is staffed, and what is changing" items={[{ label: 'Insight' }, { label: 'Analytics' }]} />
+      <Tabs label="Analytics views" value={tab} onChange={setTab} tabs={[{ id: 'hospital', label: 'Hospital' }, { id: 'departments', label: 'Departments' }, { id: 'attendance', label: 'Attendance' }, { id: 'leave', label: 'Leave' }, pay && { id: 'payroll', label: 'Payroll' }, { id: 'shifts', label: 'Shifts' }].filter(Boolean)} />
+      <TabPanel value={tab}>
+        {tab === 'hospital' && <div className="space-y-5"><StatStrip items={[{ label: 'Staff', value: todayStats.total }, { label: 'Average attendance', value: '87.2%', tone: 'ok', meter: 87.2 }, { label: 'Overtime in September', value: '1,420 h', tone: 'warn' }, pay ? { label: 'Net payroll', value: lakh(payrollSummary.netPayroll) } : { label: 'On leave today', value: todayStats.onLeave, tone: 'info' }]} /><div className="grid gap-5 xl:grid-cols-2"><AttendanceWeek /><LeaveTrend />{pay && <PayTrend />}{pay && <Spend />}</div>{!pay && <DepartmentCover />}</div>}
+        {tab === 'departments' && <div className="space-y-5"><DepartmentCover />{pay && <Spend />}</div>}
+        {tab === 'attendance' && <AttendanceWeek tall />}
+        {tab === 'leave' && <LeaveTrend tall />}
+        {tab === 'payroll' && pay && <PayrollView canProcess={canProcessPayroll()} />}
+        {tab === 'shifts' && <ShiftsView />}
+      </TabPanel>
     </div>
   );
 }
