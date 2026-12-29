@@ -1,18 +1,25 @@
 <!doctype html>
-<html lang="en" class="dark" data-color-scheme="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
     <!-- Favicon -->
     <link rel="icon" type="image/jpeg" href="/images/logo/kanakadurga-hospital.jpg" />
     <link rel="apple-touch-icon" href="/images/logo/kanakadurga-hospital.jpg" />
     <meta name="theme-color" content="#167568" />
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <!-- Apply saved display choices before first paint, so nothing flashes -->
+    <script>
+      try {
+        var d = document.documentElement;
+        if (localStorage.getItem('theme') === 'dark') d.classList.add('dark');
+        d.dataset.text = localStorage.getItem('kd_text') || 'default';
+        d.dataset.glass = localStorage.getItem('kd_glass') || 'glass';
+        var h = new Date().getHours();
+        d.dataset.light = h >= 5 && h < 9 ? 'dawn' : h >= 9 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'dusk' : 'night';
+      } catch (e) {}
+    </script>
 
     <!-- Primary Meta -->
     <title>Kanakadurga Hospital | K-DuraCare</title>
@@ -25,7 +32,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:image" content="/images/logo/kanakadurga-hospital.jpg" />
   </head>
-  <body class="bg-gray-50 text-gray-800 dark:bg-gray-900 dark:text-gray-200 antialiased font-outfit">
+  <body class="antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

@@ -1,326 +1,197 @@
-import { useState, useEffect, useRef } from 'react';
-import {
-  Bell,
-  Search,
-  Sparkles,
-  X,
-  UserCheck,
-  ChevronDown,
-  Check,
-  Menu,
-  LogOut,
-  Settings,
-  HelpCircle,
-  Activity,
-  CheckCircle2,
-  AlertTriangle,
-  Shield,
-} from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import { useSidebar } from '../context/SidebarContext';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Bell, Search, ChevronDown, Check, Menu, LogOut, Users, SlidersHorizontal, PanelLeft } from 'lucide-react';
 import { toast } from 'react-hot-toast';
+import { useAuth, DEMO_MODE } from '../context/AuthContext';
+import { useSidebar } from '../context/SidebarContext';
+import { useNotifications } from '../context/NotificationsContext';
 import ThemeToggleButton from './common/ThemeToggleButton';
-import Badge from './ui/badge/Badge';
+import CommandPalette from './shell/CommandPalette';
+import DisplayOptions from './shell/DisplayOptions';
+import { Avatar, EmptyState } from './ui';
+import { cn } from '@/utils';
 
-const NOTIFICATIONS = [
-  { id: 1, type: 'critical', title: 'Camera Offline', message: 'CAM-OT-01 is offline — OT Entrance unmonitored', time: '5 min ago', read: false },
-  { id: 2, type: 'alert', title: 'Attendance Alert', message: 'KD-EMP-0050 has not checked in — Morning Shift', time: '12 min ago', read: false },
-  { id: 3, type: 'warning', title: 'Leave Request', message: 'Sr. Nurse Priya Sharma — Casual Leave pending approval', time: '31 min ago', read: false },
-  { id: 4, type: 'warning', title: 'Staffing Alert', message: 'Housekeeping shift has insufficient staff coverage', time: '1 hr ago', read: true },
-  { id: 5, type: 'info', title: 'Payroll Ready', message: 'September 2026 payroll draft is ready for review', time: '2 hr ago', read: true },
-];
+const DOT = { critical: 'bg-crit', high: 'bg-crit', medium: 'bg-warn', info: 'bg-info' };
 
+/** Button plus glass panel. Closes on Esc, outside press, or when focus leaves. */
+function Popover({ label, button, buttonClassName, className, children }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef(null);
+  const trigger = useRef(null);
 
-export default function TopBar() {
-  const { user, switchRole, DEMO_USERS, logout } = useAuth();
-  const { toggleSidebar, toggleMobileSidebar, isMobileOpen } = useSidebar();
-
-  const [showNotifs, setShowNotifs] = useState(false);
-  const [showUserDropdown, setShowUserDropdown] = useState(false);
-  const [showRoleSwitcher, setShowRoleSwitcher] = useState(false);
-  const [notifs, setNotifs] = useState(NOTIFICATIONS);
-  const [search, setSearch] = useState('');
-  const [roleSearch, setRoleSearch] = useState('');
-
-  const searchInputRef = useRef(null);
-  const notifRef = useRef(null);
-  const userDropdownRef = useRef(null);
-
-  const unreadCount = notifs.filter((n) => !n.read).length;
-
-  const markAllRead = () => {
-    setNotifs((n) => n.map((x) => ({ ...x, read: true })));
-    toast.success('All notifications marked as read');
-  };
-
-  // Keyboard shortcut Ctrl+K / Cmd+K to focus search
   useEffect(() => {
-    const handleKeyDown = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-      }
+    if (!open) return undefined;
+    const outside = (e) => { if (!root.current?.contains(e.target)) setOpen(false); };
+    const key = (e) => { if (e.key === 'Escape') { setOpen(false); trigger.current?.focus(); } };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    document.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+      document.removeEventListener('keydown', key);
     };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  // Click outside listener
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (notifRef.current && !notifRef.current.contains(e.target)) {
-        setShowNotifs(false);
-      }
-      if (userDropdownRef.current && !userDropdownRef.current.contains(e.target)) {
-        setShowUserDropdown(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const handleSelectRole = (demo) => {
-    switchRole(demo.role);
-    setShowUserDropdown(false);
-    setShowRoleSwitcher(false);
-    toast.success(`Active persona switched to: ${demo.role}`);
-  };
-
-  const handleToggle = () => {
-    if (window.innerWidth >= 1280) {
-      toggleSidebar();
-    } else {
-      toggleMobileSidebar();
-    }
-  };
-
-  const filteredRoles = DEMO_USERS.filter(
-    (u) =>
-      u.role.toLowerCase().includes(roleSearch.toLowerCase()) ||
-      u.name.toLowerCase().includes(roleSearch.toLowerCase()) ||
-      u.dept.toLowerCase().includes(roleSearch.toLowerCase())
-  );
+  }, [open]);
 
   return (
-    <header className="sticky top-0 z-40 flex h-18 w-full border-b border-gray-200/80 bg-white/90 backdrop-blur-xl dark:border-gray-800 dark:bg-gray-900/90 transition-colors">
-      <div className="flex grow items-center justify-between px-4 sm:px-6">
-        {/* Left Section: Toggle Button & Search */}
-        <div className="flex items-center gap-3 sm:gap-4 flex-1 max-w-lg">
-          <button
-            type="button"
-            onClick={handleToggle}
-            className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:border-gray-800 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white transition-colors"
-            aria-label="Toggle Navigation"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
-
-          {/* Search Box */}
-          <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 dark:text-gray-500" />
-            <input
-              ref={searchInputRef}
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search records, teams, or reports..."
-              className="h-10 sm:h-11 w-full rounded-lg border border-gray-200 bg-gray-50 pl-10 pr-12 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-800/60 dark:text-white dark:placeholder:text-gray-500 dark:focus:border-brand-400 dark:focus:bg-gray-800 transition-all"
-            />
-            <kbd className="absolute right-3 top-1/2 -translate-y-1/2 hidden sm:inline-flex items-center gap-0.5 rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-700 px-1.5 py-0.5 text-[10px] font-medium text-gray-400 dark:text-gray-300">
-              ⌘K
-            </kbd>
-          </div>
+    <div className="relative" ref={root}>
+      <button ref={trigger} type="button" aria-label={label} aria-expanded={open} onClick={() => setOpen((o) => !o)} className={buttonClassName}>{button}</button>
+      {open && (
+        <div className={cn('popover glass-strong fixed inset-x-3 top-20 z-50 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-3xl p-3 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-3', className)}>
+          {children(() => setOpen(false))}
         </div>
+      )}
+    </div>
+  );
+}
 
-        {/* Right Section: Notifications, Theme Toggle, User Profile */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          {/* Notifications Dropdown */}
-          <div className="relative" ref={notifRef}>
-            <button
-              type="button"
-              onClick={() => setShowNotifs((p) => !p)}
-              className="relative flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
-            >
-              <Bell className="h-5 w-5" />
-              {unreadCount > 0 && (
-                <span className="absolute top-2 right-2 flex h-2.5 w-2.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500" />
+function Personas({ close }) {
+  const { user, switchRole, DEMO_USERS } = useAuth();
+  const navigate = useNavigate();
+  const [query, setQuery] = useState('');
+  const matches = DEMO_USERS.filter((u) => `${u.role} ${u.name} ${u.dept}`.toLowerCase().includes(query.toLowerCase()));
+
+  const choose = (demo) => {
+    switchRole(demo.role);
+    close();
+    navigate('/dashboard');
+    toast.success(`Now viewing as ${demo.role}`);
+  };
+
+  return (
+    <div className="mt-1 rounded-2xl bg-well p-2">
+      <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search demo personas" placeholder={`Search ${DEMO_USERS.length} roles`} className="input-field mb-2" />
+      <ul className="custom-scrollbar max-h-56 overflow-y-auto">
+        {matches.map((demo) => {
+          const current = demo.id === user.id;
+          return (
+            <li key={demo.id}>
+              <button type="button" onClick={() => choose(demo)} aria-current={current || undefined}
+                className={cn('flex min-h-11 w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-left transition-colors', current ? 'bg-accent-soft text-accent-ink' : 'hover:bg-well-2')}>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">{demo.role}</span>
+                  <span className="block truncate text-xs text-ink-2">{demo.name}</span>
                 </span>
-              )}
-            </button>
-
-            {/* Dropdown Menu */}
-            {showNotifs && (
-              <div className="absolute right-0 mt-3 w-80 sm:w-96 rounded-2xl border border-gray-200 bg-white p-4 shadow-theme-lg dark:border-gray-800 dark:bg-gray-900 animate-scale-in z-50">
-                <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-3 mb-3">
-                  <div>
-                    <h4 className="text-sm font-semibold text-gray-800 dark:text-white">
-                      Notifications
-                    </h4>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">
-                      {unreadCount} unread hospital alerts
-                    </p>
-                  </div>
-                  {unreadCount > 0 && (
-                    <button
-                      onClick={markAllRead}
-                      className="text-xs font-medium text-brand-500 hover:text-brand-600 dark:text-brand-400"
-                    >
-                      Mark all read
-                    </button>
-                  )}
-                </div>
-
-                <div className="custom-scrollbar max-h-72 overflow-y-auto space-y-2">
-                  {notifs.map((n) => (
-                    <div
-                      key={n.id}
-                      className={`p-3 rounded-xl border transition-colors ${
-                        n.read
-                          ? 'border-transparent bg-transparent hover:bg-gray-50 dark:hover:bg-gray-800/40 text-gray-600 dark:text-gray-400'
-                          : 'border-brand-100 dark:border-brand-500/20 bg-brand-50/40 dark:bg-brand-500/5 text-gray-800 dark:text-gray-200'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="text-xs font-semibold">{n.title}</span>
-                        <span className="text-[10px] text-gray-400">{n.time}</span>
-                      </div>
-                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                        {n.message}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Theme Toggle (Dark / Light) */}
-          <ThemeToggleButton />
-
-          {/* User Profile & Role Switcher Dropdown */}
-          {user && (
-            <div className="relative" ref={userDropdownRef}>
-              <button
-                type="button"
-                onClick={() => setShowUserDropdown((p) => !p)}
-                className="flex items-center gap-3 rounded-full border border-gray-200 bg-white p-1 pr-3 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:hover:bg-gray-800 transition-colors cursor-pointer"
-              >
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-500 text-white font-bold text-xs shadow-theme-xs">
-                  {user.avatar || user.name?.charAt(0) || 'U'}
-                </div>
-
-                <div className="hidden md:flex flex-col text-left">
-                  <span className="text-xs font-semibold text-gray-800 dark:text-white truncate max-w-[120px]">
-                    {user.name}
-                  </span>
-                  <span className="text-[10px] text-gray-500 dark:text-gray-400 truncate max-w-[120px]">
-                    {user.role}
-                  </span>
-                </div>
-
-                <ChevronDown className="h-4 w-4 text-gray-400" />
+                {current && <Check className="h-4 w-4" aria-hidden />}
               </button>
+            </li>
+          );
+        })}
+        {!matches.length && <li className="px-3 py-6 text-center text-sm text-ink-2">No role matches that.</li>}
+      </ul>
+    </div>
+  );
+}
 
-              {/* User Dropdown */}
-              {showUserDropdown && (
-                <div className="absolute right-0 mt-3 w-80 rounded-2xl border border-gray-200 bg-white p-4 shadow-theme-lg dark:border-gray-800 dark:bg-gray-900 animate-scale-in z-50">
-                  {/* User Profile Header */}
-                  <div className="border-b border-gray-100 dark:border-gray-800 pb-3 mb-3">
-                    <p className="text-sm font-bold text-gray-800 dark:text-white">
-                      {user.name}
-                    </p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">
-                      {user.email}
-                    </p>
-                    <div className="mt-2 flex items-center gap-1.5">
-                      <Badge color="primary" size="sm">
-                        {user.role}
-                      </Badge>
-                      <Badge color="light" size="sm">
-                        {user.dept}
-                      </Badge>
-                    </div>
-                  </div>
+export default function TopBar() {
+  const { user, logout } = useAuth();
+  const { toggleSidebar, toggleMobileSidebar, isExpanded } = useSidebar();
+  const { items, unread, markRead, markAllRead } = useNotifications();
+  const navigate = useNavigate();
+  const [palette, setPalette] = useState(false);
+  const [personas, setPersonas] = useState(false);
 
-                  {/* 1-Click Role Switcher Trigger */}
-                  <div className="mb-3">
-                    <button
-                      type="button"
-                      onClick={() => setShowRoleSwitcher((p) => !p)}
-                      className="flex w-full items-center justify-between rounded-xl bg-brand-50 p-2.5 text-xs font-semibold text-brand-600 hover:bg-brand-100 dark:bg-brand-500/10 dark:text-brand-400 dark:hover:bg-brand-500/20 transition-colors"
-                    >
-                      <span className="flex items-center gap-2">
-                        <Shield className="h-4 w-4" /> Switch Hospital Persona
-                      </span>
-                      <ChevronDown
-                        className={`h-4 w-4 transition-transform ${
-                          showRoleSwitcher ? 'rotate-180' : ''
-                        }`}
-                      />
-                    </button>
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(true); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
 
-                    {/* Role Selection List */}
-                    {showRoleSwitcher && (
-                      <div className="mt-2 border border-gray-100 dark:border-gray-800 rounded-xl p-2 bg-gray-50 dark:bg-gray-800/40">
-                        <input
-                          type="text"
-                          value={roleSearch}
-                          onChange={(e) => setRoleSearch(e.target.value)}
-                          placeholder="Search 22 roles..."
-                          className="w-full text-xs p-2 mb-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 focus:outline-none"
-                        />
-                        <div className="custom-scrollbar max-h-48 overflow-y-auto space-y-1">
-                          {filteredRoles.map((demo) => {
-                            const isCurrent = user.role === demo.role;
-                            return (
-                              <button
-                                key={demo.id}
-                                onClick={() => handleSelectRole(demo)}
-                                className={`flex w-full items-center justify-between p-2 rounded-lg text-left text-xs transition-colors ${
-                                  isCurrent
-                                    ? 'bg-brand-500 text-white font-semibold'
-                                    : 'hover:bg-gray-200/60 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300'
-                                }`}
-                              >
-                                <div>
-                                  <p>{demo.role}</p>
-                                  <p
-                                    className={`text-[10px] ${
-                                      isCurrent ? 'text-brand-100' : 'text-gray-400'
-                                    }`}
-                                  >
-                                    {demo.name} · {demo.dept}
-                                  </p>
-                                </div>
-                                {isCurrent && <Check className="h-3.5 w-3.5" />}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-                  </div>
+  return (
+    <header className="no-print sticky top-0 z-30 px-3 pt-3 sm:px-5 xl:pl-0">
+      <div className="glass flex h-16 items-center gap-1.5 rounded-[1.4rem] px-2 sm:gap-2 sm:px-3">
+        <button type="button" onClick={toggleMobileSidebar} className="icon-btn xl:hidden" aria-label="Open navigation"><Menu className="h-5 w-5" /></button>
+        <button type="button" onClick={toggleSidebar} className="icon-btn hidden xl:grid" aria-label={isExpanded ? 'Collapse navigation' : 'Expand navigation'} aria-expanded={isExpanded}><PanelLeft className="h-5 w-5" /></button>
 
-                  {/* Actions */}
-                  <div className="border-t border-gray-100 dark:border-gray-800 pt-2 space-y-1">
-                    <button
-                      onClick={() => {
-                        setShowUserDropdown(false);
-                        logout();
-                      }}
-                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10 transition-colors"
-                    >
-                      <LogOut className="h-4 w-4" /> Sign Out
-                    </button>
-                  </div>
+        <button type="button" onClick={() => setPalette(true)} aria-label="Search" aria-keyshortcuts="Control+K Meta+K"
+          className="flex h-11 w-11 items-center justify-center gap-2.5 rounded-xl text-sm text-ink-2 transition-colors hover:bg-well-2 sm:w-full sm:max-w-sm sm:justify-start sm:bg-well-2 sm:px-3.5">
+          <Search className="h-4.5 w-4.5" aria-hidden />
+          <span className="hidden flex-1 text-left sm:block">Search</span>
+          <kbd className="hidden rounded-md border border-line-2 px-1.5 font-sans text-2xs sm:block">Ctrl K</kbd>
+        </button>
+
+        <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
+          <Popover
+            label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
+            buttonClassName="icon-btn relative"
+            className="sm:w-[25rem]"
+            button={<><Bell className="h-5 w-5" />{unread > 0 && <span className="absolute right-1.5 top-1.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-crit px-1 text-[0.6875rem] font-bold leading-none text-on-accent tabular-nums">{unread}</span>}</>}
+          >
+            {(close) => (
+              <>
+                <div className="flex items-center justify-between px-2 pb-2">
+                  <p className="font-semibold">Notifications</p>
+                  {unread > 0 && <button type="button" onClick={markAllRead} className="btn-ghost btn-sm">Mark all read</button>}
                 </div>
-              )}
-            </div>
-          )}
+                {items.length ? (
+                  <ul className="space-y-0.5">
+                    {items.slice(0, 5).map((n) => (
+                      <li key={n.id}>
+                        <button type="button" onClick={() => { markRead(n.id); close(); navigate(n.link); }} className="flex w-full gap-3 rounded-2xl p-2.5 text-left transition-colors hover:bg-well-2">
+                          <span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', n.read ? 'bg-line-2' : DOT[n.type])} aria-hidden />
+                          <span className="min-w-0">
+                            <span className={cn('block text-sm', !n.read && 'font-semibold')}>{n.title}</span>
+                            <span className="line-clamp-2 text-xs text-ink-2">{n.message}</span>
+                            <span className="mt-0.5 block text-xs text-ink-3">{n.time}</span>
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <EmptyState icon={Bell} title="You're all caught up" />}
+                <button type="button" onClick={() => { close(); navigate('/notifications'); }} className="btn-secondary mt-2 w-full">See all notifications</button>
+              </>
+            )}
+          </Popover>
+
+          <ThemeToggleButton className="hidden sm:inline-grid" />
+
+          <Popover
+            label="Account and display"
+            buttonClassName="flex min-h-11 items-center gap-2.5 rounded-xl p-1 text-left transition-colors hover:bg-well-2 sm:pr-2"
+            className="sm:w-80"
+            button={(
+              <>
+                <Avatar initials={user.avatar} size="sm" className="h-9 w-9" />
+                <span className="hidden max-w-40 md:block">
+                  <span className="block truncate text-sm font-semibold leading-tight">{user.name}</span>
+                  <span className="block truncate text-xs text-ink-2">{user.role}</span>
+                </span>
+                <ChevronDown className="hidden h-4 w-4 text-ink-3 sm:block" aria-hidden />
+              </>
+            )}
+          >
+            {(close) => (
+              <>
+                <div className="px-2 pb-3">
+                  <p className="font-semibold">{user.name}</p>
+                  <p className="text-sm text-ink-2">{user.title}</p>
+                  <p className="text-xs text-ink-2">{user.dept}, {user.empId}</p>
+                </div>
+                <div className="border-t border-line px-2 py-3">
+                  <p className="mb-2 flex items-center gap-2 text-sm font-semibold"><SlidersHorizontal className="h-4 w-4" aria-hidden />Display</p>
+                  <DisplayOptions />
+                </div>
+                <div className="border-t border-line pt-2">
+                  {DEMO_MODE && (
+                    <>
+                      <button type="button" onClick={() => setPersonas((p) => !p)} aria-expanded={personas} className="menu-item">
+                        <Users className="h-4.5 w-4.5" aria-hidden /><span className="flex-1 text-left">Try another role (demo)</span>
+                        <ChevronDown className={cn('h-4 w-4 transition-transform', personas && 'rotate-180')} aria-hidden />
+                      </button>
+                      {personas && <Personas close={close} />}
+                    </>
+                  )}
+                  <button type="button" onClick={logout} className="menu-item text-crit-ink"><LogOut className="h-4.5 w-4.5" aria-hidden />Sign out</button>
+                </div>
+              </>
+            )}
+          </Popover>
         </div>
       </div>
+      <CommandPalette open={palette} onClose={() => setPalette(false)} />
     </header>
   );
 }

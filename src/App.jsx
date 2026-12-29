@@ -1,47 +1,37 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { ThemeProvider } from './context/ThemeContext';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider } from './context/AuthContext';
 import AppLayout from './layouts/AppLayout';
+import Landing from './pages/Landing';
 import Login from './pages/Login';
-import Dashboard from './pages/Dashboard';
-import Employees from './pages/Employees';
-import Employee360 from './pages/Employee360';
-import Departments from './pages/Departments';
-import Roles from './pages/Roles';
-import Attendance from './pages/Attendance';
-import Shifts from './pages/Shifts';
-import Leave from './pages/Leave';
-import Payroll from './pages/Payroll';
-import Monitor from './pages/Monitor';
-import WorkerActivity from './pages/WorkerActivity';
-import Analytics from './pages/Analytics';
-import Reports from './pages/Reports';
-import AuditLogs from './pages/AuditLogs';
-import Settings from './pages/Settings';
-import Notifications from './pages/Notifications';
-import Documentation from './pages/Documentation';
-import AccessRestricted from './components/AccessRestricted';
+
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Employees = lazy(() => import('./pages/Employees'));
+const Employee360 = lazy(() => import('./pages/Employee360'));
+const Departments = lazy(() => import('./pages/Departments'));
+const Roles = lazy(() => import('./pages/Roles'));
+const Attendance = lazy(() => import('./pages/Attendance'));
+const Shifts = lazy(() => import('./pages/Shifts'));
+const Leave = lazy(() => import('./pages/Leave'));
+const Payroll = lazy(() => import('./pages/Payroll'));
+const Monitor = lazy(() => import('./pages/Monitor'));
+const WorkerActivity = lazy(() => import('./pages/WorkerActivity'));
+const Analytics = lazy(() => import('./pages/Analytics'));
+const Reports = lazy(() => import('./pages/Reports'));
+const AuditLogs = lazy(() => import('./pages/AuditLogs'));
+const Settings = lazy(() => import('./pages/Settings'));
+const Notifications = lazy(() => import('./pages/Notifications'));
+const Documentation = lazy(() => import('./pages/Documentation'));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
-
-  useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-  }, [pathname]);
-
+  useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }, [pathname]);
   return null;
 }
 
-function ProtectedRoute({ module, children }) {
-  const { hasPermission } = useAuth();
-  if (!hasPermission(module)) {
-    return <AccessRestricted module={module} />;
-  }
-  return children;
-}
-
+// Access to each path is decided in config/access.js and applied by AppLayout.
 export default function App() {
   return (
     <ThemeProvider>
@@ -49,80 +39,53 @@ export default function App() {
         <ScrollToTop />
         <AuthProvider>
           <Toaster
-            position="top-right"
+            position="bottom-center"
             toastOptions={{
-              className: 'dark:bg-gray-800 dark:text-white dark:border-gray-700 bg-white text-gray-800 border-gray-200 border shadow-theme-md text-xs font-medium',
+              style: { background: 'var(--raised)', color: 'var(--ink)', border: '1px solid var(--line-2)', borderRadius: 16, boxShadow: 'var(--lift-2)', fontSize: 15, padding: '10px 14px' },
+              success: { iconTheme: { primary: 'var(--ok)', secondary: 'var(--raised)' } },
+              error: { iconTheme: { primary: 'var(--crit)', secondary: 'var(--raised)' } },
             }}
           />
-          <Routes>
-            <Route path="/login" element={<Login />} />
-            <Route path="/" element={<AppLayout />}>
-              <Route index element={<Navigate to="/dashboard" replace />} />
-            <Route path="dashboard" element={<Dashboard />} />
+          <Suspense fallback={null}>
+            <Routes>
+              <Route path="/" element={<Landing />} />
+              <Route path="/login" element={<Login />} />
 
-            {/* Workforce */}
-            <Route path="employees" element={<ProtectedRoute module="workforce"><Employees /></ProtectedRoute>} />
-            <Route path="employees/:id" element={<ProtectedRoute module="workforce"><Employee360 /></ProtectedRoute>} />
-            <Route path="departments" element={<ProtectedRoute module="departments"><Departments /></ProtectedRoute>} />
-            <Route path="roles" element={<ProtectedRoute module="roles"><Roles /></ProtectedRoute>} />
+              <Route element={<AppLayout />}>
+                <Route path="dashboard" element={<Dashboard />} />
+                <Route path="employees" element={<Employees />} />
+                <Route path="employees/:id" element={<Employee360 />} />
+                <Route path="departments" element={<Departments />} />
+                <Route path="roles" element={<Roles />} />
 
-            {/* Attendance */}
-            <Route path="attendance" element={<ProtectedRoute module="attendance"><Attendance /></ProtectedRoute>} />
-            <Route path="attendance/history" element={<ProtectedRoute module="attendance"><Attendance /></ProtectedRoute>} />
-            <Route path="attendance/corrections" element={<ProtectedRoute module="attendance"><Attendance /></ProtectedRoute>} />
+                {['attendance', 'attendance/me', 'attendance/history', 'attendance/weekly', 'attendance/coverage', 'attendance/corrections'].map((p) => <Route key={p} path={p} element={<Attendance />} />)}
+                {['shifts', 'shifts/roster', 'shifts/coverage'].map((p) => <Route key={p} path={p} element={<Shifts />} />)}
 
-            {/* Shifts */}
-            <Route path="shifts" element={<ProtectedRoute module="shifts"><Shifts /></ProtectedRoute>} />
-            <Route path="shifts/roster" element={<ProtectedRoute module="shifts"><Shifts /></ProtectedRoute>} />
-            <Route path="shifts/coverage" element={<ProtectedRoute module="shifts"><Shifts /></ProtectedRoute>} />
+                <Route path="leave" element={<Navigate to="/leave/requests" replace />} />
+                {['leave/apply', 'leave/requests', 'leave/pending', 'leave/balance', 'leave/calendar'].map((p) => <Route key={p} path={p} element={<Leave />} />)}
 
-            {/* Leave */}
-            <Route path="leave" element={<Navigate to="/leave/requests" replace />} />
-            <Route path="leave/apply" element={<ProtectedRoute module="leave"><Leave /></ProtectedRoute>} />
-            <Route path="leave/requests" element={<ProtectedRoute module="leave"><Leave /></ProtectedRoute>} />
-            <Route path="leave/balance" element={<ProtectedRoute module="leave"><Leave /></ProtectedRoute>} />
-            <Route path="leave/calendar" element={<ProtectedRoute module="leave"><Leave /></ProtectedRoute>} />
+                {['payroll', 'payroll/structure', 'payroll/process', 'payroll/payslips', 'payroll/reports'].map((p) => <Route key={p} path={p} element={<Payroll />} />)}
 
-            {/* Payroll */}
-            <Route path="payroll" element={<ProtectedRoute module="payroll"><Payroll /></ProtectedRoute>} />
-            <Route path="payroll/structure" element={<ProtectedRoute module="payroll"><Payroll /></ProtectedRoute>} />
-            <Route path="payroll/process" element={<ProtectedRoute module="payroll"><Payroll /></ProtectedRoute>} />
-            <Route path="payroll/payslips" element={<ProtectedRoute module="payroll"><Payroll /></ProtectedRoute>} />
-            <Route path="payroll/reports" element={<ProtectedRoute module="payroll"><Payroll /></ProtectedRoute>} />
+                <Route path="activity" element={<WorkerActivity />} />
+                <Route path="activity/*" element={<WorkerActivity />} />
 
-            {/* Worker Activity AI */}
-            <Route path="activity" element={<ProtectedRoute module="activity"><WorkerActivity /></ProtectedRoute>} />
-            <Route path="activity/*" element={<ProtectedRoute module="activity"><WorkerActivity /></ProtectedRoute>} />
+                {['monitor', 'monitor/cameras', 'monitor/zones', 'monitor/alerts'].map((p) => <Route key={p} path={p} element={<Monitor />} />)}
+                <Route path="monitor/activity" element={<WorkerActivity />} />
 
-            {/* Monitor */}
-            <Route path="monitor" element={<ProtectedRoute module="monitor"><Monitor /></ProtectedRoute>} />
-            <Route path="monitor/cameras" element={<ProtectedRoute module="monitor"><Monitor /></ProtectedRoute>} />
-            <Route path="monitor/zones" element={<ProtectedRoute module="monitor"><Monitor /></ProtectedRoute>} />
-            <Route path="monitor/activity" element={<ProtectedRoute module="activity"><WorkerActivity /></ProtectedRoute>} />
-            <Route path="monitor/alerts" element={<ProtectedRoute module="monitor"><Monitor /></ProtectedRoute>} />
+                <Route path="analytics" element={<Navigate to="/analytics/hospital" replace />} />
+                {['hospital', 'departments', 'employee360', 'attendance', 'leave', 'payroll', 'shifts'].map((p) => <Route key={p} path={`analytics/${p}`} element={<Analytics />} />)}
 
-            {/* Analytics */}
-            <Route path="analytics" element={<Navigate to="/analytics/hospital" replace />} />
-            <Route path="analytics/hospital" element={<ProtectedRoute module="analytics"><Analytics /></ProtectedRoute>} />
-            <Route path="analytics/departments" element={<ProtectedRoute module="analytics"><Analytics /></ProtectedRoute>} />
-            <Route path="analytics/employee360" element={<ProtectedRoute module="analytics"><Analytics /></ProtectedRoute>} />
-            <Route path="analytics/attendance" element={<ProtectedRoute module="analytics"><Analytics /></ProtectedRoute>} />
-            <Route path="analytics/leave" element={<ProtectedRoute module="analytics"><Analytics /></ProtectedRoute>} />
-
-            {/* Reports */}
-            <Route path="reports" element={<ProtectedRoute module="reports"><Reports /></ProtectedRoute>} />
-
-            {/* Notifications & System */}
-            <Route path="notifications" element={<Notifications />} />
-            <Route path="docs" element={<Documentation />} />
-            <Route path="settings" element={<ProtectedRoute module="settings"><Settings /></ProtectedRoute>} />
-            <Route path="audit" element={<ProtectedRoute module="audit"><AuditLogs /></ProtectedRoute>} />
-
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
-          </Route>
-        </Routes>
-      </AuthProvider>
-    </BrowserRouter>
-  </ThemeProvider>
-);
+                <Route path="reports" element={<Reports />} />
+                <Route path="notifications" element={<Notifications />} />
+                <Route path="docs" element={<Documentation />} />
+                <Route path="settings" element={<Settings />} />
+                <Route path="audit" element={<AuditLogs />} />
+                <Route path="*" element={<Navigate to="/dashboard" replace />} />
+              </Route>
+            </Routes>
+          </Suspense>
+        </AuthProvider>
+      </BrowserRouter>
+    </ThemeProvider>
+  );
 }

@@ -1,0 +1,13 @@
+// `permission` decides who receives each notice.
+export const NOTIFICATIONS = [
+  { id: 1, type: 'critical', permission: 'monitor', title: 'Fall Event Detected — ICU', message: 'AI detected a possible fall event in ICU Room 3. Paramedic team alerted. Please review CCTV footage immediately.', time: '2 min ago', cam: 'CAM-ICU-03', link: '/monitor/alerts', read: false },
+  { id: 2, type: 'high', permission: 'monitor', title: 'Camera Offline — OT Entrance', message: 'CAM-OT-01 has gone offline. OT Entrance is unmonitored. Engineer dispatched.', time: '10 min ago', cam: 'CAM-OT-01', link: '/monitor/cameras', read: false },
+  { id: 3, type: 'high', permission: 'attendance_corrections', title: 'Attendance Anomaly Detected', message: 'KD-EMP-0034 marked present by biometric but not detected by CCTV at any entry point in the last 3 hours.', time: '24 min ago', cam: 'BIOMETRIC', link: '/attendance', read: false },
+  { id: 4, type: 'medium', permission: 'manage_shifts', title: 'Staffing Alert — ICU Night Shift', message: 'ICU Night Shift (Shift C) has only 7 of required 10 nurses scheduled. 3 vacancies exist for tonight.', time: '45 min ago', link: '/shifts', read: false },
+  { id: 5, type: 'medium', permission: 'leave_approvals', title: 'Leave Request Pending — 3 Requests', message: '3 leave requests are awaiting your approval for next week. 2 are from ICU nurses — AI impact: High.', time: '1 hr ago', link: '/leave/requests', read: true },
+  { id: 6, type: 'info', permission: 'payroll', title: 'Payroll Draft Ready', message: 'September 2026 payroll draft is ready for review. Total gross payroll: ₹40.2L. AI has flagged 2 anomalies.', time: '2 hr ago', link: '/payroll/process', read: true },
+  { id: 7, type: 'info', permission: 'reports', title: 'Monthly Attendance Report Generated', message: 'August 2026 attendance report has been auto-generated and is available for download in Reports section.', time: '3 hr ago', link: '/reports', read: true },
+  { id: 8, type: 'high', permission: 'monitor', title: 'Restricted Zone Alert — Lab', message: 'Unauthorized personnel detected near restricted chemical storage in Laboratory. Security notified.', time: '3.5 hr ago', cam: 'CAM-LAB-02', link: '/monitor/alerts', read: true },
+  { id: 9, type: 'info', permission: 'shifts', title: 'Shift Roster Published', message: 'September Week 4 shift roster has been published. Staff can view their schedules via the K-DuraCare app.', time: '5 hr ago', link: '/shifts/roster', read: true },
+  { id: 10, type: 'medium', permission: 'settings', title: 'Biometric Device Offline — Floor 2', message: 'Biometric terminal on Floor 2 (near ICU) went offline at 14:30. Maintenance team informed.', time: '6 hr ago', link: '/settings', read: true },
+];

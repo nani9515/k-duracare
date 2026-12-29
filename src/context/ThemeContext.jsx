@@ -2,39 +2,53 @@ import { createContext, useState, useContext, useEffect } from 'react';
 
 const ThemeContext = createContext(null);
 
+const read = (key, allowed, fallback) => {
+  try {
+    const value = localStorage.getItem(key);
+    return allowed.includes(value) ? value : fallback;
+  } catch {
+    return fallback;
+  }
+};
+const save = (key, value) => {
+  try { localStorage.setItem(key, value); } catch { /* storage is optional */ }
+};
+
+/** The hospital day, used to tint the backdrop. */
+export function lightAt(hour) {
+  if (hour >= 5 && hour < 9) return 'dawn';
+  if (hour >= 9 && hour < 17) return 'day';
+  if (hour >= 17 && hour < 20) return 'dusk';
+  return 'night';
+}
+
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(() => {
-    try {
-      const savedTheme = localStorage.getItem('theme');
-      if (savedTheme === 'light' || savedTheme === 'dark') return savedTheme;
-      return 'light'; // Default to a calm clinical workspace; dark mode remains available.
-    } catch {
-      return 'light';
-    }
-  });
+  const [theme, setTheme] = useState(() => read('theme', ['light', 'dark'], 'light'));
+  const [textSize, setTextSize] = useState(() => read('kd_text', ['default', 'large', 'larger'], 'default'));
+  const [glass, setGlass] = useState(() => read('kd_glass', ['glass', 'solid'], 'glass'));
 
   useEffect(() => {
-    try {
-      localStorage.setItem('theme', theme);
-    } catch (e) {
-      console.warn('Failed to save theme in localStorage', e);
-    }
-
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-      document.documentElement.setAttribute('data-color-scheme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      document.documentElement.setAttribute('data-color-scheme', 'light');
-    }
+    const root = document.documentElement;
+    root.classList.toggle('dark', theme === 'dark');
+    root.setAttribute('data-color-scheme', theme);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0c1617' : '#e8f3f3');
+    save('theme', theme);
   }, [theme]);
 
-  const toggleTheme = () => {
-    setTheme(prev => (prev === 'light' ? 'dark' : 'light'));
-  };
+  useEffect(() => { document.documentElement.dataset.text = textSize; save('kd_text', textSize); }, [textSize]);
+  useEffect(() => { document.documentElement.dataset.glass = glass; save('kd_glass', glass); }, [glass]);
+
+  useEffect(() => {
+    const apply = () => { document.documentElement.dataset.light = lightAt(new Date().getHours()); };
+    apply();
+    const timer = setInterval(apply, 5 * 60 * 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const toggleTheme = () => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme, isDark: theme === 'dark' }}>
+    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme, isDark: theme === 'dark', textSize, setTextSize, glass, setGlass }}>
       {children}
     </ThemeContext.Provider>
   );
@@ -42,9 +56,7 @@ export function ThemeProvider({ children }) {
 
 export const useTheme = () => {
   const context = useContext(ThemeContext);
-  if (!context) {
-    throw new Error('useTheme must be used within a ThemeProvider');
-  }
+  if (!context) throw new Error('useTheme must be used within a ThemeProvider');
   return context;
 };
 

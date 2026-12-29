@@ -11,7 +11,7 @@ export const useSidebar = () => {
 };
 
 export const SidebarProvider = ({ children }) => {
-  const [isExpanded, setIsExpanded] = useState(true);
+  const [isExpanded, setIsExpanded] = useState(() => localStorage.getItem('kd_sidebar') !== 'collapsed');
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
@@ -33,7 +33,10 @@ export const SidebarProvider = ({ children }) => {
   }, []);
 
   const toggleSidebar = () => {
-    setIsExpanded(prev => !prev);
+    setIsExpanded(prev => {
+      localStorage.setItem('kd_sidebar', prev ? 'collapsed' : 'expanded');
+      return !prev;
+    });
   };
 
   const toggleMobileSidebar = () => {
