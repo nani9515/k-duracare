@@ -197,7 +197,7 @@ export default function HospitalConfigCenter() {
               placeholder="Search settings..."
               value={searchFilter}
               onChange={(e) => setSearchFilter(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-line bg-well focus:bg-surface focus:outline-none focus:border-accent transition-all dark:text-white"
+              className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-line bg-well focus:bg-surface focus:outline-none focus:border-accent transition-all"
             />
           </div>
 
@@ -217,7 +217,7 @@ export default function HospitalConfigCenter() {
                 >
                   <Icon
                     className={`w-4 h-4 mt-0.5 shrink-0 ${
-                      isActive ? 'text-[#B7DAD7]' : 'text-ink-3'
+                      isActive ? 'text-accent-ink' : 'text-ink-3'
                     }`}
                   />
                   <div className="min-w-0">
@@ -429,7 +429,7 @@ function TabHospitalProfile({ config, onUpdate }) {
         {/* Logo and Hospital Name Banner */}
         <div className="flex flex-col sm:flex-row items-center gap-6 p-4 rounded-2xl bg-well border border-line mb-6">
           <div className="relative group">
-            <div className="h-24 w-24 rounded-2xl overflow-hidden border-2 border-white shadow-md bg-surface flex items-center justify-center">
+            <div className="h-24 w-24 rounded-2xl overflow-hidden border-2 border-line shadow-md bg-surface flex items-center justify-center">
               <img
                 src={logoPreview || '/images/logo/kanakadurga-hospital.jpg'}
                 alt="Hospital Logo"
@@ -475,7 +475,7 @@ function TabHospitalProfile({ config, onUpdate }) {
               type="text"
               value={form.name || ''}
               onChange={(e) => handleChange('name', e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white focus:outline-none focus:border-accent"
+              className="w-full px-3 py-2 text-xs rounded-xl border border-line focus:outline-none focus:border-accent"
               required
             />
           </div>
@@ -488,7 +488,7 @@ function TabHospitalProfile({ config, onUpdate }) {
               type="text"
               value={form.unitOf || ''}
               onChange={(e) => handleChange('unitOf', e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white focus:outline-none focus:border-accent"
+              className="w-full px-3 py-2 text-xs rounded-xl border border-line focus:outline-none focus:border-accent"
               required
             />
           </div>
@@ -501,7 +501,7 @@ function TabHospitalProfile({ config, onUpdate }) {
               type="text"
               value={form.tagline || ''}
               onChange={(e) => handleChange('tagline', e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white focus:outline-none focus:border-accent"
+              className="w-full px-3 py-2 text-xs rounded-xl border border-line focus:outline-none focus:border-accent"
             />
           </div>
 
@@ -513,7 +513,7 @@ function TabHospitalProfile({ config, onUpdate }) {
               type="text"
               value={form.licenseNumber || ''}
               onChange={(e) => handleChange('licenseNumber', e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white focus:outline-none focus:border-accent"
+              className="w-full px-3 py-2 text-xs rounded-xl border border-line focus:outline-none focus:border-accent"
             />
           </div>
 
@@ -525,7 +525,7 @@ function TabHospitalProfile({ config, onUpdate }) {
               type="text"
               value={form.operatingHours || ''}
               onChange={(e) => handleChange('operatingHours', e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white focus:outline-none focus:border-accent"
+              className="w-full px-3 py-2 text-xs rounded-xl border border-line focus:outline-none focus:border-accent"
             />
           </div>
 
@@ -537,7 +537,7 @@ function TabHospitalProfile({ config, onUpdate }) {
               type="text"
               value={form.timezone || ''}
               onChange={(e) => handleChange('timezone', e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white focus:outline-none focus:border-accent"
+              className="w-full px-3 py-2 text-xs rounded-xl border border-line focus:outline-none focus:border-accent"
             />
           </div>
         </div>
@@ -556,7 +556,7 @@ function TabHospitalProfile({ config, onUpdate }) {
                 type="text"
                 value={form.contact?.phone || ''}
                 onChange={(e) => handleContactChange('phone', e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white focus:outline-none"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-line focus:outline-none"
               />
             </div>
             <div>
@@ -567,7 +567,7 @@ function TabHospitalProfile({ config, onUpdate }) {
                 type="text"
                 value={form.contact?.emergencyHelpline || ''}
                 onChange={(e) => handleContactChange('emergencyHelpline', e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-line dark:bg-gray-900 focus:outline-none font-bold text-crit-ink"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-line focus:outline-none font-bold text-crit-ink"
               />
             </div>
             <div>
@@ -578,7 +578,7 @@ function TabHospitalProfile({ config, onUpdate }) {
                 type="text"
                 value={form.contact?.ambulanceHotline || ''}
                 onChange={(e) => handleContactChange('ambulanceHotline', e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white focus:outline-none"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-line focus:outline-none"
               />
             </div>
             <div>
@@ -589,7 +589,7 @@ function TabHospitalProfile({ config, onUpdate }) {
                 type="email"
                 value={form.contact?.email || ''}
                 onChange={(e) => handleContactChange('email', e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white focus:outline-none"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-line focus:outline-none"
               />
             </div>
             <div>
@@ -600,7 +600,7 @@ function TabHospitalProfile({ config, onUpdate }) {
                 type="email"
                 value={form.contact?.appointmentsEmail || ''}
                 onChange={(e) => handleContactChange('appointmentsEmail', e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white focus:outline-none"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-line focus:outline-none"
               />
             </div>
             <div>
@@ -611,7 +611,7 @@ function TabHospitalProfile({ config, onUpdate }) {
                 type="text"
                 value={form.contact?.website || ''}
                 onChange={(e) => handleContactChange('website', e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white focus:outline-none"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-line focus:outline-none"
               />
             </div>
           </div>
@@ -631,7 +631,7 @@ function TabHospitalProfile({ config, onUpdate }) {
                 type="text"
                 value={form.address?.street || ''}
                 onChange={(e) => handleAddressChange('street', e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white focus:outline-none"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-line focus:outline-none"
               />
             </div>
             <div>
@@ -642,7 +642,7 @@ function TabHospitalProfile({ config, onUpdate }) {
                 type="text"
                 value={form.address?.city || ''}
                 onChange={(e) => handleAddressChange('city', e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white focus:outline-none"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-line focus:outline-none"
               />
             </div>
             <div>
@@ -657,7 +657,7 @@ function TabHospitalProfile({ config, onUpdate }) {
                   handleAddressChange('state', parts[0]?.trim() || '');
                   if (parts[1]) handleAddressChange('pincode', parts[1]?.trim() || '');
                 }}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white focus:outline-none"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-line focus:outline-none"
               />
             </div>
           </div>
@@ -722,7 +722,7 @@ function TabDepartments({ departments = [], onUpdate, onAdd, onDelete }) {
                 placeholder="Filter departments..."
                 value={filterQuery}
                 onChange={(e) => setFilterQuery(e.target.value)}
-                className="pl-8 pr-3 py-1.5 text-xs rounded-xl border border-line dark:bg-gray-900 focus:outline-none"
+                className="pl-8 pr-3 py-1.5 text-xs rounded-xl border border-line focus:outline-none"
               />
             </div>
             <Button
@@ -749,7 +749,7 @@ function TabDepartments({ departments = [], onUpdate, onAdd, onDelete }) {
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
                     <div
-                      className="flex h-10 w-10 items-center justify-center rounded-xl text-white font-bold text-xs shadow-xs"
+                      className="flex h-10 w-10 items-center justify-center rounded-xl text-ink font-bold text-xs shadow-xs"
                       style={{ backgroundColor: dept.color || '#14313A' }}
                     >
                       {dept.code}
@@ -886,7 +886,7 @@ function DepartmentFormModal({ isOpen, onClose, onSave, initialData = null }) {
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="e.g. Cardiology"
-                className="w-full px-3 py-1.5 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                className="w-full px-3 py-1.5 text-xs rounded-xl border border-line"
                 required
               />
             </div>
@@ -899,7 +899,7 @@ function DepartmentFormModal({ isOpen, onClose, onSave, initialData = null }) {
                 value={form.code}
                 onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
                 placeholder="e.g. CARD"
-                className="w-full px-3 py-1.5 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                className="w-full px-3 py-1.5 text-xs rounded-xl border border-line"
                 required
               />
             </div>
@@ -915,7 +915,7 @@ function DepartmentFormModal({ isOpen, onClose, onSave, initialData = null }) {
                 value={form.headOfDepartment}
                 onChange={(e) => setForm({ ...form, headOfDepartment: e.target.value })}
                 placeholder="Dr. / Mr. Name"
-                className="w-full px-3 py-1.5 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                className="w-full px-3 py-1.5 text-xs rounded-xl border border-line"
               />
             </div>
             <div>
@@ -927,7 +927,7 @@ function DepartmentFormModal({ isOpen, onClose, onSave, initialData = null }) {
                 value={form.floor}
                 onChange={(e) => setForm({ ...form, floor: e.target.value })}
                 placeholder="e.g. 2nd Floor, Wing A"
-                className="w-full px-3 py-1.5 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                className="w-full px-3 py-1.5 text-xs rounded-xl border border-line"
               />
             </div>
           </div>
@@ -942,7 +942,7 @@ function DepartmentFormModal({ isOpen, onClose, onSave, initialData = null }) {
                 min="0"
                 value={form.bedCapacity}
                 onChange={(e) => setForm({ ...form, bedCapacity: parseInt(e.target.value, 10) || 0 })}
-                className="w-full px-3 py-1.5 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                className="w-full px-3 py-1.5 text-xs rounded-xl border border-line"
               />
             </div>
             <div>
@@ -954,7 +954,7 @@ function DepartmentFormModal({ isOpen, onClose, onSave, initialData = null }) {
                 value={form.contactExt}
                 onChange={(e) => setForm({ ...form, contactExt: e.target.value })}
                 placeholder="#101"
-                className="w-full px-3 py-1.5 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                className="w-full px-3 py-1.5 text-xs rounded-xl border border-line"
               />
             </div>
             <div>
@@ -979,7 +979,7 @@ function DepartmentFormModal({ isOpen, onClose, onSave, initialData = null }) {
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
               placeholder="Primary facilities, clinical scope, patient intake..."
-              className="w-full px-3 py-2 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+              className="w-full px-3 py-2 text-xs rounded-xl border border-line"
             />
           </div>
 
@@ -1069,7 +1069,7 @@ function TabCategories({ categories = [], onUpdate, onAdd, onDelete }) {
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-bold text-xs text-white"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-bold text-xs text-ink"
                   style={{ backgroundColor: cat.color || '#14313A' }}
                 >
                   {cat.code}
@@ -1130,7 +1130,7 @@ function TabCategories({ categories = [], onUpdate, onAdd, onDelete }) {
                   placeholder="e.g. Biomedical Engineers"
                   value={newCatName}
                   onChange={(e) => setNewCatName(e.target.value)}
-                  className="w-full px-3 py-1.5 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                  className="w-full px-3 py-1.5 text-xs rounded-xl border border-line"
                   required
                 />
               </div>
@@ -1144,7 +1144,7 @@ function TabCategories({ categories = [], onUpdate, onAdd, onDelete }) {
                   placeholder="e.g. BME"
                   value={newCatCode}
                   onChange={(e) => setNewCatCode(e.target.value.toUpperCase())}
-                  className="w-full px-3 py-1.5 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                  className="w-full px-3 py-1.5 text-xs rounded-xl border border-line"
                 />
               </div>
 
@@ -1299,7 +1299,7 @@ function TabDesignations({ designations = [], categories = [], departments = [],
                   placeholder="e.g. Senior Pediatrician"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
-                  className="w-full px-3 py-1.5 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                  className="w-full px-3 py-1.5 text-xs rounded-xl border border-line"
                   required
                 />
               </div>
@@ -1312,7 +1312,7 @@ function TabDesignations({ designations = [], categories = [], departments = [],
                   <select
                     value={newCat}
                     onChange={(e) => setNewCat(e.target.value)}
-                    className="w-full px-3 py-1.5 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                    className="w-full px-3 py-1.5 text-xs rounded-xl border border-line"
                   >
                     {categories.map((c) => (
                       <option key={c.id} value={c.code}>
@@ -1329,7 +1329,7 @@ function TabDesignations({ designations = [], categories = [], departments = [],
                   <select
                     value={newDept}
                     onChange={(e) => setNewDept(e.target.value)}
-                    className="w-full px-3 py-1.5 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                    className="w-full px-3 py-1.5 text-xs rounded-xl border border-line"
                   >
                     {departments.map((d) => (
                       <option key={d.id} value={d.name}>
@@ -1349,7 +1349,7 @@ function TabDesignations({ designations = [], categories = [], departments = [],
                     type="number"
                     value={newMin}
                     onChange={(e) => setNewMin(e.target.value)}
-                    className="w-full px-3 py-1.5 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                    className="w-full px-3 py-1.5 text-xs rounded-xl border border-line"
                   />
                 </div>
                 <div>
@@ -1360,7 +1360,7 @@ function TabDesignations({ designations = [], categories = [], departments = [],
                     type="number"
                     value={newMax}
                     onChange={(e) => setNewMax(e.target.value)}
-                    className="w-full px-3 py-1.5 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                    className="w-full px-3 py-1.5 text-xs rounded-xl border border-line"
                   />
                 </div>
               </div>
@@ -1532,7 +1532,7 @@ function TabCustomFields({ fields = [], categories = [], onUpdate, onAdd, onDele
                     <input
                       type="text"
                       placeholder={selectedFieldForPreview.placeholder || 'Enter text...'}
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-line"
                       disabled
                     />
                   )}
@@ -1540,7 +1540,7 @@ function TabCustomFields({ fields = [], categories = [], onUpdate, onAdd, onDele
                     <input
                       type="number"
                       placeholder="0"
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-line"
                       disabled
                     />
                   )}
@@ -1548,7 +1548,7 @@ function TabCustomFields({ fields = [], categories = [], onUpdate, onAdd, onDele
                     <input
                       type="email"
                       placeholder="employee@kanakadurgahospital.com"
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-line"
                       disabled
                     />
                   )}
@@ -1556,20 +1556,20 @@ function TabCustomFields({ fields = [], categories = [], onUpdate, onAdd, onDele
                     <input
                       type="tel"
                       placeholder="+91 98480 XXXXX"
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-line"
                       disabled
                     />
                   )}
                   {selectedFieldForPreview.type === 'date' && (
                     <input
                       type="date"
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-line"
                       disabled
                     />
                   )}
                   {selectedFieldForPreview.type === 'dropdown' && (
                     <select
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-line"
                       disabled
                     >
                       {(selectedFieldForPreview.options || []).map((opt, i) => (
@@ -1599,7 +1599,7 @@ function TabCustomFields({ fields = [], categories = [], onUpdate, onAdd, onDele
                     <textarea
                       rows="3"
                       placeholder={selectedFieldForPreview.placeholder || 'Enter multi-line notes...'}
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-line"
                       disabled
                     />
                   )}
@@ -1710,7 +1710,7 @@ function CustomFieldFormModal({ isOpen, onClose, onSave, categories = [] }) {
                 placeholder="e.g. Vaccination Status"
                 value={label}
                 onChange={(e) => handleLabelChange(e.target.value)}
-                className="w-full px-3 py-1.5 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                className="w-full px-3 py-1.5 text-xs rounded-xl border border-line"
                 required
               />
             </div>
@@ -1723,7 +1723,7 @@ function CustomFieldFormModal({ isOpen, onClose, onSave, categories = [] }) {
                 placeholder="e.g. vaccinationStatus"
                 value={key}
                 onChange={(e) => setKey(e.target.value)}
-                className="w-full px-3 py-1.5 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white font-mono"
+                className="w-full px-3 py-1.5 text-xs rounded-xl border border-line font-mono"
                 required
               />
             </div>
@@ -1737,7 +1737,7 @@ function CustomFieldFormModal({ isOpen, onClose, onSave, categories = [] }) {
               <select
                 value={type}
                 onChange={(e) => setType(e.target.value)}
-                className="w-full px-3 py-1.5 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                className="w-full px-3 py-1.5 text-xs rounded-xl border border-line"
               >
                 {FIELD_TYPES.map((t) => (
                   <option key={t.value} value={t.value}>
@@ -1754,7 +1754,7 @@ function CustomFieldFormModal({ isOpen, onClose, onSave, categories = [] }) {
               <select
                 value={targetCat}
                 onChange={(e) => setTargetCat(e.target.value)}
-                className="w-full px-3 py-1.5 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                className="w-full px-3 py-1.5 text-xs rounded-xl border border-line"
               >
                 <option value="ALL">All Hospital Employees</option>
                 {categories.map((c) => (
@@ -1776,7 +1776,7 @@ function CustomFieldFormModal({ isOpen, onClose, onSave, categories = [] }) {
                 placeholder="Option 1, Option 2, Option 3"
                 value={optionsStr}
                 onChange={(e) => setOptionsStr(e.target.value)}
-                className="w-full px-3 py-1.5 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                className="w-full px-3 py-1.5 text-xs rounded-xl border border-line"
               />
             </div>
           )}
@@ -1790,7 +1790,7 @@ function CustomFieldFormModal({ isOpen, onClose, onSave, categories = [] }) {
               placeholder="e.g. Enter registered AP Medical Council number"
               value={helperText}
               onChange={(e) => setHelperText(e.target.value)}
-              className="w-full px-3 py-1.5 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+              className="w-full px-3 py-1.5 text-xs rounded-xl border border-line"
             />
           </div>
 
@@ -2076,7 +2076,7 @@ function TabShifts({ shifts = [], onUpdate }) {
                   placeholder="e.g. Afternoon OPD Shift"
                   value={newShift.name}
                   onChange={(e) => setNewShift({ ...newShift, name: e.target.value })}
-                  className="w-full px-3 py-1.5 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                  className="w-full px-3 py-1.5 text-xs rounded-xl border border-line"
                   required
                 />
               </div>
@@ -2090,7 +2090,7 @@ function TabShifts({ shifts = [], onUpdate }) {
                     type="time"
                     value={newShift.startTime}
                     onChange={(e) => setNewShift({ ...newShift, startTime: e.target.value })}
-                    className="w-full px-3 py-1.5 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                    className="w-full px-3 py-1.5 text-xs rounded-xl border border-line"
                   />
                 </div>
                 <div>
@@ -2101,7 +2101,7 @@ function TabShifts({ shifts = [], onUpdate }) {
                     type="time"
                     value={newShift.endTime}
                     onChange={(e) => setNewShift({ ...newShift, endTime: e.target.value })}
-                    className="w-full px-3 py-1.5 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                    className="w-full px-3 py-1.5 text-xs rounded-xl border border-line"
                   />
                 </div>
               </div>
@@ -2227,7 +2227,7 @@ function TabAttendancePolicy({ policy = {}, onUpdate }) {
               max="60"
               value={form.graceMinutesIn || 15}
               onChange={(e) => handleChange('graceMinutesIn', Number(e.target.value))}
-              className="w-full px-3 py-1.5 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+              className="w-full px-3 py-1.5 text-xs rounded-xl border border-line"
             />
             <p className="text-[10px] text-ink-2">
               Punches within this window after shift start will not trigger late marks.
@@ -2246,7 +2246,7 @@ function TabAttendancePolicy({ policy = {}, onUpdate }) {
               max="6"
               value={form.halfDayThresholdHours || 4.5}
               onChange={(e) => handleChange('halfDayThresholdHours', Number(e.target.value))}
-              className="w-full px-3 py-1.5 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+              className="w-full px-3 py-1.5 text-xs rounded-xl border border-line"
             />
             <p className="text-[10px] text-ink-2">
               Working less than this duration counts as an absence for payroll calculations.
@@ -2344,7 +2344,7 @@ function TabLeavePolicies({ policies = [], onUpdate }) {
                   max="365"
                   value={policy.annualQuota}
                   onChange={(e) => handleQuotaChange(policy.id, e.target.value)}
-                  className="w-20 px-2.5 py-1 text-xs text-center font-bold rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                  className="w-20 px-2.5 py-1 text-xs text-center font-bold rounded-xl border border-line"
                 />
               </div>
             </div>
@@ -2660,7 +2660,7 @@ function TabBranding({ branding = {}, hospitalInfo = {}, onUpdate }) {
                   type="text"
                   value={theme.primaryColor || '#14313A'}
                   onChange={(e) => handleChange('primaryColor', e.target.value)}
-                  className="w-32 px-3 py-2 text-xs font-mono rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                  className="w-32 px-3 py-2 text-xs font-mono rounded-xl border border-line"
                 />
               </div>
             </div>
@@ -2680,7 +2680,7 @@ function TabBranding({ branding = {}, hospitalInfo = {}, onUpdate }) {
                   type="text"
                   value={theme.softTeal || '#B7DAD7'}
                   onChange={(e) => handleChange('softTeal', e.target.value)}
-                  className="w-32 px-3 py-2 text-xs font-mono rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                  className="w-32 px-3 py-2 text-xs font-mono rounded-xl border border-line"
                 />
               </div>
             </div>
@@ -2692,7 +2692,7 @@ function TabBranding({ branding = {}, hospitalInfo = {}, onUpdate }) {
               <select
                 value={theme.dateFormat || 'DD/MM/YYYY'}
                 onChange={(e) => handleChange('dateFormat', e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-line dark:bg-gray-900 dark:text-white"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-line"
               >
                 <option value="DD/MM/YYYY">DD/MM/YYYY (Indian Standard)</option>
                 <option value="YYYY-MM-DD">YYYY-MM-DD (ISO)</option>
@@ -2707,7 +2707,7 @@ function TabBranding({ branding = {}, hospitalInfo = {}, onUpdate }) {
               Live Theme Preview
             </span>
             <div
-              className="p-4 rounded-xl text-white shadow-md flex items-center justify-between"
+              className="p-4 rounded-xl text-ink shadow-md flex items-center justify-between"
               style={{ backgroundColor: theme.primaryColor || '#14313A' }}
             >
               <div>

@@ -188,7 +188,7 @@ export default function StaffCard({ employee, onEdit }) {
             e.stopPropagation();
             navigate(`/employees/${employee.id}`);
           }}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-well hover:bg-accent text-accent-ink hover:text-white text-xs font-bold transition-all shadow-2xs"
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-well hover:bg-accent text-accent-ink hover:text-on-accent text-xs font-bold transition-all shadow-2xs"
         >
           <span>View Profile</span>
           <ChevronRight className="w-3.5 h-3.5" />

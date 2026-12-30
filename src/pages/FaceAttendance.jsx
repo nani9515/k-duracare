@@ -660,7 +660,7 @@ export default function FaceAttendance() {
             onClick={() => navigate('/attendance/face-enrollment')}
             className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-3.5 py-1.5 text-xs font-bold text-on-accent hover:bg-accent cursor-pointer"
           >
-            <UserPlus className="h-3.5 w-3.5 text-[#B7DAD7]" />
+            <UserPlus className="h-3.5 w-3.5 text-accent-ink" />
             Enroll Staff Face
           </button>
         </div>
@@ -690,7 +690,7 @@ export default function FaceAttendance() {
                     : 'text-ink-2 hover:text-ink hover:bg-well'
                 }`}
               >
-                <Icon className={`h-4 w-4 ${activeTab === tab.id ? 'text-[#B7DAD7]' : ''}`} />
+                <Icon className={`h-4 w-4 ${activeTab === tab.id ? 'text-accent-ink' : ''}`} />
                 {tab.label}
               </button>
             );
@@ -862,7 +862,7 @@ export default function FaceAttendance() {
                   disabled={!cameraLive || !modelsReady || busy || isPaused}
                   className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-xs font-bold text-on-accent shadow-sm hover:bg-accent disabled:opacity-50 cursor-pointer"
                 >
-                  <Fingerprint className="h-4 w-4 text-[#B7DAD7]" />
+                  <Fingerprint className="h-4 w-4 text-accent-ink" />
                   {busy ? 'Matching 128-D Biometrics...' : 'Scan Now'}
                 </button>
 

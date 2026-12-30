@@ -734,7 +734,7 @@ export default function AddEditEmployeeModal({
                 disabled={saving}
                 className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-accent text-on-accent text-xs font-bold shadow-sm hover:bg-accent transition-all disabled:opacity-50"
               >
-                <Save className="w-4 h-4 text-[#B7DAD7]" />
+                <Save className="w-4 h-4 text-accent-ink" />
                 {saving ? 'Saving Profile...' : isEditing ? 'Update Employee Profile' : 'Save & Enroll Staff'}
               </button>
             </div>

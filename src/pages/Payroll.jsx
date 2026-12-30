@@ -314,7 +314,7 @@ export default function Payroll() {
                       : 'border-line bg-well text-ink-2'
                   }`}
                 >
-                  <CheckCircle className={`w-4 h-4 flex-shrink-0 ${item.done ? 'text-ok-ink' : 'text-gray-300 dark:text-gray-600'}`} />
+                  <CheckCircle className={`w-4 h-4 flex-shrink-0 ${item.done ? 'text-ok-ink' : 'text-ink-2'}`} />
                   <span className="font-medium flex-1">{item.label}</span>
                   {item.ai && <Sparkles className="w-3.5 h-3.5 text-accent-ink" />}
                 </div>
@@ -330,7 +330,7 @@ export default function Payroll() {
               >
                 {processing ? (
                   <span className="flex items-center gap-2">
-                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-transparent" />
                     Processing Roster Deductions...
                   </span>
                 ) : processed ? (

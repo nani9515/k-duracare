@@ -573,7 +573,7 @@ export default function PatientClinicalReviewPanel({
                         className="h-10 w-10 rounded-lg object-cover border border-line shrink-0"
                       />
                     ) : (
-                      <div className="h-10 w-10 rounded-lg bg-accent text-accent-ink flex items-center justify-center shrink-0">
+                      <div className="h-10 w-10 rounded-lg bg-accent text-on-accent flex items-center justify-center shrink-0">
                         <FileText className="w-5 h-5" />
                       </div>
                     )}
@@ -701,7 +701,7 @@ export default function PatientClinicalReviewPanel({
                         <span
                           className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                             isDocRole
-                              ? 'bg-accent text-accent-ink'
+                              ? 'bg-accent text-on-accent'
                               : 'bg-warn-soft text-warn-ink'
                           }`}
                         >

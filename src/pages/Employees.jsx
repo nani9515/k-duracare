@@ -384,7 +384,7 @@ export default function Employees() {
                 onClick={() => setShowPatientModal(true)}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-accent text-on-accent hover:bg-accent shadow-sm transition-all"
               >
-                <Plus className="w-4 h-4 text-[#B7DAD7]" />
+                <Plus className="w-4 h-4 text-accent-ink" />
                 Admit Inpatient
               </button>
             ) : (
@@ -395,7 +395,7 @@ export default function Employees() {
                 }}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-accent text-on-accent hover:bg-accent shadow-sm transition-all"
               >
-                <Plus className="w-4 h-4 text-[#B7DAD7]" />
+                <Plus className="w-4 h-4 text-accent-ink" />
                 {activeTab === 'Doctors' ? 'Add New Doctor' : 'Add Hospital Staff'}
               </button>
             )

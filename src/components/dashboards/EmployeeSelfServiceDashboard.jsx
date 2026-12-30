@@ -178,10 +178,10 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
                 </span>
               )}
             </div>
-            <h1 className="text-2xl md:text-3xl font-extrabold text-white tracking-tight">
+            <h1 className="text-2xl md:text-3xl font-extrabold text-ink tracking-tight">
               Good Morning, {user?.name || 'Staff Employee'}
             </h1>
-            <p className="text-sm text-slate-300 mt-1">
+            <p className="text-sm text-ink-2 mt-1">
               <span className="font-mono text-info-ink font-semibold">{user?.empId || 'KD-EMP-1024'}</span>
               <span className="mx-2 text-ink-2">•</span>
               <span>{user?.title || 'Staff Nurse'}</span>
@@ -226,7 +226,7 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
             )}
             <button
               onClick={() => setShowCorrectionModal(true)}
-              className="px-4 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 text-xs font-semibold transition-all cursor-pointer"
+              className="px-4 py-3 rounded-xl bg-well hover:bg-well-2 text-ink border border-line text-xs font-semibold transition-all cursor-pointer"
             >
               Request Correction
             </button>
@@ -234,23 +234,23 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
         </div>
 
         {/* 4 Summary Stat Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/10">
-          <div className="bg-white/5 rounded-xl p-3.5 border border-white/5">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6 pt-5 border-t border-line">
+          <div className="bg-well rounded-xl p-3.5 border border-line">
             <p className="text-xs text-ink-3">Attendance This Month</p>
             <p className="text-xl font-bold text-info-ink mt-0.5">24 Days</p>
             <p className="text-[11px] text-ok-ink mt-0.5">96% On-Duty Rate</p>
           </div>
-          <div className="bg-white/5 rounded-xl p-3.5 border border-white/5">
+          <div className="bg-well rounded-xl p-3.5 border border-line">
             <p className="text-xs text-ink-3">Leave Balance Used</p>
             <p className="text-xl font-bold text-warn-ink mt-0.5">5 Used</p>
             <p className="text-[11px] text-ink-3 mt-0.5">29 Days Available</p>
           </div>
-          <div className="bg-white/5 rounded-xl p-3.5 border border-white/5">
+          <div className="bg-well rounded-xl p-3.5 border border-line">
             <p className="text-xs text-ink-3">Pending Requests</p>
             <p className="text-xl font-bold text-plum-ink mt-0.5">1 Request</p>
             <p className="text-[11px] text-ink-3 mt-0.5">Casual Leave (25 Sep)</p>
           </div>
-          <div className="bg-white/5 rounded-xl p-3.5 border border-white/5">
+          <div className="bg-well rounded-xl p-3.5 border border-line">
             <p className="text-xs text-ink-3">Current Shift</p>
             <p className="text-xl font-bold text-ok-ink mt-0.5">07–02 PM</p>
             <p className="text-[11px] text-info-ink mt-0.5">Morning Ward Duty</p>
@@ -259,7 +259,7 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
       </div>
 
       {/* Navigation Tabs for Self-Service */}
-      <div className="flex items-center gap-2 border-b border-white/10 pb-2 overflow-x-auto">
+      <div className="flex items-center gap-2 border-b border-line pb-2 overflow-x-auto">
         {[
           { id: 'overview', label: "Today's Status", icon: UserCheck },
           { id: 'calendar', label: 'Attendance Calendar', icon: CalendarIcon },
@@ -277,7 +277,7 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
               className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
                 active
                   ? 'bg-info-soft text-info-ink border border-info/35'
-                  : 'text-ink-3 hover:text-white hover:bg-white/5'
+                  : 'text-ink-3 hover:text-ink hover:bg-well-2'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -292,13 +292,13 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="glass-card md:col-span-2 p-6 space-y-5">
             {backendError && (
-              <div className="rounded-xl border border-crit/35 bg-crit-soft p-3 text-xs text-rose-200 flex items-center gap-2">
+              <div className="rounded-xl border border-crit/35 bg-crit-soft p-3 text-xs text-crit-ink flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 text-crit-ink shrink-0" />
                 <span>{backendError}</span>
               </div>
             )}
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
+              <h2 className="text-lg font-bold text-ink flex items-center gap-2">
                 <CheckCircle2 className="w-5 h-5 text-ok-ink" />
                 Today&apos;s Attendance State — {attendanceStatus?.attendanceDate || new Date().toISOString().slice(0, 10)}
               </h2>
@@ -309,16 +309,16 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
                   ? 'bg-ok-soft text-ok-ink border-ok/35'
                   : currentState === 'PENDING_REVIEW'
                   ? 'bg-warn-soft text-warn-ink border-warn/35'
-                  : 'bg-slate-500/20 text-slate-300 border-slate-500/30'
+                  : 'bg-slate-500/20 text-ink-2 border-slate-500/30'
               }`}>
                 {currentState}
               </span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-xl bg-white/5 border border-white/5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-xl bg-well border border-line">
               <div>
                 <p className="text-xs text-ink-3">Assigned Shift (IST)</p>
-                <p className="text-sm font-semibold text-white mt-1">
+                <p className="text-sm font-semibold text-ink mt-1">
                   {currentShift ? `${currentShift.start_time} – ${currentShift.end_time}` : '07:00 – 14:00'}
                 </p>
                 <span className="text-[10px] text-ink-3">{currentShift?.code || 'Morning'}</span>
@@ -366,7 +366,7 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
                 </button>
                 <button
                   onClick={() => setActiveTab('history')}
-                  className="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 text-xs font-semibold transition-all flex items-center gap-2"
+                  className="px-4 py-2.5 rounded-xl bg-well hover:bg-well-2 text-ink-2 border border-line text-xs font-semibold transition-all flex items-center gap-2"
                 >
                   <Clock className="w-4 h-4" /> Attendance History
                 </button>
@@ -378,7 +378,7 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
                 </button>
                 <button
                   onClick={() => setActiveTab('shift')}
-                  className="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 text-xs font-semibold transition-all flex items-center gap-2"
+                  className="px-4 py-2.5 rounded-xl bg-well hover:bg-well-2 text-ink-2 border border-line text-xs font-semibold transition-all flex items-center gap-2"
                 >
                   <CalendarIcon className="w-4 h-4" /> My Shift
                 </button>
@@ -387,12 +387,12 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
 
             {/* If tasks provided for support crew (Aayah, Sweeper, etc.) */}
             {tasksList && tasksList.length > 0 && (
-              <div className="pt-4 border-t border-white/10">
-                <p className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3">Today's Assigned Tasks</p>
+              <div className="pt-4 border-t border-line">
+                <p className="text-xs font-bold text-ink-2 uppercase tracking-wider mb-3">Today's Assigned Tasks</p>
                 <div className="space-y-2">
                   {tasksList.map((t, idx) => (
-                    <div key={idx} className="flex items-center justify-between p-3 rounded-lg bg-white/5 border border-white/5">
-                      <span className="text-xs text-slate-200">{t.name}</span>
+                    <div key={idx} className="flex items-center justify-between p-3 rounded-lg bg-well border border-line">
+                      <span className="text-xs text-ink">{t.name}</span>
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
                         t.done ? 'bg-ok-soft text-ok-ink' : 'bg-warn-soft text-warn-ink'
                       }`}>
@@ -407,14 +407,14 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
 
           {/* Leave Quick Balance Widget */}
           <div className="glass-card p-6 space-y-4">
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
+            <h3 className="text-base font-bold text-ink flex items-center gap-2">
               <Coffee className="w-4 h-4 text-info-ink" />
               My Leave Balances
             </h3>
             <div className="space-y-3">
-              <div className="p-3 rounded-xl bg-white/5 border border-white/5">
+              <div className="p-3 rounded-xl bg-well border border-line">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-300 font-semibold">Casual Leave (CL)</span>
+                  <span className="text-ink-2 font-semibold">Casual Leave (CL)</span>
                   <span className="text-ok-ink font-bold">7 Available</span>
                 </div>
                 <div className="flex justify-between text-[11px] text-ink-3 mt-1">
@@ -422,9 +422,9 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
                   <span>Used: 4 | Pending: 1</span>
                 </div>
               </div>
-              <div className="p-3 rounded-xl bg-white/5 border border-white/5">
+              <div className="p-3 rounded-xl bg-well border border-line">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-300 font-semibold">Sick Leave (SL)</span>
+                  <span className="text-ink-2 font-semibold">Sick Leave (SL)</span>
                   <span className="text-ok-ink font-bold">10 Available</span>
                 </div>
                 <div className="flex justify-between text-[11px] text-ink-3 mt-1">
@@ -432,9 +432,9 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
                   <span>Used: 2 | Pending: 0</span>
                 </div>
               </div>
-              <div className="p-3 rounded-xl bg-white/5 border border-white/5">
+              <div className="p-3 rounded-xl bg-well border border-line">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-300 font-semibold">Earned Leave (EL)</span>
+                  <span className="text-ink-2 font-semibold">Earned Leave (EL)</span>
                   <span className="text-ok-ink font-bold">12 Available</span>
                 </div>
                 <div className="flex justify-between text-[11px] text-ink-3 mt-1">
@@ -458,24 +458,24 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
         <div className="glass-card p-6 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-lg font-bold text-white">September 2026 — Attendance Calendar</h2>
+              <h2 className="text-lg font-bold text-ink">September 2026 — Attendance Calendar</h2>
               <p className="text-xs text-ink-3">Click on any date to inspect shift timings and punch logs</p>
             </div>
             {/* Legend */}
             <div className="flex flex-wrap items-center gap-3 text-xs">
-              <span className="flex items-center gap-1.5 text-slate-300"><span className="w-2.5 h-2.5 rounded-full bg-ok" /> Present</span>
-              <span className="flex items-center gap-1.5 text-slate-300"><span className="w-2.5 h-2.5 rounded-full bg-crit" /> Absent</span>
-              <span className="flex items-center gap-1.5 text-slate-300"><span className="w-2.5 h-2.5 rounded-full bg-warn" /> Leave</span>
-              <span className="flex items-center gap-1.5 text-slate-300"><span className="w-2.5 h-2.5 rounded-full bg-info" /> Weekly Off</span>
-              <span className="flex items-center gap-1.5 text-slate-300"><span className="w-2.5 h-2.5 rounded-full bg-plum" /> Holiday</span>
-              <span className="flex items-center gap-1.5 text-slate-300"><span className="w-2.5 h-2.5 rounded-full bg-slate-500" /> Future</span>
+              <span className="flex items-center gap-1.5 text-ink-2"><span className="w-2.5 h-2.5 rounded-full bg-ok" /> Present</span>
+              <span className="flex items-center gap-1.5 text-ink-2"><span className="w-2.5 h-2.5 rounded-full bg-crit" /> Absent</span>
+              <span className="flex items-center gap-1.5 text-ink-2"><span className="w-2.5 h-2.5 rounded-full bg-warn" /> Leave</span>
+              <span className="flex items-center gap-1.5 text-ink-2"><span className="w-2.5 h-2.5 rounded-full bg-info" /> Weekly Off</span>
+              <span className="flex items-center gap-1.5 text-ink-2"><span className="w-2.5 h-2.5 rounded-full bg-plum" /> Holiday</span>
+              <span className="flex items-center gap-1.5 text-ink-2"><span className="w-2.5 h-2.5 rounded-full bg-slate-500" /> Future</span>
             </div>
           </div>
 
           {/* Calendar Grid */}
           <div className="grid grid-cols-7 gap-2">
             {['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'].map(day => (
-              <div key={day} className="text-center font-bold text-xs text-ink-3 py-2 border-b border-white/10 font-mono">
+              <div key={day} className="text-center font-bold text-xs text-ink-3 py-2 border-b border-line font-mono">
                 {day}
               </div>
             ))}
@@ -489,7 +489,7 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
 
               const bgGlass = item.isToday 
                 ? 'bg-info-soft border-info/35 shadow-md ring-1 ring-info/35' 
-                : 'bg-white/5 hover:bg-white/10 border-white/5';
+                : 'bg-well hover:bg-well-2 border-line';
 
               return (
                 <div
@@ -498,7 +498,7 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
                   className={`p-3 rounded-xl border transition-all cursor-pointer flex flex-col justify-between min-h-[76px] ${bgGlass}`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className={`text-sm font-bold ${item.isToday ? 'text-info-ink' : 'text-white'}`}>
+                    <span className={`text-sm font-bold ${item.isToday ? 'text-info-ink' : 'text-ink'}`}>
                       {item.day}
                     </span>
                     <span className={`w-2.5 h-2.5 rounded-full ${dotColor}`} />
@@ -517,7 +517,7 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
       {activeTab === 'history' && (
         <div className="glass-card p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-white">Employee Attendance History</h2>
+            <h2 className="text-lg font-bold text-ink">Employee Attendance History</h2>
             <button
               onClick={() => setShowCorrectionModal(true)}
               className="px-3.5 py-1.5 rounded-lg bg-info-soft text-info-ink border border-info/35 text-xs font-semibold"
@@ -527,7 +527,7 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-white/5 text-slate-300 font-semibold border-b border-white/10">
+              <thead className="bg-well text-ink-2 font-semibold border-b border-line">
                 <tr>
                   <th className="p-3">Date</th>
                   <th className="p-3">Shift</th>
@@ -537,10 +537,10 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
                   <th className="p-3">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5 text-slate-300">
+              <tbody className="divide-y divide-line text-ink-2">
                 {septemberDays.filter(d => d.type !== 'future').reverse().map(d => (
-                  <tr key={d.day} className="hover:bg-white/5 transition-colors">
-                    <td className="p-3 font-semibold text-white">{d.day} Sep 2026</td>
+                  <tr key={d.day} className="hover:bg-well-2 transition-colors">
+                    <td className="p-3 font-semibold text-ink">{d.day} Sep 2026</td>
                     <td className="p-3">{d.shift}</td>
                     <td className="p-3 font-mono text-ok-ink">{d.in}</td>
                     <td className="p-3 font-mono text-info-ink">{d.out}</td>
@@ -569,7 +569,7 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
         <div className="glass-card p-6 space-y-6">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-bold text-white">My Leave Dashboard</h2>
+              <h2 className="text-lg font-bold text-ink">My Leave Dashboard</h2>
               <p className="text-xs text-ink-3">Track allocations, approved leaves, and pending requests</p>
             </div>
             <button
@@ -581,30 +581,30 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-5 rounded-2xl bg-white/5 border border-white/10 space-y-2">
+            <div className="p-5 rounded-2xl bg-well border border-line space-y-2">
               <h3 className="text-sm font-bold text-info-ink">Casual Leave (CL)</h3>
-              <div className="text-2xl font-black text-white">7 <span className="text-xs font-normal text-ink-3">Available</span></div>
-              <div className="text-xs text-ink-3 space-y-1 pt-2 border-t border-white/5">
+              <div className="text-2xl font-black text-ink">7 <span className="text-xs font-normal text-ink-3">Available</span></div>
+              <div className="text-xs text-ink-3 space-y-1 pt-2 border-t border-line">
                 <div className="flex justify-between"><span>Allocated:</span> <span>12 Days</span></div>
                 <div className="flex justify-between"><span>Used:</span> <span className="text-warn-ink">4 Days</span></div>
                 <div className="flex justify-between"><span>Pending Approval:</span> <span className="text-plum-ink">1 Day</span></div>
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-white/5 border border-white/10 space-y-2">
+            <div className="p-5 rounded-2xl bg-well border border-line space-y-2">
               <h3 className="text-sm font-bold text-ok-ink">Sick Leave (SL)</h3>
-              <div className="text-2xl font-black text-white">10 <span className="text-xs font-normal text-ink-3">Available</span></div>
-              <div className="text-xs text-ink-3 space-y-1 pt-2 border-t border-white/5">
+              <div className="text-2xl font-black text-ink">10 <span className="text-xs font-normal text-ink-3">Available</span></div>
+              <div className="text-xs text-ink-3 space-y-1 pt-2 border-t border-line">
                 <div className="flex justify-between"><span>Allocated:</span> <span>12 Days</span></div>
                 <div className="flex justify-between"><span>Used:</span> <span className="text-warn-ink">2 Days</span></div>
                 <div className="flex justify-between"><span>Pending Approval:</span> <span className="text-plum-ink">0 Days</span></div>
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-white/5 border border-white/10 space-y-2">
+            <div className="p-5 rounded-2xl bg-well border border-line space-y-2">
               <h3 className="text-sm font-bold text-plum-ink">Earned Leave (EL)</h3>
-              <div className="text-2xl font-black text-white">12 <span className="text-xs font-normal text-ink-3">Available</span></div>
-              <div className="text-xs text-ink-3 space-y-1 pt-2 border-t border-white/5">
+              <div className="text-2xl font-black text-ink">12 <span className="text-xs font-normal text-ink-3">Available</span></div>
+              <div className="text-xs text-ink-3 space-y-1 pt-2 border-t border-line">
                 <div className="flex justify-between"><span>Allocated:</span> <span>15 Days</span></div>
                 <div className="flex justify-between"><span>Used:</span> <span className="text-warn-ink">3 Days</span></div>
                 <div className="flex justify-between"><span>Pending Approval:</span> <span className="text-plum-ink">0 Days</span></div>
@@ -612,14 +612,14 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
             </div>
           </div>
 
-          <div className="pt-4 border-t border-white/10">
-            <h3 className="text-sm font-bold text-white mb-3">Recent Leave Requests</h3>
-            <div className="p-4 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between">
+          <div className="pt-4 border-t border-line">
+            <h3 className="text-sm font-bold text-ink mb-3">Recent Leave Requests</h3>
+            <div className="p-4 rounded-xl bg-well border border-line flex items-center justify-between">
               <div>
                 <span className="text-xs font-bold text-warn-ink bg-warn-soft border border-warn/35 px-2 py-0.5 rounded">
                   Pending HOD Approval
                 </span>
-                <p className="text-sm font-semibold text-white mt-1.5">Casual Leave — 25 Sep 2026 (1 Day)</p>
+                <p className="text-sm font-semibold text-ink mt-1.5">Casual Leave — 25 Sep 2026 (1 Day)</p>
                 <p className="text-xs text-ink-3">Reason: Family medical requirement</p>
               </div>
               <span className="text-xs text-ink-3 font-mono">Applied: 22 Sep</span>
@@ -632,33 +632,33 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
       {activeTab === 'shift' && (
         <div className="glass-card p-6 space-y-5">
           <div>
-            <h2 className="text-lg font-bold text-white">My Shift Schedule</h2>
+            <h2 className="text-lg font-bold text-ink">My Shift Schedule</h2>
             <p className="text-xs text-ink-3">Assigned by Nursing Superintendent & HOD. Contact supervisor for shift swaps.</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="p-4 rounded-xl bg-info-soft border border-info/35">
               <span className="text-[10px] font-bold uppercase text-info-ink">Today (Thursday)</span>
-              <p className="text-base font-bold text-white mt-1">07:00 AM – 02:00 PM</p>
+              <p className="text-base font-bold text-ink mt-1">07:00 AM – 02:00 PM</p>
               <p className="text-xs text-ink-3 mt-0.5">Shift A (Morning)</p>
               <span className="mt-2 inline-block text-[10px] font-semibold text-ok-ink">🟢 In Progress</span>
             </div>
 
-            <div className="p-4 rounded-xl bg-white/5 border border-white/5">
+            <div className="p-4 rounded-xl bg-well border border-line">
               <span className="text-[10px] font-bold uppercase text-ink-3">Tomorrow (Friday)</span>
-              <p className="text-base font-bold text-white mt-1">01:00 PM – 08:00 PM</p>
+              <p className="text-base font-bold text-ink mt-1">01:00 PM – 08:00 PM</p>
               <p className="text-xs text-ink-3 mt-0.5">Shift B (Evening)</p>
               <span className="mt-2 inline-block text-[10px] font-semibold text-ink-3">Scheduled</span>
             </div>
 
-            <div className="p-4 rounded-xl bg-white/5 border border-white/5">
+            <div className="p-4 rounded-xl bg-well border border-line">
               <span className="text-[10px] font-bold uppercase text-ink-3">Saturday</span>
-              <p className="text-base font-bold text-white mt-1">07:00 PM – 08:00 AM</p>
+              <p className="text-base font-bold text-ink mt-1">07:00 PM – 08:00 AM</p>
               <p className="text-xs text-ink-3 mt-0.5">Shift C (Night OT Support)</p>
               <span className="mt-2 inline-block text-[10px] font-semibold text-plum-ink">Night Allowance</span>
             </div>
 
-            <div className="p-4 rounded-xl bg-white/5 border border-white/5">
+            <div className="p-4 rounded-xl bg-well border border-line">
               <span className="text-[10px] font-bold uppercase text-ink-3">Sunday</span>
               <p className="text-base font-bold text-info-ink mt-1">Weekly Off</p>
               <p className="text-xs text-ink-3 mt-0.5">Rest Day</p>
@@ -677,7 +677,7 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
       {activeTab === 'hospital_calendar' && (
         <div className="glass-card p-6 space-y-4">
           <div>
-            <h2 className="text-lg font-bold text-white">Kanakadurga Nursing Home — Hospital Calendar</h2>
+            <h2 className="text-lg font-bold text-ink">Kanakadurga Nursing Home — Hospital Calendar</h2>
             <p className="text-xs text-ink-3">Hospital Working Schedule & Public/Gazetted Holidays (September – October 2026)</p>
           </div>
 
@@ -688,12 +688,12 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
               { date: '20 Oct 2026', title: 'Dussehra / Vijayadashami', type: 'Hospital Holiday', note: 'Holiday pay rates apply for working staff.' },
               { date: '14 Nov 2026', title: 'Diwali (Deepavali)', type: 'Festival Holiday', note: 'Emergency Triage & ICU staffed 24/7.' },
             ].map((hol, idx) => (
-              <div key={idx} className="flex items-center justify-between p-3.5 rounded-xl bg-white/5 border border-white/5">
+              <div key={idx} className="flex items-center justify-between p-3.5 rounded-xl bg-well border border-line">
                 <div>
                   <span className="text-xs font-bold text-plum-ink bg-plum-soft border border-plum/35 px-2 py-0.5 rounded">
                     {hol.type}
                   </span>
-                  <h4 className="text-sm font-semibold text-white mt-1">{hol.title}</h4>
+                  <h4 className="text-sm font-semibold text-ink mt-1">{hol.title}</h4>
                   <p className="text-xs text-ink-3">{hol.note}</p>
                 </div>
                 <span className="text-xs font-mono font-bold text-info-ink">{hol.date}</span>
@@ -706,24 +706,24 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
       {/* Day Details Modal (When user clicks a calendar day) */}
       {selectedDay && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="glass-card max-w-md w-full p-6 space-y-4 border border-white/20">
+          <div className="glass-card max-w-md w-full p-6 space-y-4 border border-line">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-white">
+              <h3 className="text-base font-bold text-ink">
                 Punch Details — {selectedDay.day} Sep 2026
               </h3>
-              <button onClick={() => setSelectedDay(null)} className="p-1 rounded-lg text-ink-3 hover:text-white">
+              <button onClick={() => setSelectedDay(null)} className="p-1 rounded-lg text-ink-3 hover:text-ink">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-4 rounded-xl bg-white/5 border border-white/5 space-y-2.5 text-xs text-slate-300">
+            <div className="p-4 rounded-xl bg-well border border-line space-y-2.5 text-xs text-ink-2">
               <div className="flex justify-between">
                 <span>Status:</span>
                 <span className="font-bold text-ok-ink uppercase">{selectedDay.type}</span>
               </div>
               <div className="flex justify-between">
                 <span>Shift:</span>
-                <span className="font-semibold text-white">{selectedDay.shift}</span>
+                <span className="font-semibold text-ink">{selectedDay.shift}</span>
               </div>
               <div className="flex justify-between">
                 <span>Punch In:</span>
@@ -733,7 +733,7 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
                 <span>Punch Out:</span>
                 <span className="font-mono text-info-ink">{selectedDay.out}</span>
               </div>
-              <div className="flex justify-between pt-2 border-t border-white/5">
+              <div className="flex justify-between pt-2 border-t border-line">
                 <span>Total Worked:</span>
                 <span className="font-mono font-bold text-warn-ink">{selectedDay.total}</span>
               </div>
@@ -762,61 +762,61 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
       {/* Forgot Punch / Correction Request Modal */}
       {showCorrectionModal && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="glass-card max-w-lg w-full p-6 space-y-4 border border-white/20">
+          <div className="glass-card max-w-lg w-full p-6 space-y-4 border border-line">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold text-white">Request Attendance Correction</h3>
+                <h3 className="text-base font-bold text-ink">Request Attendance Correction</h3>
                 <p className="text-xs text-ink-3">Regularize missing or discrepancy punches</p>
               </div>
-              <button onClick={() => setShowCorrectionModal(false)} className="p-1 rounded-lg text-ink-3 hover:text-white">
+              <button onClick={() => setShowCorrectionModal(false)} className="p-1 rounded-lg text-ink-3 hover:text-ink">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleCorrectionSubmit} className="space-y-3.5 text-xs">
               <div>
-                <label className="block text-slate-300 mb-1 font-semibold">Correction Type</label>
+                <label className="block text-ink-2 mb-1 font-semibold">Correction Type</label>
                 <select
                   value={correctionType}
                   onChange={e => setCorrectionType(e.target.value)}
-                  className="w-full p-2.5 rounded-xl bg-white/10 border border-white/10 text-white"
+                  className="w-full p-2.5 rounded-xl bg-well border border-line text-ink"
                 >
-                  <option value="Missing Punch Out" className="bg-slate-900">Missing Punch Out</option>
-                  <option value="Missing Punch In" className="bg-slate-900">Missing Punch In</option>
-                  <option value="Late Regularization" className="bg-slate-900">Late Regularization (Emergency On-Duty)</option>
-                  <option value="Shift Correction" className="bg-slate-900">Shift Swap Correction</option>
+                  <option value="Missing Punch Out" className="bg-raised">Missing Punch Out</option>
+                  <option value="Missing Punch In" className="bg-raised">Missing Punch In</option>
+                  <option value="Late Regularization" className="bg-raised">Late Regularization (Emergency On-Duty)</option>
+                  <option value="Shift Correction" className="bg-raised">Shift Swap Correction</option>
                 </select>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-300 mb-1 font-semibold">Date</label>
+                  <label className="block text-ink-2 mb-1 font-semibold">Date</label>
                   <input
                     type="date"
                     value={correctionDate}
                     onChange={e => setCorrectionDate(e.target.value)}
-                    className="w-full p-2.5 rounded-xl bg-white/10 border border-white/10 text-white"
+                    className="w-full p-2.5 rounded-xl bg-well border border-line text-ink"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-300 mb-1 font-semibold">Actual Time</label>
+                  <label className="block text-ink-2 mb-1 font-semibold">Actual Time</label>
                   <input
                     type="time"
                     value={correctionTime}
                     onChange={e => setCorrectionTime(e.target.value)}
-                    className="w-full p-2.5 rounded-xl bg-white/10 border border-white/10 text-white font-mono"
+                    className="w-full p-2.5 rounded-xl bg-well border border-line text-ink font-mono"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-slate-300 mb-1 font-semibold">Reason for Request</label>
+                <label className="block text-ink-2 mb-1 font-semibold">Reason for Request</label>
                 <textarea
                   rows={3}
                   value={correctionReason}
                   onChange={e => setCorrectionReason(e.target.value)}
                   placeholder="e.g. Biometric terminal offline or delayed emergency handover..."
-                  className="w-full p-2.5 rounded-xl bg-white/10 border border-white/10 text-white"
+                  className="w-full p-2.5 rounded-xl bg-well border border-line text-ink"
                   required
                 />
               </div>
@@ -830,13 +830,13 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
                 <button
                   type="button"
                   onClick={() => setShowCorrectionModal(false)}
-                  className="flex-1 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold"
+                  className="flex-1 py-2.5 rounded-xl bg-well hover:bg-well-2 text-ink-2 text-xs font-semibold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-info hover:bg-info text-ink font-bold text-xs"
+                  className="flex-1 py-2.5 rounded-xl bg-info hover:bg-info text-on-accent font-bold text-xs"
                 >
                   Submit Request
                 </button>
@@ -849,60 +849,60 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
       {/* Apply Leave Modal */}
       {showApplyLeaveModal && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="glass-card max-w-lg w-full p-6 space-y-4 border border-white/20">
+          <div className="glass-card max-w-lg w-full p-6 space-y-4 border border-line">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold text-white">Apply for Leave</h3>
+                <h3 className="text-base font-bold text-ink">Apply for Leave</h3>
                 <p className="text-xs text-ink-3">Available: CL (7), SL (10), EL (12)</p>
               </div>
-              <button onClick={() => setShowApplyLeaveModal(false)} className="p-1 rounded-lg text-ink-3 hover:text-white">
+              <button onClick={() => setShowApplyLeaveModal(false)} className="p-1 rounded-lg text-ink-3 hover:text-ink">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleApplyLeaveSubmit} className="space-y-3.5 text-xs">
               <div>
-                <label className="block text-slate-300 mb-1 font-semibold">Leave Type</label>
+                <label className="block text-ink-2 mb-1 font-semibold">Leave Type</label>
                 <select
                   value={leaveType}
                   onChange={e => setLeaveType(e.target.value)}
-                  className="w-full p-2.5 rounded-xl bg-white/10 border border-white/10 text-white"
+                  className="w-full p-2.5 rounded-xl bg-well border border-line text-ink"
                 >
-                  <option value="Casual Leave" className="bg-slate-900">Casual Leave (CL - 7 days left)</option>
-                  <option value="Sick Leave" className="bg-slate-900">Sick Leave (SL - 10 days left)</option>
-                  <option value="Earned Leave" className="bg-slate-900">Earned Leave (EL - 12 days left)</option>
+                  <option value="Casual Leave" className="bg-raised">Casual Leave (CL - 7 days left)</option>
+                  <option value="Sick Leave" className="bg-raised">Sick Leave (SL - 10 days left)</option>
+                  <option value="Earned Leave" className="bg-raised">Earned Leave (EL - 12 days left)</option>
                 </select>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-300 mb-1 font-semibold">From Date</label>
+                  <label className="block text-ink-2 mb-1 font-semibold">From Date</label>
                   <input
                     type="date"
                     value={leaveStart}
                     onChange={e => setLeaveStart(e.target.value)}
-                    className="w-full p-2.5 rounded-xl bg-white/10 border border-white/10 text-white"
+                    className="w-full p-2.5 rounded-xl bg-well border border-line text-ink"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-300 mb-1 font-semibold">To Date</label>
+                  <label className="block text-ink-2 mb-1 font-semibold">To Date</label>
                   <input
                     type="date"
                     value={leaveEnd}
                     onChange={e => setLeaveEnd(e.target.value)}
-                    className="w-full p-2.5 rounded-xl bg-white/10 border border-white/10 text-white"
+                    className="w-full p-2.5 rounded-xl bg-well border border-line text-ink"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-slate-300 mb-1 font-semibold">Reason</label>
+                <label className="block text-ink-2 mb-1 font-semibold">Reason</label>
                 <textarea
                   rows={3}
                   value={leaveReason}
                   onChange={e => setLeaveReason(e.target.value)}
                   placeholder="State the reason for leave..."
-                  className="w-full p-2.5 rounded-xl bg-white/10 border border-white/10 text-white"
+                  className="w-full p-2.5 rounded-xl bg-well border border-line text-ink"
                   required
                 />
               </div>
@@ -911,13 +911,13 @@ export default function EmployeeSelfServiceDashboard({ customTitle, customSubtit
                 <button
                   type="button"
                   onClick={() => setShowApplyLeaveModal(false)}
-                  className="flex-1 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold"
+                  className="flex-1 py-2.5 rounded-xl bg-well hover:bg-well-2 text-ink-2 text-xs font-semibold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-info hover:bg-info text-ink font-bold text-xs"
+                  className="flex-1 py-2.5 rounded-xl bg-info hover:bg-info text-on-accent font-bold text-xs"
                 >
                   Submit Application
                 </button>

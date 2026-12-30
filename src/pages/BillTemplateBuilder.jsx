@@ -57,7 +57,7 @@ export default function BillTemplateBuilder() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-accent-ink tracking-tight">Visual Bill & Invoice Template Designer</h1>
+          <h1 className="text-2xl font-bold text-ink tracking-tight">Visual Bill & Invoice Template Designer</h1>
           <p className="text-sm text-ink-2">
             Customize Hospital Invoice Headers, Columns, Bank RTGS/UPI Blocks, Disclaimers & Signatures without Code Changes
           </p>
@@ -102,7 +102,7 @@ export default function BillTemplateBuilder() {
         {/* Left Pane: Customization Controls (5 cols) */}
         <div className="lg:col-span-5 bg-surface p-6 rounded-2xl border border-line shadow-sm space-y-5 text-xs">
           <div className="border-b border-line pb-3">
-            <h2 className="text-sm font-bold text-accent-ink uppercase tracking-wide">Template Configuration</h2>
+            <h2 className="text-sm font-bold text-ink uppercase tracking-wide">Template Configuration</h2>
             <p className="text-ink-2">Toggle sections and edit text fields for this format.</p>
           </div>
 
@@ -211,7 +211,7 @@ export default function BillTemplateBuilder() {
 
           {/* Preview Sheet */}
           <div
-            className={`paper w-full bg-white shadow-xl rounded-xl p-8 text-xs border border-[#E5EAF0] transition-all ${
+            className={`paper w-full bg-surface shadow-xl rounded-xl p-8 text-xs border border-line transition-all ${
               templateConfig.format === 'Thermal 80mm' ? 'max-w-sm text-[11px]' : 'max-w-xl'
             }`}
           >

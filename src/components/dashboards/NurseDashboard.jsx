@@ -74,10 +74,10 @@ export default function NurseDashboard({ isIcu = false }) {
               </span>
               <span className="text-xs font-mono text-ink-3">{user?.empId || 'KD-NUR-001'}</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-black text-ink tracking-tight">
               {user?.name || 'Mrs. Lakshmi Devi'}
             </h1>
-            <p className="text-sm text-slate-300 mt-1">
+            <p className="text-sm text-ink-2 mt-1">
               Assigned Unit: <span className="text-warn-ink font-semibold">{isIcu ? 'Intensive Care Unit (ICU)' : 'Ward B & Step-down Telemetry'}</span>
               <span className="mx-2 text-ink-2">•</span>
               <span className="text-ink-3">Shift A (07:00 AM – 02:00 PM)</span>
@@ -88,7 +88,7 @@ export default function NurseDashboard({ isIcu = false }) {
             <button
               onClick={() => setActiveTab('tasks')}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                activeTab === 'tasks' ? 'bg-warn text-ink' : 'bg-white/5 text-slate-300'
+                activeTab === 'tasks' ? 'bg-accent text-on-accent' : 'bg-well text-ink-2'
               }`}
             >
               Today's Care Tasks
@@ -96,7 +96,7 @@ export default function NurseDashboard({ isIcu = false }) {
             <button
               onClick={() => setActiveTab('patients')}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                activeTab === 'patients' ? 'bg-warn text-ink' : 'bg-white/5 text-slate-300'
+                activeTab === 'patients' ? 'bg-accent text-on-accent' : 'bg-well text-ink-2'
               }`}
             >
               Assigned Patients ({displayWardPatients.length})
@@ -104,7 +104,7 @@ export default function NurseDashboard({ isIcu = false }) {
             <button
               onClick={() => setActiveTab('clinical_notes')}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                activeTab === 'clinical_notes' ? 'bg-warn text-ink' : 'bg-white/5 text-slate-300'
+                activeTab === 'clinical_notes' ? 'bg-accent text-on-accent' : 'bg-well text-ink-2'
               }`}
             >
               <FileText className="w-3.5 h-3.5" /> Visit Notes & Rx Docs
@@ -112,7 +112,7 @@ export default function NurseDashboard({ isIcu = false }) {
             <button
               onClick={() => setActiveTab('hr')}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                activeTab === 'hr' ? 'bg-info text-ink' : 'bg-white/5 text-slate-300'
+                activeTab === 'hr' ? 'bg-accent text-on-accent' : 'bg-well text-ink-2'
               }`}
             >
               Nurse Self-Service
@@ -121,23 +121,23 @@ export default function NurseDashboard({ isIcu = false }) {
         </div>
 
         {/* 4 Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/10">
-          <div className="bg-white/5 rounded-xl p-3.5 border border-white/5">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6 pt-5 border-t border-line">
+          <div className="bg-well rounded-xl p-3.5 border border-line">
             <p className="text-xs text-ink-3">Assigned Inpatients</p>
             <p className="text-2xl font-bold text-warn-ink mt-0.5">{displayWardPatients.length}</p>
             <p className="text-[11px] text-ink-3 mt-0.5">{isIcu ? 'Critical Care Beds' : 'Ward B Beds'}</p>
           </div>
-          <div className="bg-white/5 rounded-xl p-3.5 border border-white/5">
+          <div className="bg-well rounded-xl p-3.5 border border-line">
             <p className="text-xs text-ink-3">Medication Doses</p>
             <p className="text-2xl font-bold text-ok-ink mt-0.5">8</p>
             <p className="text-[11px] text-ink-3 mt-0.5">Scheduled on Shift A</p>
           </div>
-          <div className="bg-white/5 rounded-xl p-3.5 border border-white/5">
+          <div className="bg-well rounded-xl p-3.5 border border-line">
             <p className="text-xs text-ink-3">Vitals Checks Due</p>
             <p className="text-2xl font-bold text-info-ink mt-0.5">4</p>
             <p className="text-[11px] text-info-ink mt-0.5">q4h telemetry logs</p>
           </div>
-          <div className="bg-white/5 rounded-xl p-3.5 border border-white/5">
+          <div className="bg-well rounded-xl p-3.5 border border-line">
             <p className="text-xs text-ink-3">Pending Tasks</p>
             <p className="text-2xl font-bold text-crit-ink mt-0.5">{pendingCount}</p>
             <p className="text-[11px] text-crit-ink mt-0.5">Action required</p>
@@ -149,7 +149,7 @@ export default function NurseDashboard({ isIcu = false }) {
       {activeTab === 'tasks' && (
         <div className="glass-card p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <h2 className="text-lg font-bold text-ink flex items-center gap-2">
               <Pill className="w-5 h-5 text-warn-ink" />
               Medication & Nursing Care Tasks
             </h2>
@@ -165,16 +165,16 @@ export default function NurseDashboard({ isIcu = false }) {
                 <div
                   key={task.id}
                   className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${
-                    isDone ? 'bg-ok-soft border-ok/35 opacity-80' : 'bg-white/5 border-white/10'
+                    isDone ? 'bg-ok-soft border-ok/35 opacity-80' : 'bg-well border-line'
                   }`}
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-mono font-bold text-warn-ink">{task.id}</span>
-                      <span className="text-xs font-semibold text-slate-300">{task.bed}</span>
-                      <span className="text-[10px] px-2 py-0.5 rounded bg-white/10 text-slate-300">{task.type}</span>
+                      <span className="text-xs font-semibold text-ink-2">{task.bed}</span>
+                      <span className="text-[10px] px-2 py-0.5 rounded bg-well text-ink-2">{task.type}</span>
                     </div>
-                    <p className={`text-sm font-semibold ${isDone ? 'line-through text-ink-3' : 'text-white'}`}>
+                    <p className={`text-sm font-semibold ${isDone ? 'line-through text-ink-3' : 'text-ink'}`}>
                       {task.task}
                     </p>
                     <p className="text-xs text-ink-3">Due at {task.due} • Nurse: {task.nurse}</p>
@@ -220,7 +220,7 @@ export default function NurseDashboard({ isIcu = false }) {
         <div className="glass-card p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h2 className="text-lg font-bold text-white">Inpatients in {isIcu ? 'ICU Unit' : 'Ward B & Active IPD'}</h2>
+              <h2 className="text-lg font-bold text-ink">Inpatients in {isIcu ? 'ICU Unit' : 'Ward B & Active IPD'}</h2>
               <p className="text-xs text-ink-3">
                 Add Prescription / Medical Dose docs or images for patient review, or maintain Nurse bedside visit notes (Doc, Image & Text).
               </p>
@@ -228,7 +228,7 @@ export default function NurseDashboard({ isIcu = false }) {
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-white/5 text-slate-300 font-semibold border-b border-white/10">
+              <thead className="bg-well text-ink-2 font-semibold border-b border-line">
                 <tr>
                   <th className="p-3">Ward / Bed</th>
                   <th className="p-3">Patient</th>
@@ -240,13 +240,13 @@ export default function NurseDashboard({ isIcu = false }) {
                   <th className="p-3">Notes & Rx Docs</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5 text-slate-300">
+              <tbody className="divide-y divide-line text-ink-2">
                 {displayWardPatients.map(pt => {
                   const stats = countsByPatient[pt.id];
                   return (
-                  <tr key={pt.id} className="hover:bg-white/5">
+                  <tr key={pt.id} className="hover:bg-well-2">
                     <td className="p-3 font-mono font-bold text-warn-ink">{pt.wardBed || pt.bed}</td>
-                    <td className="p-3 font-semibold text-white">
+                    <td className="p-3 font-semibold text-ink">
                       {pt.name} ({pt.age || '—'}/{pt.gender || '—'})
                       {stats && stats.total > 0 && (
                         <span className="ml-2 inline-block px-1.5 py-0.5 rounded bg-ok-soft text-ok-ink text-[10px] font-mono">
@@ -257,7 +257,7 @@ export default function NurseDashboard({ isIcu = false }) {
                     <td className="p-3 max-w-[200px] truncate">{pt.diagnosis}</td>
                     <td className="p-3 text-info-ink">{pt.doctorName}</td>
                     <td className="p-3 font-mono text-ok-ink">{pt.medications?.[0]?.time || 'Scheduled'}</td>
-                    <td className="p-3 font-mono text-slate-200">
+                    <td className="p-3 font-mono text-ink">
                       {pt.vitals ? `SpO2: ${pt.vitals.spo2} | BP: ${pt.vitals.bp}` : 'Record in Visit Note'}
                     </td>
                     <td className="p-3">
@@ -303,9 +303,9 @@ export default function NurseDashboard({ isIcu = false }) {
       {/* Tab: Inline Patient Visit Notes & Rx Documents */}
       {activeTab === 'clinical_notes' && (
         <div className="glass-card p-6 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line pb-3">
             <div>
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
+              <h2 className="text-lg font-bold text-ink flex items-center gap-2">
                 <FileText className="w-5 h-5 text-warn-ink" />
                 Nurse Visit Notes, Prescriptions & Dose Documents
               </h2>
@@ -338,19 +338,19 @@ export default function NurseDashboard({ isIcu = false }) {
       {/* Tab: Nurse HR */}
       {activeTab === 'hr' && (
         <div className="glass-card p-6 space-y-4">
-          <h2 className="text-lg font-bold text-white">Nurse Personal Self-Service</h2>
+          <h2 className="text-lg font-bold text-ink">Nurse Personal Self-Service</h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="p-4 rounded-xl bg-white/5 border border-white/5">
+            <div className="p-4 rounded-xl bg-well border border-line">
               <p className="text-xs text-ink-3">Attendance This Month</p>
-              <p className="text-xl font-bold text-white mt-1">24 Days Worked</p>
+              <p className="text-xl font-bold text-ink mt-1">24 Days Worked</p>
               <p className="text-xs text-ok-ink mt-1">Punch In: 06:54 AM</p>
             </div>
-            <div className="p-4 rounded-xl bg-white/5 border border-white/5">
+            <div className="p-4 rounded-xl bg-well border border-line">
               <p className="text-xs text-ink-3">Leave Balance</p>
-              <p className="text-xl font-bold text-white mt-1">9 Days Available</p>
+              <p className="text-xl font-bold text-ink mt-1">9 Days Available</p>
               <p className="text-xs text-ink-3 mt-1">CL: 4 | SL: 5</p>
             </div>
-            <div className="p-4 rounded-xl bg-white/5 border border-white/5">
+            <div className="p-4 rounded-xl bg-well border border-line">
               <p className="text-xs text-ink-3">Next Shift</p>
               <p className="text-xl font-bold text-warn-ink mt-1">Tomorrow 07:00 AM</p>
               <p className="text-xs text-ink-3 mt-1">Shift A (Morning)</p>

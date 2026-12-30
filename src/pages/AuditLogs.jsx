@@ -110,7 +110,7 @@ export default function AuditLogs() {
                 : 'bg-surface border-line text-ink-2 hover:text-ink'
             }`}
           >
-            <span className={`w-2 h-2 rounded-full ${isLiveStream ? 'bg-emerald-500 animate-pulse' : 'bg-gray-400'}`} />
+            <span className={`w-2 h-2 rounded-full ${isLiveStream ? 'bg-ok animate-pulse' : 'bg-gray-400'}`} />
             {isLiveStream ? 'Live Ingestion Active' : 'Stream Paused'}
           </button>
 
@@ -118,7 +118,7 @@ export default function AuditLogs() {
             onClick={handleExportCSV}
             className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-accent text-on-accent hover:bg-accent shadow-sm transition-all"
           >
-            <Download className="w-3.5 h-3.5 text-[#B7DAD7]" />
+            <Download className="w-3.5 h-3.5 text-accent-ink" />
             Export Signed CSV
           </button>
         </div>

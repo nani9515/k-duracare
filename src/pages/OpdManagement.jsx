@@ -192,7 +192,7 @@ export default function OpdManagement() {
       {/* Page Title & Top Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-accent-ink tracking-tight">OPD Outpatient Clinics & Consultations</h1>
+          <h1 className="text-2xl font-bold text-ink tracking-tight">OPD Outpatient Clinics & Consultations</h1>
           <p className="text-sm text-ink-2">
             Kanaka Durga Hospital OPD Desk: Live Queues, Doctor Consultations, E-Prescriptions & 1-Click IPD Admission
           </p>

@@ -126,7 +126,7 @@ export default function BedManagement() {
       {/* Title & Stats */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-accent-ink tracking-tight">Dynamic Bed & Room Management</h1>
+          <h1 className="text-2xl font-bold text-ink tracking-tight">Dynamic Bed & Room Management</h1>
           <p className="text-sm text-ink-2">
             Kanaka Durga Hospital Real-Time Bed Matrix, Ward Occupancy, Tariffs & Housekeeping Status
           </p>
@@ -193,7 +193,7 @@ export default function BedManagement() {
               onClick={() => setStatusFilter(st)}
               className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                 statusFilter === st
-                  ? 'bg-slate-800 text-white'
+                  ? 'bg-accent text-white'
                   : 'bg-well-2 text-ink-2 hover:bg-well-2'
               }`}
             >
@@ -318,7 +318,7 @@ export default function BedManagement() {
                 {isMaintenance && (
                   <button
                     onClick={() => handleMarkClean(bed.id)}
-                    className="w-full py-1.5 px-3 bg-slate-700 hover:bg-slate-800 text-white rounded-lg text-xs font-medium transition-colors"
+                    className="w-full py-1.5 px-3 bg-well-2 hover:bg-well text-ink rounded-lg text-xs font-medium transition-colors"
                   >
                     Restore to Service
                   </button>

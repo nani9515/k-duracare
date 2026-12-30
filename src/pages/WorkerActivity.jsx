@@ -168,7 +168,7 @@ export default function WorkerActivity() {
                   { label: 'Walking / Inter-Zone Movement',        count: LIVE_ACTIVITY_METRICS.walking,           total: 278, bar: 'bg-accent',    text: 'text-accent-ink' },
                   { label: 'Observed Stationary (Within Limits)',  count: LIVE_ACTIVITY_METRICS.stationary,        total: 278, bar: 'bg-warn',    text: 'text-warn-ink' },
                   { label: 'Observed Sitting Posture',             count: LIVE_ACTIVITY_METRICS.sitting,           total: 278, bar: 'bg-accent',    text: 'text-accent-ink' },
-                  { label: 'Possible Group Interaction (Proximity)', count: LIVE_ACTIVITY_METRICS.possibleInteraction, total: 278, bar: 'bg-pink-400', text: 'text-pink-500 dark:text-pink-400' },
+                  { label: 'Possible Group Interaction (Proximity)', count: LIVE_ACTIVITY_METRICS.possibleInteraction, total: 278, bar: 'bg-plum', text: 'text-plum-ink' },
                   { label: 'Designated Break Area Presence',       count: LIVE_ACTIVITY_METRICS.breakArea,         total: 278, bar: 'bg-plum',  text: 'text-plum-ink' },
                   { label: 'Occluded / Low Camera Visibility',     count: LIVE_ACTIVITY_METRICS.unknown,           total: 278, bar: 'bg-gray-400',    text: 'text-ink-2' },
                 ].map(item => {
@@ -246,7 +246,7 @@ export default function WorkerActivity() {
                     {[
                       { label: 'Sitting',    value: dept.sitting,     color: 'text-accent-ink' },
                       { label: 'Walking',    value: dept.walking,     color: 'text-accent-ink' },
-                      { label: 'Groups',     value: dept.interaction, color: 'text-pink-600 dark:text-pink-400' },
+                      { label: 'Groups',     value: dept.interaction, color: 'text-plum-ink' },
                       { label: 'Away Zone',  value: dept.away,        color: dept.away > 0 ? 'text-warn-ink' : 'text-ink-3' },
                     ].map(({ label, value, color }) => (
                       <div key={label} className="rounded-xl border border-line bg-well p-2">
@@ -296,8 +296,8 @@ export default function WorkerActivity() {
               {/* Simulated video */}
               <div className="relative flex aspect-video items-center justify-center overflow-hidden bg-gray-950 border-b border-[#E5EAF0] dark:border-gray-800">
                 <div className="text-center space-y-2">
-                  <Video className="mx-auto h-12 w-12 text-[#B7DAD7]/40" />
-                  <p className="text-sm font-bold text-gray-300">{selectedCamera.name}</p>
+                  <Video className="mx-auto h-12 w-12 text-accent-ink" />
+                  <p className="text-sm font-bold text-ink-2">{selectedCamera.name}</p>
                   <p className="font-mono text-xs text-ink-2">RTSP Stream 1080p • YOLO-Pose Bounding Boxes Active</p>
                 </div>
                 {/* HUD badges */}
@@ -431,7 +431,7 @@ export default function WorkerActivity() {
                   {[
                     { label: 'Idle Threshold',  value: `>${pol.maxIdleMinutes}m`, color: 'text-warn-ink' },
                     { label: 'Max Sitting',      value: `>${pol.maxSittingDurationMinutes}m`, color: 'text-accent-ink' },
-                    { label: 'Group Threshold',  value: `>${pol.maxGroupInteractionMinutes}m`, color: 'text-pink-600' },
+                    { label: 'Group Threshold',  value: `>${pol.maxGroupInteractionMinutes}m`, color: 'text-plum-ink' },
                   ].map(({ label, value, color }) => (
                     <div key={label} className="rounded-xl border border-line bg-well p-2.5 text-center">
                       <span className="block text-[10px] text-ink-2">{label}</span>

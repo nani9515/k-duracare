@@ -137,7 +137,7 @@ export default function Settings() {
       {/* Hospital Configuration Center Banner */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 sm:p-5 rounded-2xl bg-accent text-on-accent shadow-md gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 border border-white/20 text-on-accent shrink-0">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-well border border-line text-accent-ink shrink-0">
             <Sliders className="w-6 h-6" />
           </div>
           <div>
@@ -177,7 +177,7 @@ export default function Settings() {
                     : 'text-ink-2 hover:bg-well hover:text-ink'
                 }`}
               >
-                <tab.icon className={`w-4 h-4 ${isActive ? 'text-[#B7DAD7]' : 'text-[#2A2A33]'}`} />
+                <tab.icon className={`w-4 h-4 ${isActive ? 'text-accent-ink' : 'text-ink'}`} />
                 <span>{tab.label}</span>
               </button>
             );

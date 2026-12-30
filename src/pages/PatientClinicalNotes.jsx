@@ -75,7 +75,7 @@ export default function PatientClinicalNotes() {
             <div className="inline-flex items-center gap-1.5 rounded-full bg-well border border-line px-2.5 py-0.5 text-[11px] font-bold text-accent-ink">
               <Stethoscope className="w-3.5 h-3.5" /> Doctor & Nurse Clinical Charting
             </div>
-            <h1 className="text-[22px] sm:text-[26px] font-bold text-accent-ink mt-1.5">
+            <h1 className="text-[22px] sm:text-[26px] font-bold text-ink mt-1.5">
               Patient Visit Notes, Prescriptions & Dose Documents
             </h1>
             <p className="text-sm text-ink-2 mt-1">
@@ -180,7 +180,7 @@ export default function PatientClinicalNotes() {
                       <p className="text-[11px] text-accent-ink truncate">{p.diagnosis || p.condition}</p>
                     </div>
                     {stats && stats.total > 0 && (
-                      <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#B7DAD7]/45 px-2 py-0.5 text-[10px] font-bold text-accent-ink dark:bg-[#2E4E55]">
+                      <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#B7DAD7]/45 px-2 py-0.5 text-[10px] font-bold text-accent-ink">
                         <FileText className="w-2.5 h-2.5" /> {stats.total}
                       </span>
                     )}

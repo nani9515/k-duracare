@@ -381,7 +381,7 @@ export default function FrsDeviceAttendance() {
                   : 'PRODUCTION MODE: Physical FRS Hardware Terminals Only'}
               </span>
             </div>
-            <h2 className="text-base font-bold text-accent-ink">
+            <h2 className="text-base font-bold text-ink">
               {frsOperationMode === 'MOBILE_TEST_DEVICE'
                 ? 'Use Your Mobile Phone as the Hospital FRS Device (All Employees)'
                 : 'Production Cutover Active — Hardware Webhook Push Only'}
@@ -573,7 +573,7 @@ export default function FrsDeviceAttendance() {
         <div className="rounded-xl border border-line bg-surface shadow-xs overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-line">
             <div>
-              <h2 className="text-base font-bold text-accent-ink">
+              <h2 className="text-base font-bold text-ink">
                 Synced Attendance Muster ({dateFilter})
               </h2>
               <p className="text-xs text-ink-2">
@@ -692,7 +692,7 @@ export default function FrsDeviceAttendance() {
       {activeTab === 'logs' && (
         <div className="rounded-xl border border-line bg-surface shadow-xs overflow-hidden">
           <div className="px-5 py-4 border-b border-line">
-            <h2 className="text-base font-bold text-accent-ink">Raw FRS Hardware Punch Audit Log</h2>
+            <h2 className="text-base font-bold text-ink">Raw FRS Hardware Punch Audit Log</h2>
             <p className="text-xs text-ink-2">
               Every punch transmission received from physical reception &amp; entrance FRS biometric devices.
             </p>

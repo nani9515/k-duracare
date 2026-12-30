@@ -134,7 +134,7 @@ export default function ProfilePhotoUpload({
                 onClick={captureCamera}
                 className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-accent text-on-accent text-xs font-semibold hover:bg-accent"
               >
-                <Camera className="w-3.5 h-3.5 text-[#B7DAD7]" />
+                <Camera className="w-3.5 h-3.5 text-accent-ink" />
                 Snap Photo
               </button>
             </div>
@@ -174,20 +174,20 @@ export default function ProfilePhotoUpload({
 
         {/* Hover / Action Badge Overlay */}
         <div
-          className={`absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-[#14313A]/70 backdrop-blur-xs text-white transition-opacity duration-200 ${
+          className={`absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/60 backdrop-blur-xs text-white transition-opacity duration-200 ${
             isHovered ? 'opacity-100' : 'opacity-0'
           }`}
         >
-          <Camera className="h-5 w-5 text-[#B7DAD7]" />
+          <Camera className="h-5 w-5 text-white" />
           <span className="text-[11px] font-bold">
             {preview ? 'Change Photo' : 'Upload Photo'}
           </span>
-          <span className="text-[9px] text-[#B7DAD7]">Click to browse</span>
+          <span className="text-[9px] text-white/85">Click to browse</span>
         </div>
 
         {/* Permanent Camera Pill Badge */}
         <div className="absolute bottom-2 right-2 flex h-7 w-7 items-center justify-center rounded-full bg-accent text-on-accent shadow-md border-2 border-white">
-          <Camera className="h-3.5 w-3.5 text-[#B7DAD7]" />
+          <Camera className="h-3.5 w-3.5 text-accent-ink" />
         </div>
       </div>
 

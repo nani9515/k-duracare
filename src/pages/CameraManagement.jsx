@@ -292,7 +292,7 @@ export default function CameraManagement() {
               disabled={savingPolicy || !canEditSettings}
               className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs font-bold text-on-accent hover:bg-accent disabled:opacity-50"
             >
-              <Save className="h-3.5 w-3.5 text-[#B7DAD7]" />
+              <Save className="h-3.5 w-3.5 text-accent-ink" />
               {savingPolicy ? 'Saving...' : 'Save Rules'}
             </button>
           </div>
@@ -550,7 +550,7 @@ export default function CameraManagement() {
                       onClick={() => handleSaveDevice(cam)}
                       className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-on-accent hover:bg-accent disabled:opacity-50"
                     >
-                      <Settings2 className="h-3.5 w-3.5 text-[#B7DAD7]" />
+                      <Settings2 className="h-3.5 w-3.5 text-accent-ink" />
                       {savingId === id ? 'Saving...' : 'Save Config'}
                     </button>
                   )}

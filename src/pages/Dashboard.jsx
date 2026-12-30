@@ -108,7 +108,7 @@ function MedlinkKpiCard({ title, value, change, isPositive, icon: Icon, note, on
   return (
     <div
       onClick={onClick}
-      className={`rounded-xl border border-line bg-[#FFFFFF] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.04)] transition-all hover:shadow-md hover:border-[#C2D4DA] dark:border-[#23353B] dark:bg-[#141F23] dark:hover:border-[#385159] ${
+      className={`rounded-xl border border-line bg-surface p-5 shadow-[0_1px_3px_rgba(16,24,40,0.04)] transition-all hover:shadow-md hover:border-line ${
         onClick ? 'cursor-pointer' : ''
       }`}
     >
@@ -322,7 +322,7 @@ export default function Dashboard() {
             <span className="text-[11px] font-bold text-ok-ink">NABH ACCREDITED</span>
           </div>
 
-          <h1 className="text-[22px] sm:text-[26px] font-bold tracking-tight text-accent-ink">
+          <h1 className="text-[22px] sm:text-[26px] font-bold tracking-tight text-ink">
             Good {new Date().getHours() < 12 ? 'Morning' : new Date().getHours() < 17 ? 'Afternoon' : 'Evening'},{' '}
             {user?.name || 'Administrator'}
           </h1>
@@ -418,7 +418,7 @@ export default function Dashboard() {
         <div className="lg:col-span-2 rounded-xl border border-line bg-surface p-6 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
             <div>
-              <h2 className="text-lg font-bold text-accent-ink">
+              <h2 className="text-lg font-bold text-ink">
                 Workforce Attendance Trend
               </h2>
               <p className="text-xs text-ink-2 mt-0.5">
@@ -479,7 +479,7 @@ export default function Dashboard() {
         <div className="lg:col-span-2 rounded-xl border border-line bg-surface p-6 shadow-xs">
           <div className="flex items-center justify-between mb-5">
             <div>
-              <h2 className="text-lg font-bold text-accent-ink">
+              <h2 className="text-lg font-bold text-ink">
                 Department-Wise Workforce Allocation
               </h2>
               <p className="text-xs text-ink-2 mt-0.5">
@@ -529,7 +529,7 @@ export default function Dashboard() {
         <div className="rounded-xl border border-line bg-surface p-6 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-accent-ink">
+              <h2 className="text-lg font-bold text-ink">
                 Active Hospital Shifts
               </h2>
               <Clock className="h-4 w-4 text-accent-ink" />
@@ -610,7 +610,7 @@ export default function Dashboard() {
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-well border border-line text-accent-ink">
                   <Stethoscope className="w-4 h-4" />
                 </div>
-                <h2 className="text-lg font-bold text-accent-ink">
+                <h2 className="text-lg font-bold text-ink">
                   Hospital Doctors & Clinical Specialists
                 </h2>
               </div>
@@ -793,7 +793,7 @@ export default function Dashboard() {
       <div className="rounded-xl border border-line bg-surface p-6 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
           <div>
-            <h2 className="text-lg font-bold text-accent-ink">
+            <h2 className="text-lg font-bold text-ink">
               Recent Clinical & Workforce Events
             </h2>
             <p className="text-xs text-ink-2 mt-0.5">

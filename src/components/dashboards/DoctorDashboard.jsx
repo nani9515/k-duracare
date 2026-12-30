@@ -61,10 +61,10 @@ export default function DoctorDashboard() {
               </span>
               <span className="text-xs font-mono text-ink-3">{user?.empId || 'KD-DOC-001'}</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-black text-ink tracking-tight">
               {user?.name || 'Dr. Ravi Shankar'}
             </h1>
-            <p className="text-sm text-slate-300 mt-1">
+            <p className="text-sm text-ink-2 mt-1">
               Department: <span className="text-ok-ink font-semibold">{user?.dept || 'Cardiology & Critical Care'}</span>
               <span className="mx-2 text-ink-2">•</span>
               <span className="text-ink-3">NABH Clinical Privilege Level 3</span>
@@ -76,8 +76,8 @@ export default function DoctorDashboard() {
               onClick={() => setActiveTab('clinical')}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
                 activeTab === 'clinical' 
-                  ? 'bg-ok text-ink shadow-lg shadow-emerald-500/20' 
-                  : 'bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10'
+                  ? 'bg-accent text-on-accent shadow-sm' 
+                  : 'bg-well hover:bg-well-2 text-ink-2 border border-line'
               }`}
             >
               My Inpatients ({assignedPatients.length})
@@ -86,8 +86,8 @@ export default function DoctorDashboard() {
               onClick={() => setActiveTab('clinical_notes')}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
                 activeTab === 'clinical_notes'
-                  ? 'bg-ok text-ink shadow-lg shadow-emerald-500/20'
-                  : 'bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10'
+                  ? 'bg-accent text-on-accent shadow-sm'
+                  : 'bg-well hover:bg-well-2 text-ink-2 border border-line'
               }`}
             >
               <FileText className="w-3.5 h-3.5" /> Visit Notes & Rx Docs
@@ -96,8 +96,8 @@ export default function DoctorDashboard() {
               onClick={() => setActiveTab('hr_attendance')}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
                 activeTab.startsWith('hr') 
-                  ? 'bg-info text-ink shadow-lg shadow-sky-500/20' 
-                  : 'bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10'
+                  ? 'bg-accent text-on-accent shadow-sm' 
+                  : 'bg-well hover:bg-well-2 text-ink-2 border border-line'
               }`}
             >
               Doctor's Workforce & HR
@@ -106,23 +106,23 @@ export default function DoctorDashboard() {
         </div>
 
         {/* 4 Stat Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/10">
-          <div className="bg-white/5 rounded-xl p-3.5 border border-white/5">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6 pt-5 border-t border-line">
+          <div className="bg-well rounded-xl p-3.5 border border-line">
             <p className="text-xs text-ink-3">Assigned Inpatients</p>
             <p className="text-2xl font-bold text-ok-ink mt-0.5">18</p>
             <p className="text-[11px] text-ink-3 mt-0.5">Ward B, ICU & OPD</p>
           </div>
-          <div className="bg-white/5 rounded-xl p-3.5 border border-white/5">
+          <div className="bg-well rounded-xl p-3.5 border border-line">
             <p className="text-xs text-ink-3">Today's Consultations</p>
             <p className="text-2xl font-bold text-info-ink mt-0.5">7</p>
             <p className="text-[11px] text-ok-ink mt-0.5">4 Completed, 3 Queued</p>
           </div>
-          <div className="bg-white/5 rounded-xl p-3.5 border border-white/5">
+          <div className="bg-well rounded-xl p-3.5 border border-line">
             <p className="text-xs text-ink-3">Pending Reviews</p>
             <p className="text-2xl font-bold text-warn-ink mt-0.5">4</p>
             <p className="text-[11px] text-warn-ink mt-0.5">STAT Lab reports ready</p>
           </div>
-          <div className="bg-white/5 rounded-xl p-3.5 border border-white/5">
+          <div className="bg-well rounded-xl p-3.5 border border-line">
             <p className="text-xs text-ink-3">Physician Shift</p>
             <p className="text-2xl font-bold text-plum-ink mt-0.5">09–05 PM</p>
             <p className="text-[11px] text-ink-3 mt-0.5">Emergency On-Call: 24/7</p>
@@ -135,7 +135,7 @@ export default function DoctorDashboard() {
         <div className="glass-card p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
+              <h2 className="text-lg font-bold text-ink flex items-center gap-2">
                 <Heart className="w-5 h-5 text-crit-ink" />
                 Authorized Patients — {user?.name || 'Dr. Ravi Shankar'}
               </h2>
@@ -144,18 +144,18 @@ export default function DoctorDashboard() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex rounded-xl bg-white/5 p-0.5 border border-white/10 text-[11px]">
+              <div className="inline-flex rounded-xl bg-well p-0.5 border border-line text-[11px]">
                 <button
                   type="button"
                   onClick={() => setPatientScope('assigned')}
-                  className={`px-2.5 py-1 rounded-lg font-semibold ${patientScope === 'assigned' ? 'bg-ok text-ink' : 'text-slate-300'}`}
+                  className={`px-2.5 py-1 rounded-lg font-semibold ${patientScope === 'assigned' ? 'bg-accent text-on-accent' : 'text-ink-2'}`}
                 >
                   My Patients ({assignedPatients.length})
                 </button>
                 <button
                   type="button"
                   onClick={() => setPatientScope('all')}
-                  className={`px-2.5 py-1 rounded-lg font-semibold ${patientScope === 'all' ? 'bg-ok text-ink' : 'text-slate-300'}`}
+                  className={`px-2.5 py-1 rounded-lg font-semibold ${patientScope === 'all' ? 'bg-accent text-on-accent' : 'text-ink-2'}`}
                 >
                   All Hospital ({allPatients.length})
                 </button>
@@ -168,7 +168,7 @@ export default function DoctorDashboard() {
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-white/5 text-slate-300 font-semibold border-b border-white/10">
+              <thead className="bg-well text-ink-2 font-semibold border-b border-line">
                 <tr>
                   <th className="p-3">Patient ID</th>
                   <th className="p-3">Name</th>
@@ -179,13 +179,13 @@ export default function DoctorDashboard() {
                   <th className="p-3">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5 text-slate-300">
+              <tbody className="divide-y divide-line text-ink-2">
                 {visiblePatients.map(pt => {
                   const stats = countsByPatient[pt.id];
                   return (
-                  <tr key={pt.id} className="hover:bg-white/5 transition-colors">
+                  <tr key={pt.id} className="hover:bg-well-2 transition-colors">
                     <td className="p-3 font-mono font-bold text-info-ink">{pt.id}</td>
-                    <td className="p-3 font-semibold text-white">
+                    <td className="p-3 font-semibold text-ink">
                       {pt.name}
                       {stats && stats.total > 0 && (
                         <span className="ml-2 inline-block px-1.5 py-0.5 rounded bg-ok-soft text-ok-ink text-[10px] font-mono">
@@ -194,8 +194,8 @@ export default function DoctorDashboard() {
                       )}
                     </td>
                     <td className="p-3">{pt.age || '—'} yrs / {pt.gender || '—'}</td>
-                    <td className="p-3 font-mono text-slate-200">{pt.wardBed || `${pt.ward} – ${pt.bed}`}</td>
-                    <td className="p-3 max-w-[220px] truncate text-slate-300">{pt.diagnosis}</td>
+                    <td className="p-3 font-mono text-ink">{pt.wardBed || `${pt.ward} – ${pt.bed}`}</td>
+                    <td className="p-3 max-w-[220px] truncate text-ink-2">{pt.diagnosis}</td>
                     <td className="p-3">
                       <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
                         pt.condition === 'Critical' ? 'bg-crit-soft text-crit-ink border-crit/35 animate-pulse' :
@@ -245,9 +245,9 @@ export default function DoctorDashboard() {
       {/* Tab: Inline Patient Visit Notes & Rx Documents */}
       {activeTab === 'clinical_notes' && (
         <div className="glass-card p-6 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line pb-3">
             <div>
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
+              <h2 className="text-lg font-bold text-ink flex items-center gap-2">
                 <FileText className="w-5 h-5 text-ok-ink" />
                 Patient Visit Notes, Prescriptions & Dose Documents
               </h2>
@@ -281,24 +281,24 @@ export default function DoctorDashboard() {
       {activeTab === 'hr_attendance' && (
         <div className="glass-card p-6 space-y-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
+            <h2 className="text-lg font-bold text-ink flex items-center gap-2">
               <UserCheck className="w-5 h-5 text-info-ink" />
               Doctor's Personal Workforce & Self-Service
             </h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 rounded-xl bg-white/5 border border-white/5">
+            <div className="p-4 rounded-xl bg-well border border-line">
               <p className="text-xs text-ink-3">My Attendance</p>
-              <p className="text-xl font-bold text-white mt-1">26 Days Present</p>
+              <p className="text-xl font-bold text-ink mt-1">26 Days Present</p>
               <p className="text-xs text-ok-ink mt-1">100% Biometric Punch Compliance</p>
             </div>
-            <div className="p-4 rounded-xl bg-white/5 border border-white/5">
+            <div className="p-4 rounded-xl bg-well border border-line">
               <p className="text-xs text-ink-3">My Leave Balance</p>
-              <p className="text-xl font-bold text-white mt-1">14 Days Available</p>
+              <p className="text-xl font-bold text-ink mt-1">14 Days Available</p>
               <p className="text-xs text-ink-3 mt-1">CL: 6 | SL: 8 | Conference Leave: 4</p>
             </div>
-            <div className="p-4 rounded-xl bg-white/5 border border-white/5">
+            <div className="p-4 rounded-xl bg-well border border-line">
               <p className="text-xs text-ink-3">Monthly Compensation</p>
               <p className="text-xl font-bold text-ok-ink mt-1">₹2,85,000</p>
               <p className="text-xs text-ink-3 mt-1">Disbursed on 1st of month</p>
@@ -310,8 +310,8 @@ export default function DoctorDashboard() {
       {/* Day-Wise Patient Details Modal */}
       {selectedPatient && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-          <div className="glass-card max-w-4xl w-full p-6 space-y-6 border border-white/20 my-8 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-start justify-between border-b border-white/10 pb-4">
+          <div className="glass-card max-w-4xl w-full p-6 space-y-6 border border-line my-8 max-h-[92vh] overflow-y-auto">
+            <div className="flex items-start justify-between border-b border-line pb-4">
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-mono font-bold text-info-ink bg-info-soft px-2 py-0.5 rounded">
@@ -323,14 +323,14 @@ export default function DoctorDashboard() {
                     {selectedPatient.condition}
                   </span>
                 </div>
-                <h2 className="text-2xl font-bold text-white mt-1">{selectedPatient.name}</h2>
-                <p className="text-xs text-slate-300 mt-0.5">
+                <h2 className="text-2xl font-bold text-ink mt-1">{selectedPatient.name}</h2>
+                <p className="text-xs text-ink-2 mt-0.5">
                   {selectedPatient.age || '—'} yrs, {selectedPatient.gender || 'Patient'} • {selectedPatient.wardBed || `${selectedPatient.ward} (${selectedPatient.room} – ${selectedPatient.bed})`}
                 </p>
               </div>
               <button
                 onClick={() => setSelectedPatient(null)}
-                className="p-1 rounded-lg text-ink-3 hover:text-white"
+                className="p-1 rounded-lg text-ink-3 hover:text-ink"
               >
                 <X className="w-6 h-6" />
               </button>
@@ -338,18 +338,18 @@ export default function DoctorDashboard() {
 
             {/* Current Vitals Bar */}
             {selectedPatient.vitals && (
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 p-3 rounded-xl bg-white/5 border border-white/5 text-xs text-slate-300">
-                <div><span className="text-ink-3">BP:</span> <span className="font-bold text-white">{selectedPatient.vitals.bp}</span></div>
-                <div><span className="text-ink-3">Pulse:</span> <span className="font-bold text-white">{selectedPatient.vitals.pulse}</span></div>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 p-3 rounded-xl bg-well border border-line text-xs text-ink-2">
+                <div><span className="text-ink-3">BP:</span> <span className="font-bold text-ink">{selectedPatient.vitals.bp}</span></div>
+                <div><span className="text-ink-3">Pulse:</span> <span className="font-bold text-ink">{selectedPatient.vitals.pulse}</span></div>
                 <div><span className="text-ink-3">SpO2:</span> <span className="font-bold text-ok-ink">{selectedPatient.vitals.spo2}</span></div>
-                <div><span className="text-ink-3">Temp:</span> <span className="font-bold text-white">{selectedPatient.vitals.temp}</span></div>
-                <div><span className="text-ink-3">Resp:</span> <span className="font-bold text-white">{selectedPatient.vitals.resp}</span></div>
+                <div><span className="text-ink-3">Temp:</span> <span className="font-bold text-ink">{selectedPatient.vitals.temp}</span></div>
+                <div><span className="text-ink-3">Resp:</span> <span className="font-bold text-ink">{selectedPatient.vitals.resp}</span></div>
               </div>
             )}
 
             {/* Day-Wise Clinical Progress Accordion/Tabs */}
             <div className="space-y-4">
-              <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+              <h3 className="text-sm font-bold text-ink uppercase tracking-wider flex items-center gap-2">
                 <ClipboardList className="w-4 h-4 text-ok-ink" />
                 Day-Wise Clinical Evolution
               </h3>
@@ -357,8 +357,8 @@ export default function DoctorDashboard() {
               {selectedPatient.dayWiseHistory && selectedPatient.dayWiseHistory.length > 0 ? (
                 <div className="space-y-4">
                   {selectedPatient.dayWiseHistory.map((dayItem, idx) => (
-                    <div key={idx} className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-3">
-                      <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                    <div key={idx} className="p-4 rounded-xl bg-well border border-line space-y-3">
+                      <div className="flex items-center justify-between border-b border-line pb-2">
                         <span className="text-sm font-bold text-info-ink">{dayItem.day}</span>
                         <span className="text-xs text-ink-3 font-mono">{dayItem.location}</span>
                       </div>
@@ -366,7 +366,7 @@ export default function DoctorDashboard() {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                         <div>
                           <p className="text-ink-3 font-semibold">Diagnosis:</p>
-                          <p className="text-slate-200 mt-0.5">{dayItem.diagnosis}</p>
+                          <p className="text-ink mt-0.5">{dayItem.diagnosis}</p>
                         </div>
                         <div>
                           <p className="text-ink-3 font-semibold">Medication Regimen:</p>
@@ -392,7 +392,7 @@ export default function DoctorDashboard() {
                             {dayItem.timeline.map((tl, i) => (
                               <div key={i} className="flex items-start gap-2 text-xs">
                                 <span className="font-mono text-ok-ink text-[11px] shrink-0">{tl.time}</span>
-                                <span className="text-slate-300">{tl.event}</span>
+                                <span className="text-ink-2">{tl.event}</span>
                               </div>
                             ))}
                           </div>
@@ -402,14 +402,14 @@ export default function DoctorDashboard() {
                   ))}
                 </div>
               ) : (
-                <div className="p-4 rounded-xl bg-white/5 text-xs text-ink-3">
+                <div className="p-4 rounded-xl bg-well text-xs text-ink-3">
                   Initial consultation chart active. First day progress note being compiled.
                 </div>
               )}
             </div>
 
             {/* Persistent Clinical Review, Prescriptions & Visit Notes (Doc / Image / Text) */}
-            <div className="pt-3 border-t border-white/10">
+            <div className="pt-3 border-t border-line">
               <PatientClinicalReviewPanel
                 patient={selectedPatient}
                 initialMode="VISIT_NOTE"

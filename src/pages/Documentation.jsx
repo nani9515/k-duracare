@@ -40,7 +40,7 @@ export default function Documentation() {
             className="inline-flex items-center gap-2 rounded-xl bg-accent hover:bg-accent text-on-accent px-4 py-2 text-xs font-semibold shadow-xs transition-all"
           >
             <span>Open Standalone Web Portal</span>
-            <ExternalLink className="w-3.5 h-3.5 text-[#B7DAD7]" />
+            <ExternalLink className="w-3.5 h-3.5 text-accent-ink" />
           </a>
         </div>
       </div>
@@ -191,7 +191,7 @@ export default function Documentation() {
         )}
 
         {activeTab === 'deployment' && (
-          <div className="space-y-3 font-mono text-xs bg-[#212B30] text-gray-100 p-4 rounded-xl">
+          <div className="space-y-3 font-mono text-xs bg-[#212B30] text-ink p-4 rounded-xl">
             <div className="text-accent-ink">// Development Command</div>
             <div className="text-ok-ink">npm run dev</div>
             <div className="text-accent-ink pt-2">// Production Build</div>

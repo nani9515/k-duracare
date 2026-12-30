@@ -120,7 +120,7 @@ export default function ChargeMaster() {
       {/* Header & Title */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-accent-ink tracking-tight">Hospital Service & Charge Master</h1>
+          <h1 className="text-2xl font-bold text-ink tracking-tight">Hospital Service & Charge Master</h1>
           <p className="text-sm text-ink-2">
             Kanaka Durga Hospital Master Tariff: Multi-Tier Pricing (Standard, Aarogyasri Trust, Insurance TPA) & GST Rules
           </p>

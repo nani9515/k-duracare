@@ -155,7 +155,7 @@ export default function BillingDashboard() {
       {/* Title & Navigation */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-accent-ink tracking-tight">Billing & Patient Financial Accounts</h1>
+          <h1 className="text-2xl font-bold text-ink tracking-tight">Billing & Patient Financial Accounts</h1>
           <p className="text-sm text-ink-2">
             Kanaka Durga Hospital Inpatient Ledgers, Advance Collections, Running Interims & Final Tax Invoices
           </p>
@@ -359,7 +359,7 @@ export default function BillingDashboard() {
                           </button>
                           <button
                             onClick={() => handleGenerateBill(adm, 'Final')}
-                            className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-900 text-white hover:bg-slate-800"
+                            className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-accent text-white hover:bg-slate-800"
                             title="Generate Final Tax Invoice"
                           >
                             Final Bill

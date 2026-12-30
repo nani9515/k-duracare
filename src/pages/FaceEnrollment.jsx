@@ -339,7 +339,7 @@ export default function FaceEnrollment() {
             onClick={() => navigate('/attendance/face')}
             className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-on-accent shadow-sm hover:bg-accent transition-all cursor-pointer"
           >
-            <Camera className="h-4 w-4 text-[#B7DAD7]" />
+            <Camera className="h-4 w-4 text-accent-ink" />
             Launch FRS Attendance
           </button>
         </div>
@@ -471,7 +471,7 @@ export default function FaceEnrollment() {
                   <img
                     src={selectedEmployee.photo || '/images/user/user-01.jpg'}
                     alt={selectedEmployee.name}
-                    className="h-14 w-14 rounded-2xl object-cover border-2 border-white shadow-sm shrink-0"
+                    className="h-14 w-14 rounded-2xl object-cover border-2 border-line shadow-sm shrink-0"
                     onError={(e) => {
                       e.currentTarget.src = '/images/user/user-01.jpg';
                     }}
@@ -588,7 +588,7 @@ export default function FaceEnrollment() {
                 }
                 className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-bold text-on-accent shadow-sm hover:bg-accent disabled:opacity-50 cursor-pointer"
               >
-                <Camera className="h-4 w-4 text-[#B7DAD7]" />
+                <Camera className="h-4 w-4 text-accent-ink" />
                 {capturing
                   ? 'Extracting 128-D Embedding...'
                   : `Capture Sample #${samples.length + 1}`}
@@ -672,7 +672,7 @@ export default function FaceEnrollment() {
                 </>
               ) : (
                 <>
-                  <ShieldCheck className="h-4 w-4 text-[#B7DAD7]" />
+                  <ShieldCheck className="h-4 w-4 text-accent-ink" />
                   {allowUpdateWorkflow
                     ? 'Authorize & Update Biometric Registration'
                     : 'Save Biometric Registration'}
@@ -698,7 +698,7 @@ export default function FaceEnrollment() {
               onClick={() => setActiveTab('enroll')}
               className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-bold text-on-accent hover:bg-accent cursor-pointer"
             >
-              <Camera className="h-3.5 w-3.5 text-[#B7DAD7]" />
+              <Camera className="h-3.5 w-3.5 text-accent-ink" />
               Enroll New Face
             </button>
           </div>

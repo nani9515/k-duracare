@@ -100,7 +100,7 @@ function CameraFeedCard({ camera, onClick }) {
         </div>
         {camera.aiActive && (
           <div className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-accent px-1.5 py-0.5 backdrop-blur-sm">
-            <Sparkles className="h-2.5 w-2.5 text-[#B7DAD7]" />
+            <Sparkles className="h-2.5 w-2.5 text-accent-ink" />
             <span className="text-[7px] font-bold uppercase tracking-wide text-white">AI</span>
           </div>
         )}
