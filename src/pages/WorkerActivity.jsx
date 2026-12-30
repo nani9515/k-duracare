@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   Activity, Video, Users, Clock, AlertTriangle, Sparkles, MapPin, Shield,
   CheckCircle, ArrowRight, Eye, Filter, Search, Check, X, Info, Flame,
@@ -31,7 +32,18 @@ const tooltipStyle = {
 };
 
 export default function WorkerActivity() {
-  const [activeTab, setActiveTab] = useState('overview');
+  const location = useLocation();
+  const [activeTab, setActiveTab] = useState(() => {
+    if (location.pathname.includes('/presence')) return 'heatmap';
+    if (location.pathname.includes('/patterns')) return 'shifts';
+    return 'overview';
+  });
+
+  useEffect(() => {
+    if (location.pathname.includes('/presence')) setActiveTab('heatmap');
+    else if (location.pathname.includes('/patterns')) setActiveTab('shifts');
+    else if (location.pathname === '/activity') setActiveTab('overview');
+  }, [location.pathname]);
   const [selectedCamera, setSelectedCamera] = useState(LIVE_CAMERA_SUBJECTS[0]);
   const [idleEvents, setIdleEvents] = useState(IDLE_EVENTS_LOG);
   const [interactions, setInteractions] = useState(POSSIBLE_GROUP_INTERACTIONS);

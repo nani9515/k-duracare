@@ -58,8 +58,20 @@ const statuses = ['Active', 'Active', 'Active', 'Active', 'Active', 'Active', 'A
 const bloodGroups = ['A+', 'B+', 'O+', 'AB+', 'A-', 'B-', 'O-', 'AB-'];
 const employmentTypes = ['Permanent', 'Permanent', 'Permanent', 'Contract', 'Probation'];
 
-function getRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-function getRandomInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+// Deterministic PRNG (Mulberry32) so synthetic workforce data is reproducible across reloads
+function createSeededRandom(seed) {
+  let a = seed;
+  return function () {
+    let t = (a += 0x6D2B79F5);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const seededRand = createSeededRandom(20260920);
+
+function getRandom(arr) { return arr[Math.floor(seededRand() * arr.length)]; }
+function getRandomInt(min, max) { return Math.floor(seededRand() * (max - min + 1)) + min; }
 function padNum(n) { return String(n).padStart(4, '0'); }
 
 export const employees = [];
@@ -95,7 +107,7 @@ departments.forEach(dept => {
       phone: `9${getRandomInt(100000000, 999999999)}`,
       email: `${firstName.toLowerCase()}.${lastName.toLowerCase()}@kduracare.in`,
       bloodGroup: getRandom(bloodGroups),
-      gender: Math.random() > 0.5 ? 'Male' : 'Female',
+      gender: seededRand() > 0.5 ? 'Male' : 'Female',
       address: `Flat ${getRandomInt(1, 500)}, ${getRandom(['MG Road', 'Station Road', 'Park Lane', 'NH 16', 'Nehru Nagar'])}, Vijayawada`,
       emergencyContact: `9${getRandomInt(100000000, 999999999)}`,
       attendancePercent: getRandomInt(78, 100),

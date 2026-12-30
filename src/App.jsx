@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Component, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { ThemeProvider } from './context/ThemeContext';
@@ -42,10 +42,46 @@ function ProtectedRoute({ module, children }) {
   return children;
 }
 
+class AppErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen flex items-center justify-center p-6 bg-gray-50 dark:bg-gray-900">
+          <div className="max-w-md w-full rounded-2xl border border-rose-200 bg-white p-6 text-center shadow-lg dark:border-rose-500/30 dark:bg-gray-800">
+            <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-2">Something went wrong</h2>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
+              {this.state.error?.message || 'An unexpected rendering error occurred.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                this.setState({ hasError: false, error: null });
+                window.location.assign('/dashboard');
+              }}
+              className="btn-primary text-xs px-4 py-2"
+            >
+              Return to Dashboard
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function App() {
   return (
     <ThemeProvider>
-      <BrowserRouter>
+      <AppErrorBoundary>
+        <BrowserRouter>
         <ScrollToTop />
         <AuthProvider>
           <Toaster
@@ -123,6 +159,7 @@ export default function App() {
         </Routes>
       </AuthProvider>
     </BrowserRouter>
+    </AppErrorBoundary>
   </ThemeProvider>
 );
 }

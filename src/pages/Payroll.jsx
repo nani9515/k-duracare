@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Wallet, Users, Download, Sparkles, CheckCircle, AlertTriangle, Eye, Printer, X } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { employees } from '../data/employees';
@@ -31,7 +32,7 @@ const TREND_DATA = [
 ];
 
 function PayslipModal({ emp, onClose }) {
-  const struct = SALARY_STRUCTURES[2];
+  const struct = emp?.struct || SALARY_STRUCTURES[2];
   const handlePrint = () => {
     toast.success('Payslip queued for printing');
   };
@@ -158,7 +159,29 @@ function PayslipModal({ emp, onClose }) {
 
 export default function Payroll() {
   const { canProcessPayroll } = useAuth();
-  const [activeTab, setActiveTab]         = useState('structure');
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab]         = useState(() => {
+    if (location.pathname.includes('/process')) return 'process';
+    if (location.pathname.includes('/payslips')) return 'payslips';
+    if (location.pathname.includes('/reports')) return 'trends';
+    return 'structure';
+  });
+
+  useEffect(() => {
+    if (location.pathname.includes('/process')) setActiveTab('process');
+    else if (location.pathname.includes('/payslips')) setActiveTab('payslips');
+    else if (location.pathname.includes('/reports')) setActiveTab('trends');
+    else if (location.pathname.includes('/structure') || location.pathname === '/payroll') setActiveTab('structure');
+  }, [location.pathname]);
+
+  const handleTabChange = (tabId) => {
+    setActiveTab(tabId);
+    if (tabId === 'structure') navigate('/payroll/structure');
+    else if (tabId === 'process') navigate('/payroll/process');
+    else if (tabId === 'payslips') navigate('/payroll/payslips');
+    else if (tabId === 'trends') navigate('/payroll/reports');
+  };
   const [showPayslip, setShowPayslip]     = useState(false);
   const [selectedEmp, setSelectedEmp]     = useState(null);
   const [processing, setProcessing]       = useState(false);
@@ -234,7 +257,7 @@ export default function Payroll() {
                 ? 'bg-white text-brand-600 shadow-xs dark:bg-brand-500 dark:text-white'
                 : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
             }`}
-            onClick={() => setActiveTab(tab.id)}
+            onClick={() => handleTabChange(tab.id)}
           >
             {tab.label}
           </button>
@@ -430,7 +453,7 @@ export default function Payroll() {
                           variant="outline"
                           size="sm"
                           className="px-2 py-1"
-                          onClick={() => { setSelectedEmp(emp); setShowPayslip(true); }}
+                          onClick={() => { setSelectedEmp({ ...emp, struct }); setShowPayslip(true); }}
                         >
                           <Eye className="w-4 h-4" />
                         </Button>

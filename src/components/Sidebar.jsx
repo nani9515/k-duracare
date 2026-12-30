@@ -172,8 +172,8 @@ export default function Sidebar() {
           badge: 'AI',
           children: [
             { label: 'Operational overview', path: '/activity', module: 'activity' },
-            { label: 'Work-zone presence', path: '/activity', module: 'activity' },
-            { label: 'Coverage patterns', path: '/activity', module: 'activity' },
+            { label: 'Work-zone presence', path: '/activity/presence', module: 'activity' },
+            { label: 'Coverage patterns', path: '/activity/patterns', module: 'activity' },
           ],
         },
         {

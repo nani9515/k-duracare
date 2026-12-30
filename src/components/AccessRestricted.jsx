@@ -18,18 +18,19 @@ const MODULE_NAMES = {
 };
 
 const REQUIRED_ROLES = {
-  payroll: ['Super Administrator', 'HR Administrator'],
-  monitor: ['Super Administrator', 'Security Operator'],
-  activity: ['Super Administrator', 'Nursing Head', 'Security Operator'],
+  payroll: ['Super Administrator', 'Payroll Officer'],
+  monitor: ['Super Administrator', 'Security Supervisor'],
+  activity: ['Super Administrator', 'Security Supervisor'],
   settings: ['Super Administrator'],
-  audit: ['Super Administrator', 'Security Operator'],
-  workforce: ['Super Administrator', 'HR Administrator', 'Doctor / Consultant', 'Nursing Head'],
+  audit: ['Super Administrator'],
+  workforce: ['Super Administrator', 'HR Administrator', 'Department Head / HOD'],
   roles: ['Super Administrator', 'HR Administrator'],
-  departments: ['Super Administrator', 'HR Administrator', 'Nursing Head'],
-  analytics: ['Super Administrator', 'HR Administrator'],
-  shifts: ['Super Administrator', 'HR Administrator', 'Doctor / Consultant', 'Nursing Head', 'Staff Employee'],
-  leave: ['Super Administrator', 'HR Administrator', 'Doctor / Consultant', 'Nursing Head', 'Staff Employee'],
-  attendance: ['Super Administrator', 'HR Administrator', 'Doctor / Consultant', 'Nursing Head', 'Staff Employee'],
+  departments: ['Super Administrator', 'Hospital Administrator / Management', 'HR Administrator'],
+  analytics: ['Super Administrator', 'Hospital Administrator / Management', 'Department Head / HOD'],
+  reports: ['Super Administrator', 'Hospital Administrator / Management', 'HR Administrator', 'Payroll Officer', 'Housekeeping Supervisor', 'Security Supervisor', 'Attendance / HR Operations Officer', 'Department Head / HOD'],
+  shifts: ['Super Administrator', 'HR Administrator', 'Attendance / HR Operations Officer', 'Department Head / HOD'],
+  leave: ['Super Administrator', 'HR Administrator', 'Department Head / HOD'],
+  attendance: ['Super Administrator', 'HR Administrator', 'Attendance / HR Operations Officer'],
 };
 
 export default function AccessRestricted({ module }) {
@@ -102,7 +103,6 @@ export default function AccessRestricted({ module }) {
             <button
               onClick={() => {
                 switchRole(authorizedRoles[0]);
-                navigate(0); // Refresh route
               }}
               className="btn-primary text-xs px-5 py-2.5 flex items-center gap-2"
             >

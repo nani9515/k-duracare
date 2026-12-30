@@ -417,7 +417,7 @@ export default function Monitor() {
                     <div className="mb-2 flex flex-wrap items-center gap-2">
                       <Badge variant="light" color={ALERT_BADGE[alert.severity] || 'info'} size="sm">{alert.severity}</Badge>
                       <span className="text-sm font-bold text-gray-800 dark:text-white">{alert.type}</span>
-                      <span className="font-mono text-xs text-gray-400 dark:text-gray-500">{alert.cameraId}</span>
+                      <span className="font-mono text-xs text-gray-400 dark:text-gray-500">{alert.cameraId || alert.camera}</span>
                     </div>
                     <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">{alert.message}</p>
                     <div className="flex flex-wrap items-center gap-2 text-xs text-gray-400 dark:text-gray-500">

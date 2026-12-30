@@ -26,6 +26,7 @@ const CATEGORIZED_DEMO_USERS = [
       { id: 'admin', role: 'Super Administrator', email: 'admin@kduracare.in', name: 'Dr K. B. Chowdary', title: 'Medical Director', color: 'primary' },
       { id: 'management', role: 'Hospital Administrator / Management', email: 'management@kduracare.in', name: 'Sri P. Venkateswara Rao', title: 'Managing Director', color: 'info' },
       { id: 'hr', role: 'HR Administrator', email: 'hr@kduracare.in', name: 'Mrs. Sunitha Reddy', title: 'Head of HR', color: 'purple' },
+      { id: 'attendance', role: 'Attendance / HR Operations Officer', email: 'attendance@kduracare.in', name: 'Mrs. Sarala Devi', title: 'Attendance & Roster Officer', color: 'info' },
       { id: 'payroll', role: 'Payroll Officer', email: 'payroll@kduracare.in', name: 'Mr. Rajesh Varma', title: 'Senior Payroll Officer', color: 'warning' },
     ],
   },

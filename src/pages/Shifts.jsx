@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Clock, Users, Plus, Edit3, Save, X, ChevronLeft, ChevronRight, Calendar, Search } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { employees } from '../data/employees';
@@ -140,7 +141,26 @@ function EditShiftModal({ shift, onClose, onSave }) {
 
 export default function Shifts() {
   const { canManageShifts } = useAuth();
-  const [activeTab, setActiveTab] = useState('overview');
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState(() => {
+    if (location.pathname.includes('/roster')) return 'roster';
+    if (location.pathname.includes('/coverage')) return 'coverage';
+    return 'overview';
+  });
+
+  useEffect(() => {
+    if (location.pathname.includes('/roster')) setActiveTab('roster');
+    else if (location.pathname.includes('/coverage')) setActiveTab('coverage');
+    else if (location.pathname === '/shifts') setActiveTab('overview');
+  }, [location.pathname]);
+
+  const handleTabChange = (tabId) => {
+    setActiveTab(tabId);
+    if (tabId === 'overview') navigate('/shifts');
+    else if (tabId === 'roster') navigate('/shifts/roster');
+    else if (tabId === 'coverage') navigate('/shifts/coverage');
+  };
   const [shifts, setShifts] = useState(SHIFTS);
   const [editingShift, setEditingShift] = useState(null);
   const [weekOffset, setWeekOffset] = useState(0);
@@ -216,7 +236,7 @@ export default function Shifts() {
                 ? 'bg-white text-brand-600 shadow-xs dark:bg-brand-500 dark:text-white'
                 : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
             }`}
-            onClick={() => setActiveTab(tab.id)}
+            onClick={() => handleTabChange(tab.id)}
           >
             {tab.label}
           </button>

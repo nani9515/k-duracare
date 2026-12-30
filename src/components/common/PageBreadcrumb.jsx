@@ -1,7 +1,8 @@
 import { ChevronRight, Home } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
-export default function PageBreadcrumb({ pageTitle, items = [] }) {
+export default function PageBreadcrumb({ pageTitle, items = [], breadcrumbs = [] }) {
+  const crumbItems = items.length ? items : breadcrumbs;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
       <div>
@@ -23,7 +24,7 @@ export default function PageBreadcrumb({ pageTitle, items = [] }) {
             </Link>
           </li>
 
-          {items.map((item, index) => (
+          {crumbItems.map((item, index) => (
             <li key={index} className="flex items-center gap-1.5">
               <ChevronRight className="w-3 h-3 text-gray-400 dark:text-gray-600" />
               {item.path ? (
@@ -41,7 +42,7 @@ export default function PageBreadcrumb({ pageTitle, items = [] }) {
             </li>
           ))}
 
-          {!items.length && (
+          {!crumbItems.length && (
             <li className="flex items-center gap-1.5">
               <ChevronRight className="w-3 h-3 text-gray-400 dark:text-gray-600" />
               <span className="text-brand-500 dark:text-brand-400 font-medium">

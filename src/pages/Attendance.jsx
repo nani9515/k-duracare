@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   CheckCircle, XCircle, Clock, AlertTriangle, Search, Sparkles,
   Calendar, UserCheck, ChevronLeft, ChevronRight, Check, X, Download, RefreshCw, Filter
@@ -440,7 +441,26 @@ function AttendanceHistory() {
 // ── Main Attendance Component ─────────────────────────────────────────────────
 export default function Attendance() {
   const { canCorrectAttendance } = useAuth();
-  const [activeTab, setActiveTab]       = useState("today");
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab]       = useState(() => {
+    if (location.pathname.includes("/history")) return "history";
+    if (location.pathname.includes("/corrections")) return "corrections";
+    return "today";
+  });
+
+  useEffect(() => {
+    if (location.pathname.includes("/history")) setActiveTab("history");
+    else if (location.pathname.includes("/corrections")) setActiveTab("corrections");
+    else if (location.pathname === "/attendance") setActiveTab("today");
+  }, [location.pathname]);
+
+  const handleTabChange = (tabId) => {
+    setActiveTab(tabId);
+    if (tabId === "today") navigate("/attendance");
+    else if (tabId === "history") navigate("/attendance/history");
+    else if (tabId === "corrections") navigate("/attendance/corrections");
+  };
   const [search, setSearch]             = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [deptFilter, setDeptFilter]     = useState("All");
@@ -522,7 +542,7 @@ export default function Attendance() {
         {TABS.map(tab => (
           <button
             key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
+            onClick={() => handleTabChange(tab.id)}
             className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition-all ${
               activeTab === tab.id
                 ? "bg-white text-brand-600 shadow-xs dark:bg-brand-500 dark:text-white"

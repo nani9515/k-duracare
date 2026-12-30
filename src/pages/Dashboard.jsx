@@ -67,6 +67,7 @@ function Stat({ label, value, note, accent }) {
 
 /* ─── AI Chat Panel ─── */
 function AIChat() {
+  const { user } = useAuth();
   const [messages, setMessages] = useState([
     { role: 'assistant', content: "Hello — I'm **K-DuraCare AI**. Ask me about staffing, attendance, leave, payroll, or camera alerts." },
   ]);
@@ -95,7 +96,7 @@ function AIChat() {
     setMessages(p => [...p, { role: 'user', content: q }]);
     setLoading(true);
     try {
-      const reply = await askAI(q, historyRef.current);
+      const reply = await askAI(q, historyRef.current, user);
       historyRef.current = [...historyRef.current, { role: 'user', content: q }, { role: 'model', content: reply }];
       setMessages(p => [...p, { role: 'assistant', content: reply }]);
     } catch {
@@ -105,9 +106,18 @@ function AIChat() {
   };
 
   const render = (content) =>
-    content.split('\n').map((line, i) => (
-      <span key={i} className="block" dangerouslySetInnerHTML={{ __html: line.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') }} />
-    ));
+    content.split('\n').map((line, i) => {
+      const parts = line.split(/(\*\*.*?\*\*)/g);
+      return (
+        <span key={i} className="block">
+          {parts.map((part, j) =>
+            part.startsWith('**') && part.endsWith('**')
+              ? <strong key={j}>{part.slice(2, -2)}</strong>
+              : part
+          )}
+        </span>
+      );
+    });
 
   return (
     <div className="flex flex-col h-full min-h-[380px]">
@@ -361,7 +371,7 @@ export default function Dashboard() {
                 }`} />
                 <div className="min-w-0">
                   <p className="text-xs font-medium text-gray-700 dark:text-gray-200 leading-snug">{alert.type}</p>
-                  <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5 font-mono">{alert.cameraId} · {alert.time}</p>
+                  <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5 font-mono">{alert.cameraId || alert.camera} · {alert.time}</p>
                 </div>
               </div>
             ))}
