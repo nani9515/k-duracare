@@ -1,201 +1,518 @@
 import { useState } from 'react';
-import { Check, Megaphone, ShieldCheck, UserPlus } from 'lucide-react';
-import { toast } from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
-import { LAB_SAMPLES, OPD_QUEUE, OT_PROCEDURES, PHYSIO_SESSIONS } from '../../data/clinicalData';
-import { Avatar, Card, DataTable, Pill } from '../ui';
-import PatientForm from '../PatientForm';
-import { usePatients } from '../../data/patients';
-import { Link } from 'react-router-dom';
-import DashboardHero, { SHIFT, WorkRow } from './DashboardHero';
-import { cn } from '@/utils';
+import {
+  LAB_SAMPLES, OT_PROCEDURES, OPD_QUEUE, PHYSIO_SESSIONS
+} from '../../data/clinicalData';
+import {
+  FlaskConical, Scissors, UserCheck, Activity, Users, Clock, CheckCircle2,
+  AlertTriangle, PlusCircle, Search, ChevronRight, Check, X, ShieldAlert,
+  Stethoscope, Calendar
+} from 'lucide-react';
+import { toast } from 'react-hot-toast';
 
+// 1. OPD STAFF DASHBOARD
 export function OpdStaffDashboard() {
   const { user } = useAuth();
   const [queue, setQueue] = useState(OPD_QUEUE);
-  const [room, setRoom] = useState('All');
-  const rooms = ['All', ...new Set(OPD_QUEUE.map((q) => q.room))];
-  const shown = queue.filter((q) => room === 'All' || q.room === room);
-  const next = queue.find((q) => q.status !== 'In Consultation');
+  const [selectedRoom, setSelectedRoom] = useState('All');
 
-  const call = (entry) => {
-    setQueue((prev) => prev.map((q) => (q.token === entry.token ? { ...q, status: 'In Consultation' } : q)));
-    toast.success(`Token ${entry.token} called to ${entry.room}.`);
+  const handleCallNext = (token) => {
+    toast.success(`Token ${token} called to Consultation Room 102!`);
+    setQueue(prev => prev.map(q => q.token === token ? { ...q, status: 'In Consultation' } : q));
   };
 
   return (
-    <div className="space-y-5">
-      <DashboardHero title="Outpatient Department" detail={`${user?.title}, ground floor OPD wing. 3 consultants active.`} shift={SHIFT.A}
-        stats={[
-          { label: 'Registered today', value: 74, unit: 'patients' },
-          { label: 'In consultation', value: 3, unit: 'rooms', tone: 'info' },
-          { label: 'Waiting', value: 14, unit: 'people', tone: 'warn' },
-          { label: 'Average wait', value: 18, unit: 'minutes' },
-        ]} />
-      <div className="grid items-start gap-5 lg:grid-cols-[21rem_1fr]">
-        <section className="surface p-6 text-center lg:order-none">
-          <h2 className="font-semibold">Next to be seen</h2>
-          {next ? (
-            <>
-              <p className="mt-4 font-mono text-7xl font-semibold tracking-tight text-accent-ink">{next.token}</p>
-              <p className="mt-3 text-lg font-semibold">{next.patient}</p>
-              <p className="text-ink-2">{next.doctor}, {next.room}</p>
-              <button type="button" onClick={() => call(next)} className="btn-primary mt-6 min-h-13 w-full text-base"><Megaphone className="h-5 w-5" aria-hidden />Call {next.token}</button>
-            </>
-          ) : <p className="py-10 text-ink-2">Everyone in the queue has been called.</p>}
-        </section>
-        <Card title="Queue" flush action={<select aria-label="Filter by room" value={room} onChange={(e) => setRoom(e.target.value)} className="input-field w-auto">{rooms.map((r) => <option key={r} value={r}>{r === 'All' ? 'All rooms' : r}</option>)}</select>}>
-          <DataTable caption="Outpatient queue" rows={shown} rowKey={(q) => q.token} columns={[
-            { key: 'token', label: 'Token', render: (q) => <span className="whitespace-nowrap font-mono font-semibold">{q.token}</span> },
-            { key: 'patient', label: 'Patient', render: (q) => <><span className="block whitespace-nowrap font-semibold">{q.patient}</span><span className="text-xs text-ink-2">{q.age} yrs</span></> },
-            { key: 'doctor', label: 'Doctor', render: (q) => <><span className="block whitespace-nowrap">{q.doctor}</span><span className="text-xs text-ink-2">{q.room}</span></> },
-            { key: 'time', label: 'Registered', className: 'whitespace-nowrap' }, { key: 'fee', label: 'Fee', className: 'whitespace-nowrap' },
-            { key: 'status', label: 'Status', render: (q) => <Pill dot>{q.status}</Pill> },
-            { key: 'action', label: <span className="sr-only">Action</span>, render: (q) => (q.status === 'In Consultation' ? null : <button type="button" onClick={() => call(q)} aria-label={`Call ${q.token}`} className="btn-secondary btn-sm">Call</button>) },
-          ]} />
-        </Card>
+    <div className="space-y-6">
+      <div className="glass-card p-6" style={{ background: 'transparent' }}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-plum-ink bg-plum-soft border border-plum/35 px-2.5 py-0.5 rounded-full">
+              OPD Coordination & Triage
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight mt-1">
+              Outpatient Department (OPD)
+            </h1>
+            <p className="text-sm text-slate-300">
+              Coordinator: <span className="text-plum-ink font-semibold">{user?.name || 'Priya Nair'}</span> • Ground Floor OPD Wing
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <span className="text-xs font-bold px-3 py-1.5 rounded-xl bg-ok-soft text-ok-ink border border-ok/35">
+              3 Consultants Active
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/10">
+          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
+            <p className="text-xs text-ink-3">Today's Registered</p>
+            <p className="text-xl font-bold text-white mt-0.5">74 Patients</p>
+          </div>
+          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
+            <p className="text-xs text-ink-3">In Consultation</p>
+            <p className="text-xl font-bold text-plum-ink mt-0.5">3 Rooms</p>
+          </div>
+          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
+            <p className="text-xs text-ink-3">Waiting in Queue</p>
+            <p className="text-xl font-bold text-warn-ink mt-0.5">14 Waiting</p>
+          </div>
+          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
+            <p className="text-xs text-ink-3">Avg Wait Time</p>
+            <p className="text-xl font-bold text-ok-ink mt-0.5">18 mins</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="glass-card p-6 space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-bold text-white">Live Outpatient Queue</h2>
+          <span className="text-xs text-ink-3">Call tokens to respective consultation suites</span>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-white/5 text-slate-300 font-semibold border-b border-white/10">
+              <tr>
+                <th className="p-3">Token</th>
+                <th className="p-3">Patient Name</th>
+                <th className="p-3">Consulting Doctor</th>
+                <th className="p-3">Room</th>
+                <th className="p-3">Reg Time</th>
+                <th className="p-3">Fee Status</th>
+                <th className="p-3">Queue Status</th>
+                <th className="p-3">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5 text-slate-300">
+              {queue.map(q => (
+                <tr key={q.token} className="hover:bg-white/5">
+                  <td className="p-3 font-mono font-bold text-plum-ink">{q.token}</td>
+                  <td className="p-3 font-semibold text-white">{q.patient} ({q.age}y)</td>
+                  <td className="p-3 text-info-ink">{q.doctor}</td>
+                  <td className="p-3 font-mono">{q.room}</td>
+                  <td className="p-3 font-mono text-ink-3">{q.time}</td>
+                  <td className="p-3 text-ok-ink">{q.fee}</td>
+                  <td className="p-3">
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                      q.status === 'In Consultation' ? 'bg-plum-soft text-plum-ink' :
+                      q.status === 'Waiting (Next)' ? 'bg-warn-soft text-warn-ink animate-pulse' :
+                      'bg-white/10 text-slate-300'
+                    }`}>
+                      {q.status}
+                    </span>
+                  </td>
+                  <td className="p-3">
+                    <button
+                      onClick={() => handleCallNext(q.token)}
+                      className="px-3 py-1 rounded bg-plum-soft hover:bg-plum-soft text-plum-ink border border-plum/35 text-xs font-semibold"
+                    >
+                      Call Next
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
 }
 
+// 2. LABORATORY DASHBOARD
 export function LabStaffDashboard() {
   const { user } = useAuth();
   const [samples, setSamples] = useState(LAB_SAMPLES);
-  const complete = (id) => {
-    setSamples((prev) => prev.map((s) => (s.id === id ? { ...s, status: 'Completed', turnaround: 'Ready' } : s)));
-    toast.success(`Result for ${id} uploaded.`);
+
+  const handleMarkComplete = (id) => {
+    setSamples(prev => prev.map(s => s.id === id ? { ...s, status: 'Completed', turnaround: 'Ready' } : s));
+    toast.success(`Lab sample ${id} result uploaded to EHR!`);
   };
-  const ordered = [...samples].sort((a, b) => (a.status === 'Completed') - (b.status === 'Completed') || /STAT/.test(b.turnaround) - /STAT/.test(a.turnaround));
 
   return (
-    <div className="space-y-5">
-      <DashboardHero title="Diagnostic Laboratory" detail={`${user?.title}, NABL Certified. 28 tests today.`} shift={SHIFT.A}
-        stats={[
-          { label: 'Samples received', value: 28 },
-          { label: 'In progress', value: 6, tone: 'info' },
-          { label: 'STAT cardiac markers', value: 2, note: 'Critical', tone: 'crit' },
-          { label: 'Verified', value: 20, note: 'Ready to send', tone: 'ok' },
-        ]} />
-      <Card title="Samples" description="Urgent samples first" flush>
-        <ul className="divide-y divide-line">
-          {ordered.map((s) => {
-            const stat = /STAT/.test(s.turnaround);
-            return (
-              <WorkRow key={s.id} title={s.test} detail={`${s.patientName}, ${s.dept}`} meta={`${s.id}, requested by ${s.doctor}, ${s.sampleTime}`}
-                trailing={(
-                  <>
-                    <span className="text-sm tabular-nums text-ink-2">{stat ? '30 mins' : s.turnaround}</span>
-                    {stat && <Pill tone="crit">STAT</Pill>}<Pill dot>{s.status}</Pill>
-                    {s.status !== 'Completed'
-                      ? <button type="button" onClick={() => complete(s.id)} className={cn('min-w-32', stat ? 'btn-primary' : 'btn-secondary')}>Enter result</button>
-                      : <span className="flex min-w-32 items-center justify-center gap-1.5 text-sm font-semibold text-ok-ink"><Check className="h-4 w-4" aria-hidden />Signed off</span>}
-                  </>
-                )} />
-            );
-          })}
-        </ul>
-      </Card>
+    <div className="space-y-6">
+      <div className="glass-card p-6" style={{ background: 'transparent' }}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-info-ink bg-info-soft border border-info/35 px-2.5 py-0.5 rounded-full">
+              Biochemistry & Pathology Laboratory
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight mt-1">
+              Diagnostic Laboratory Center
+            </h1>
+            <p className="text-sm text-slate-300">
+              Lab Head: <span className="text-info-ink font-semibold">{user?.name || 'Mr. Venkat Kumar'}</span> • NABL Certified
+            </p>
+          </div>
+          <span className="text-xs font-bold px-3 py-1.5 rounded-xl bg-info-soft text-info-ink border border-info/35">
+            28 Tests Today
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/10">
+          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
+            <p className="text-xs text-ink-3">Samples Received</p>
+            <p className="text-xl font-bold text-white mt-0.5">28 Samples</p>
+          </div>
+          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
+            <p className="text-xs text-ink-3">Tests In Progress</p>
+            <p className="text-xl font-bold text-info-ink mt-0.5">6 Testing</p>
+          </div>
+          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
+            <p className="text-xs text-ink-3">STAT Cardiac Markers</p>
+            <p className="text-xl font-bold text-crit-ink mt-0.5">2 Critical</p>
+          </div>
+          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
+            <p className="text-xs text-ink-3">Completed & Verified</p>
+            <p className="text-xl font-bold text-ok-ink mt-0.5">20 Ready</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="glass-card p-6 space-y-4">
+        <h2 className="text-base font-bold text-white">Accessioned Investigation Samples</h2>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-white/5 text-slate-300 font-semibold border-b border-white/10">
+              <tr>
+                <th className="p-3">Sample ID</th>
+                <th className="p-3">Patient</th>
+                <th className="p-3">Requisitioned Test</th>
+                <th className="p-3">Referred By</th>
+                <th className="p-3">Accession Time</th>
+                <th className="p-3">Turnaround Time</th>
+                <th className="p-3">Status</th>
+                <th className="p-3">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5 text-slate-300">
+              {samples.map(s => (
+                <tr key={s.id} className="hover:bg-white/5">
+                  <td className="p-3 font-mono font-bold text-info-ink">{s.id}</td>
+                  <td className="p-3 font-semibold text-white">{s.patientName}</td>
+                  <td className="p-3 text-slate-200">{s.test}</td>
+                  <td className="p-3 text-info-ink">{s.doctor}</td>
+                  <td className="p-3 font-mono text-ink-3">{s.sampleTime}</td>
+                  <td className="p-3 font-mono text-warn-ink">{s.turnaround}</td>
+                  <td className="p-3">
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                      s.status === 'Completed' ? 'bg-ok-soft text-ok-ink' :
+                      s.status === 'Processing' ? 'bg-crit-soft text-crit-ink animate-pulse' :
+                      'bg-info-soft text-info-ink'
+                    }`}>
+                      {s.status}
+                    </span>
+                  </td>
+                  <td className="p-3">
+                    {s.status !== 'Completed' ? (
+                      <button
+                        onClick={() => handleMarkComplete(s.id)}
+                        className="px-3 py-1 rounded bg-info-soft hover:bg-info-soft text-info-ink border border-info/35 text-xs font-semibold"
+                      >
+                        Enter Result
+                      </button>
+                    ) : (
+                      <span className="text-[10px] text-ok-ink font-semibold">✓ Signed Off</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   );
 }
 
+// 3. OT STAFF DASHBOARD
 export function OtStaffDashboard() {
   const { user } = useAuth();
   return (
-    <div className="space-y-5">
-      <DashboardHero title="Operation Theatre Complex" detail={`${user?.title}. 2 modular operating suites, 3 surgeries scheduled.`} shift={SHIFT.G}
-        stats={[
-          { label: 'Procedures today', value: 3, unit: 'cases' },
-          { label: 'OT-1', value: 'Sterile', note: 'Post-op, ready', tone: 'ok' },
-          { label: 'OT-2', value: 'In prep', note: 'Patient being prepared', tone: 'warn' },
-          { label: 'Autoclave', value: '134°C', note: 'Certified', tone: 'info' },
-        ]} />
-      <Card title="Today’s theatre list" flush>
-        <ol className="divide-y divide-line">
-          {OT_PROCEDURES.map((p) => (
-            <li key={p.id} className="grid gap-x-8 gap-y-3 px-5 py-6 sm:px-6 md:grid-cols-[11rem_1fr_auto]">
-              <div><p className="text-xl font-semibold tabular-nums">{p.time.split(' – ')[0]}</p><p className="text-sm text-ink-2">until {p.time.split(' – ')[1]}</p><p className="mt-1 text-sm font-medium">{p.room}</p></div>
-              <div><h3 className="text-lg font-semibold">{p.procedure}</h3>
-                <dl className="mt-2 grid gap-x-8 gap-y-1.5 text-sm sm:grid-cols-2">{[['Patient', p.patientName], ['Surgeon', p.surgeon], ['Anaesthesia', p.anesthesiologist], ['Team', p.team]].map(([k, v]) => <div key={k} className="flex gap-2"><dt className="w-24 shrink-0 text-ink-2">{k}</dt><dd className="font-medium">{v}</dd></div>)}</dl>
+    <div className="space-y-6">
+      <div className="glass-card p-6" style={{ background: 'transparent' }}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-pink-400 bg-pink-500/10 border border-pink-500/20 px-2.5 py-0.5 rounded-full">
+              Surgical Suites & Anaesthesia
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight mt-1">
+              Operation Theatre (OT) Complex
+            </h1>
+            <p className="text-sm text-slate-300">
+              OT Lead: <span className="text-pink-300 font-semibold">{user?.name || 'Dr. Anand Sharma'}</span> • 2 Modular Operating Suites
+            </p>
+          </div>
+          <span className="text-xs font-bold px-3 py-1.5 rounded-xl bg-pink-500/20 text-pink-300 border border-pink-500/30">
+            3 Surgeries Scheduled
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/10">
+          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
+            <p className="text-xs text-ink-3">Total Procedures</p>
+            <p className="text-xl font-bold text-white mt-0.5">3 Cases</p>
+          </div>
+          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
+            <p className="text-xs text-ink-3">OT-1 Status</p>
+            <p className="text-xl font-bold text-ok-ink mt-0.5">Post-Op Sterile</p>
+          </div>
+          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
+            <p className="text-xs text-ink-3">OT-2 Status</p>
+            <p className="text-xl font-bold text-warn-ink mt-0.5">Patient In Prep</p>
+          </div>
+          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
+            <p className="text-xs text-ink-3">Autoclave Status</p>
+            <p className="text-xl font-bold text-info-ink mt-0.5">134°C Certified</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="glass-card p-6 space-y-4">
+        <h2 className="text-base font-bold text-white">Today's Surgical Procedures</h2>
+        <div className="space-y-3">
+          {OT_PROCEDURES.map(proc => (
+            <div key={proc.id} className="p-4 rounded-xl bg-white/5 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-mono font-bold text-pink-400">{proc.id}</span>
+                  <span className="text-xs font-bold text-white">{proc.room}</span>
+                  <span className="text-[10px] text-ink-3 font-mono">{proc.time}</span>
+                </div>
+                <h3 className="text-sm font-bold text-white mt-1">{proc.procedure}</h3>
+                <p className="text-xs text-slate-300">Patient: <span className="font-semibold text-white">{proc.patientName}</span> • Surgeon: <span className="text-pink-300">{proc.surgeon}</span></p>
+                <p className="text-[11px] text-ink-3 mt-0.5">Anaesthesia: {proc.anesthesiologist} • OT Team: {proc.team}</p>
               </div>
-              <div className="flex items-start gap-3 md:flex-col md:items-end"><Pill dot>{p.status}</Pill><span className="text-xs text-ink-2">{p.id}</span></div>
-            </li>
+
+              <span className={`px-3 py-1 rounded-full text-xs font-bold self-start sm:self-auto ${
+                proc.status === 'Completed' ? 'bg-ok-soft text-ok-ink' :
+                proc.status === 'In Prep' ? 'bg-warn-soft text-warn-ink animate-pulse' :
+                'bg-info-soft text-info-ink'
+              }`}>
+                {proc.status}
+              </span>
+            </div>
           ))}
-        </ol>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }
 
+// 4. PHYSIOTHERAPY DASHBOARD
 export function PhysioStaffDashboard() {
   const { user } = useAuth();
   return (
-    <div className="space-y-5">
-      <DashboardHero title="Physiotherapy and Rehab" detail={`${user?.title}, inpatient and outpatient`} shift={SHIFT.G}
-        stats={[{ label: 'Sessions today', value: 3 }, { label: 'Bedside visits', value: 1, note: 'Ward B patient', tone: 'ok' }, { label: 'Rehab clinic', value: 2, unit: 'patients', tone: 'info' }]} />
-      <Card title="Sessions" flush>
-        <ul className="divide-y divide-line">
-          {PHYSIO_SESSIONS.map((s) => {
-            const [, n, total] = s.sessionNum.match(/(\d+) of (\d+)/);
-            return (
-              <WorkRow key={s.id} lead={<span className="w-24 text-lg font-semibold tabular-nums">{s.time}</span>} title={`${s.patient}, ${s.age}`} detail={s.plan} meta={s.id}
-                trailing={(
-                  <>
-                    <span className="flex items-center gap-1" role="img" aria-label={s.sessionNum}>{Array.from({ length: Number(total) }, (_, i) => <span key={i} className={cn('h-5 w-1.5 rounded-full', i < n ? 'bg-accent' : 'bg-well-2')} />)}</span>
-                    <span className="w-28 text-sm text-ink-2">{s.sessionNum}</span><Pill dot>{s.status}</Pill>
-                  </>
-                )} />
-            );
-          })}
-        </ul>
-      </Card>
+    <div className="space-y-6">
+      <div className="glass-card p-6" style={{ background: 'transparent' }}>
+        <span className="text-xs font-bold uppercase tracking-wider text-ok-ink bg-ok-soft border border-ok/35 px-2.5 py-0.5 rounded-full">
+          Rehabilitation & Physical Therapy
+        </span>
+        <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight mt-1">
+          Physiotherapy & Mobility Care
+        </h1>
+        <p className="text-sm text-slate-300">
+          Lead Therapist: <span className="text-ok-ink font-semibold">{user?.name || 'Mr. Ravi Teja'}</span> • Inpatient & Outpatient Rehab
+        </p>
+
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mt-6 pt-5 border-t border-white/10">
+          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
+            <p className="text-xs text-ink-3">Assigned Sessions Today</p>
+            <p className="text-xl font-bold text-white mt-0.5">3 Sessions</p>
+          </div>
+          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
+            <p className="text-xs text-ink-3">Inpatient Bedside Visits</p>
+            <p className="text-xl font-bold text-ok-ink mt-0.5">1 Ward B Patient</p>
+          </div>
+          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
+            <p className="text-xs text-ink-3">OPD Rehab Clinic</p>
+            <p className="text-xl font-bold text-info-ink mt-0.5">2 Patients</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="glass-card p-6 space-y-4">
+        <h2 className="text-base font-bold text-white">Scheduled Rehabilitation Sessions</h2>
+        <div className="space-y-3">
+          {PHYSIO_SESSIONS.map(s => (
+            <div key={s.id} className="p-4 rounded-xl bg-white/5 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <span className="text-xs font-mono font-bold text-ok-ink">{s.id}</span>
+                <h3 className="text-sm font-bold text-white mt-0.5">{s.patient} ({s.age}y)</h3>
+                <p className="text-xs text-slate-300 font-semibold">{s.plan}</p>
+                <p className="text-[11px] text-ink-3 mt-0.5">{s.sessionNum} • Scheduled at {s.time}</p>
+              </div>
+              <span className="px-3 py-1 rounded-full text-xs font-bold bg-ok-soft text-ok-ink border border-ok/35">
+                {s.status}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
 
-const DOCTORS = [
-  { doctor: 'Dr. Ravi Shankar', dept: 'Cardiology', room: 'Room 102', status: 'Available', tone: 'ok' },
-  { doctor: 'Dr. Anand Sharma', dept: 'General Surgery', room: 'Room 103 / OT', status: 'In OT 1', tone: 'warn' },
-  { doctor: 'Dr. Srinivas Rao', dept: 'General Medicine', room: 'Room 104', status: 'Available', tone: 'ok' },
-  { doctor: 'Dr. Ramesh Babu', dept: 'Critical Care / ICU', room: 'ICU Block', status: 'In Round', tone: 'info' },
-  { doctor: 'Dr. Sarala Devi', dept: 'Obstetrics & Gynae', room: 'Room 201', status: 'Available', tone: 'ok' },
-  { doctor: 'Mr. Ravi Teja', dept: 'Physiotherapy', room: 'Physio Bay 1', status: 'Available', tone: 'ok' },
-];
-
+// 5. RECEPTION DASHBOARD (Strictly NO Clinical / NO Payroll)
 export function ReceptionDashboard() {
-  const [open, setOpen] = useState(false);
-  const patients = usePatients();
-  const today = new Date().toLocaleDateString('en-CA');
-  const issued = patients.filter((p) => p.registeredAt.startsWith(today));
+  const { user } = useAuth();
+  const [showRegModal, setShowRegModal] = useState(false);
+  const [newPtName, setNewPtName] = useState('');
+  const [newPtPhone, setNewPtPhone] = useState('');
+  const [newPtDoc, setNewPtDoc] = useState('Dr. Ravi Shankar (Cardiology)');
+
+  const handleRegisterPatient = (e) => {
+    e.preventDefault();
+    setShowRegModal(false);
+    toast.success(`Patient "${newPtName}" registered! Token T-06 generated for Consultation Room.`);
+    setNewPtName('');
+    setNewPtPhone('');
+  };
 
   return (
-    <div className="space-y-5">
-      <DashboardHero title="Front desk" detail="Main lobby" shift={SHIFT.G}
-        action={<button type="button" onClick={() => setOpen(true)} className="btn-primary min-h-13 px-6 text-base"><UserPlus className="h-5 w-5" aria-hidden />Register a patient</button>}
-        stats={[
-          { label: 'Checked in today', value: 84 + issued.length },
-          { label: 'Active tokens', value: 14 + issued.length, tone: 'info' },
-          { label: 'Doctors on duty', value: 18, tone: 'ok' },
-          { label: 'Beds free', value: 16 },
-        ]} />
-      {issued.length > 0 && (
-        <Card title="Registered today" action={<Link to="/patients" className="btn-secondary btn-sm">All patients</Link>} flush><ul className="divide-y divide-line">{issued.map((t) => <WorkRow key={t.uhid} lead={<span className="font-mono text-2xl font-semibold text-accent-ink">{t.token}</span>} title={t.name} detail={`${t.doctor}, ${t.uhid}`} trailing={<Pill tone="ok" dot>Registered</Pill>} />)}</ul></Card>
-      )}
-      <Card title="Doctors today" description="Who is free, and where to send people">
-        <ul className="grid gap-x-10 sm:grid-cols-2 xl:grid-cols-3">
-          {DOCTORS.map((d) => (
-            <li key={d.doctor} className="flex items-center gap-4 border-t border-line py-4">
-              <Avatar name={d.doctor} tone={d.tone} />
-              <span className="min-w-0 flex-1"><span className="block font-semibold">{d.doctor}</span><span className="block text-sm text-ink-2">{d.dept}, {d.room}</span></span>
-              <Pill tone={d.tone} dot>{d.status}</Pill>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <p className="flex items-start gap-3 px-2 text-sm text-ink-2"><ShieldCheck className="mt-0.5 h-4.5 w-4.5 shrink-0" aria-hidden />The front desk sees registration, appointments and rooms. Diagnoses, medication charts and staff pay stay with the teams that need them, to protect patient confidentiality and NABH compliance.</p>
+    <div className="space-y-6">
+      <div className="glass-card p-6" style={{ background: 'transparent' }}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-info-ink bg-info-soft border border-info/35 px-2.5 py-0.5 rounded-full">
+              Hospital Front Desk & Admissions
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight mt-1">
+              Reception & Patient Registration
+            </h1>
+            <p className="text-sm text-slate-300">
+              Front Desk Executive: <span className="text-info-ink font-semibold">{user?.name || 'Mrs. Priya Sharma'}</span> • Main Lobby
+            </p>
+          </div>
+          <button
+            onClick={() => setShowRegModal(true)}
+            className="px-4 py-2.5 rounded-xl bg-info hover:bg-info text-ink font-bold text-xs flex items-center gap-1.5 shadow-lg"
+          >
+            <PlusCircle className="w-4 h-4" /> Register New Patient
+          </button>
+        </div>
 
-      {open && <PatientForm onClose={() => setOpen(false)} />}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/10">
+          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
+            <p className="text-xs text-ink-3">Total Check-Ins</p>
+            <p className="text-xl font-bold text-white mt-0.5">84 Today</p>
+          </div>
+          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
+            <p className="text-xs text-ink-3">OP Tokens Active</p>
+            <p className="text-xl font-bold text-info-ink mt-0.5">14 Tokens</p>
+          </div>
+          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
+            <p className="text-xs text-ink-3">Available Doctors</p>
+            <p className="text-xl font-bold text-ok-ink mt-0.5">18 On Duty</p>
+          </div>
+          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
+            <p className="text-xs text-ink-3">Bed Availability</p>
+            <p className="text-xl font-bold text-plum-ink mt-0.5">16 Beds Free</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Doctor Availability Board */}
+      <div className="glass-card p-6 space-y-4">
+        <h2 className="text-base font-bold text-white">Physician On-Duty & Room Directory</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {[
+            { doctor: 'Dr. Ravi Shankar', dept: 'Cardiology', room: 'Room 102', status: 'Available', color: 'text-ok-ink' },
+            { doctor: 'Dr. Anand Sharma', dept: 'General Surgery', room: 'Room 103 / OT', status: 'In OT 1', color: 'text-warn-ink' },
+            { doctor: 'Dr. Srinivas Rao', dept: 'General Medicine', room: 'Room 104', status: 'Available', color: 'text-ok-ink' },
+            { doctor: 'Dr. Ramesh Babu', dept: 'Critical Care / ICU', room: 'ICU Block', status: 'In Round', color: 'text-info-ink' },
+            { doctor: 'Dr. Sarala Devi', dept: 'Obstetrics & Gynae', room: 'Room 201', status: 'Available', color: 'text-ok-ink' },
+            { doctor: 'Mr. Ravi Teja', dept: 'Physiotherapy', room: 'Physio Bay 1', status: 'Available', color: 'text-ok-ink' },
+          ].map((doc, i) => (
+            <div key={i} className="p-3.5 rounded-xl bg-white/5 border border-white/5 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-bold text-white">{doc.doctor}</p>
+                <p className="text-[11px] text-ink-3">{doc.dept} • {doc.room}</p>
+              </div>
+              <span className={`text-[10px] font-bold ${doc.color}`}>
+                ● {doc.status}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Access Restriction Notice (Mandatory Requirement) */}
+      <div className="p-4 rounded-xl bg-white/5 border border-white/10 text-xs text-ink-3 flex items-start gap-2.5">
+        <ShieldAlert className="w-4 h-4 text-info-ink shrink-0 mt-0.5" />
+        <span>
+          <strong>Data Scope Protection:</strong> Reception clearance is limited to registration, appointments, and room allocation. Clinical diagnosis, physician medication charts, and staff payroll are restricted to ensure patient confidentiality and NABH compliance.
+        </span>
+      </div>
+
+      {/* Register Patient Modal */}
+      {showRegModal && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="glass-card max-w-md w-full p-6 space-y-4 border border-white/20">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Register New Patient</h3>
+              <button onClick={() => setShowRegModal(false)} className="p-1 rounded-lg text-ink-3 hover:text-white">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleRegisterPatient} className="space-y-3 text-xs">
+              <div>
+                <label className="block text-slate-300 mb-1">Patient Full Name</label>
+                <input
+                  type="text"
+                  value={newPtName}
+                  onChange={e => setNewPtName(e.target.value)}
+                  placeholder="e.g. S. Venkataramana"
+                  className="w-full p-2.5 rounded-xl bg-white/10 border border-white/10 text-white"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-300 mb-1">Contact Phone</label>
+                <input
+                  type="text"
+                  value={newPtPhone}
+                  onChange={e => setNewPtPhone(e.target.value)}
+                  placeholder="+91 98765 43210"
+                  className="w-full p-2.5 rounded-xl bg-white/10 border border-white/10 text-white font-mono"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-300 mb-1">Consulting Department</label>
+                <select
+                  value={newPtDoc}
+                  onChange={e => setNewPtDoc(e.target.value)}
+                  className="w-full p-2.5 rounded-xl bg-white/10 border border-white/10 text-white"
+                >
+                  <option value="Dr. Ravi Shankar (Cardiology)" className="bg-slate-900">Dr. Ravi Shankar (Cardiology - Room 102)</option>
+                  <option value="Dr. Srinivas Rao (General Medicine)" className="bg-slate-900">Dr. Srinivas Rao (General Medicine - Room 104)</option>
+                  <option value="Dr. Sarala Devi (Gynaecology)" className="bg-slate-900">Dr. Sarala Devi (Gynaecology - Room 201)</option>
+                </select>
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowRegModal(false)}
+                  className="flex-1 py-2.5 rounded-xl bg-white/5 text-slate-300"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 py-2.5 rounded-xl bg-info text-ink font-bold"
+                >
+                  Issue OP Token
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -218,9 +218,7 @@ export const NURSING_TASKS = [
   { id: 'NT-103', patientId: 'PT-1024', bed: 'Ward B - Bed 04', task: 'Nebulization with Duolin', type: 'Respiratory', due: '12:00 PM', status: 'Scheduled', nurse: 'Sister Mary' },
   { id: 'NT-104', patientId: 'PT-1028', bed: 'ICU - Bed 02', task: 'Endotracheal Suctioning & Oral Care', type: 'Critical Care', due: '11:15 AM', status: 'Pending', nurse: 'Kavitha Nair' },
   { id: 'NT-105', patientId: 'PT-1027', bed: 'OT Recovery - Bed 01', task: 'Surgical Site Inspection & Dressing Check', type: 'Post-Op', due: '11:30 AM', status: 'Completed', nurse: 'Sister Anusha' },
-  { id: 'NT-106', patientId: 'PT-1025', bed: 'ICU - Bed 08', task: 'Send Repeat Troponin Sample to Lab', type: 'Investigation', due: '01:00 PM', status: 'Scheduled', nurse: 'Kavitha Nair' },
-  { id: 'NT-107', patientId: 'PT-1024', bed: 'Ward B - Bed 04', task: 'Check vitals (every 4 hours)', type: 'Vitals', due: '11:00 AM', status: 'Pending', nurse: 'Sister Mary' },
-  { id: 'NT-108', patientId: 'PT-1024', bed: 'Ward B - Bed 04', task: 'Give Tab Azithromycin 500mg', type: 'Medication', due: '02:00 PM', status: 'Scheduled', nurse: 'Sister Mary' }
+  { id: 'NT-106', patientId: 'PT-1025', bed: 'ICU - Bed 08', task: 'Send Repeat Troponin Sample to Lab', type: 'Investigation', due: '01:00 PM', status: 'Scheduled', nurse: 'Kavitha Nair' }
 ];
 
 // Lab Investigations / Workload

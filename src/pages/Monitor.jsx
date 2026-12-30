@@ -1,126 +1,392 @@
-import { useState } from 'react';
-import { Check, RefreshCw, Settings, ShieldCheck, Users, Video } from 'lucide-react';
-import { toast } from 'react-hot-toast';
+import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
+import { Video, WifiOff, Sparkles, AlertTriangle, Settings, RefreshCw, Search, Shield, CheckCircle } from 'lucide-react';
 import { cameras, cameraAlerts } from '../data/cameras';
-import { useAuth } from '../context/AuthContext';
-import CameraFeed from '../components/CameraFeed';
+import { toast } from 'react-hot-toast';
 import PageBreadcrumb from '../components/common/PageBreadcrumb';
-import { EmptyState, Field, Modal, Pill, Ring, Segmented, StatStrip, Switch, TabPanel, Tabs } from '../components/ui';
-import { Pick, SearchBox, usePager, useRouteTab } from '../components/ui/extras';
-import { cn } from '@/utils';
+import Badge from '../components/ui/badge/Badge';
+import Button from '../components/ui/button/Button';
 
-const PATHS = { cameras: '/monitor/cameras', alerts: '/monitor/alerts', zones: '/monitor/zones' };
-const STATUS = { Online: 'ok', Degraded: 'warn', Offline: 'crit' };
-const SEVERITY = { Critical: 'crit', High: 'warn', Medium: 'warn', Low: 'info' };
-const SIZE = { large: 'md:grid-cols-2', medium: 'sm:grid-cols-2 xl:grid-cols-3', small: 'grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5' };
-// Zone figures are counted from the camera list, so the two can never disagree.
-const ZONES = [
-  ['Operation theatre', ['OT_ENTRANCE', 'OTC'], 'Critical'], ['ICU and critical care', ['ICU_ENTRANCE', 'ICU_STAFF', 'ICU_MONITOR'], 'High'],
-  ['OPD and radiology', ['OPD_ENTRANCE', 'RAD'], 'Medium'], ['Wards and patient rooms', ['WRD', 'WRB', 'PRV', 'NURSE_STATION'], 'Medium'],
-  ['Laboratory and pharmacy', ['LABORATORY', 'PHA'], 'Medium'], ['Reception, billing and entrances', ['RECEPTION', 'EMERGENCY_ENTRANCE', 'BIL'], 'Low'],
-  ['Staff, stores and laundry', ['STAFF_ENTRANCE', 'STR', 'LDY', 'STW'], 'Low'], ['Gate, parking and perimeter', ['SECURITY_GATE', 'PARKING', 'PRK', 'PER'], 'Low'],
-].map(([zone, codes, risk]) => {
-  const list = cameras.filter((c) => codes.includes(c.zone));
-  return { zone, risk, cameras: list.length, online: list.filter((c) => c.status === 'Online').length, ai: list.filter((c) => c.aiActive).length };
-});
-const sentence = (s = '') => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+const STATUS_CFG = {
+  Online: { badgeColor: 'success', dot: '#10B981' },
+  Degraded: { badgeColor: 'warning', dot: '#F59E0B' },
+  Offline: { badgeColor: 'error', dot: '#EF4444' },
+};
 
-function CameraCard({ cam, onOpen }) {
-  const offline = cam.status === 'Offline';
+const ALERT_BADGE = {
+  Critical: 'error',
+  High: 'warning',
+  Medium: 'warning',
+  Low: 'info',
+};
+
+function CameraFeedCard({ camera, onClick }) {
+  const [blink, setBlink] = useState(false);
+  const s = STATUS_CFG[camera.status] || STATUS_CFG.Offline;
+  const isOn = camera.status === 'Online' || Boolean(camera.videoUrl);
+
+  useEffect(() => {
+    if (!isOn || !camera.aiActive) return;
+    const t = setInterval(() => setBlink(b => !b), 3000 + Math.random() * 4000);
+    return () => clearInterval(t);
+  }, [isOn, camera.aiActive]);
+
   return (
-    <li>
-      <button type="button" onClick={() => onOpen(cam)} className="surface group block w-full overflow-hidden text-left transition-transform duration-300 ease-out-soft hover:-translate-y-1 active:scale-[0.985]">
-        <CameraFeed src={cam.videoUrl} offline={offline} label={`${cam.name} sample footage`}>
-          <span className="absolute left-3 top-3 flex items-center gap-2 rounded-full bg-black/60 px-2.5 py-1 text-xs font-medium"><span className={cn('h-2 w-2 rounded-full', { Online: 'bg-ok', Degraded: 'bg-warn', Offline: 'bg-crit' }[cam.status])} aria-hidden />{cam.status}</span>
-          {!offline && cam.persons > 0 && <span className="absolute bottom-3 right-3 flex items-center gap-1.5 text-sm font-semibold tabular-nums"><Users className="h-4 w-4" aria-hidden />{cam.persons}<span className="sr-only"> people</span></span>}
-          <span className="absolute bottom-3 left-3 text-xs tabular-nums">{cam.id}</span>
-        </CameraFeed>
-        <span className="flex items-start justify-between gap-3 p-4"><span className="min-w-0"><span className="block truncate font-semibold">{cam.name}</span><span className="block truncate text-sm text-ink-2">{cam.location}, {cam.floor}</span></span>{cam.threatLevel === 'High Priority' && <Pill tone="crit">High priority</Pill>}</span>
-      </button>
-    </li>
+    <div
+      onClick={() => onClick(camera)}
+      className="group cursor-pointer overflow-hidden rounded-2xl border border-line bg-surface shadow-theme-xs transition-all hover:-translate-y-1 hover:border-accent hover:shadow-theme-md"
+    >
+      {/* Video surface */}
+      <div className="relative aspect-video overflow-hidden bg-gray-950">
+        {/* Demo Video Stream */}
+        {camera.videoUrl ? (
+          <video
+            src={camera.videoUrl}
+            autoPlay
+            loop
+            muted
+            playsInline
+            className={`absolute inset-0 h-full w-full object-cover ${camera.status === 'Degraded' ? 'opacity-80 contrast-125' : ''}`}
+          />
+        ) : null}
+
+        {/* Scan lines */}
+        {isOn && (
+          <div
+            className="pointer-events-none absolute inset-0 opacity-[0.05]"
+            style={{ backgroundImage: 'repeating-linear-gradient(0deg, rgba(255,255,255,0.15) 0px, rgba(255,255,255,0.15) 1px, transparent 1px, transparent 3px)' }}
+          />
+        )}
+        {/* Grid overlay */}
+        {isOn && (
+          <div
+            className="pointer-events-none absolute inset-0 opacity-[0.04]"
+            style={{ backgroundImage: 'linear-gradient(rgba(183,218,215,0.4) 1px, transparent 1px), linear-gradient(90deg, rgba(183,218,215,0.4) 1px, transparent 1px)', backgroundSize: '25% 25%' }}
+          />
+        )}
+        {/* AI detection bounding box */}
+        {isOn && camera.aiActive && blink && camera.persons > 0 && (
+          <div className="absolute" style={{ top: '30%', left: '20%', width: '35%', height: '40%', border: '1.5px solid rgba(183,218,215,0.9)', borderRadius: 2, boxShadow: '0 0 8px rgba(46,78,85,0.5)' }}>
+            <span className="absolute -top-2 left-1 rounded bg-accent px-1 text-[7px] font-bold uppercase text-on-accent tracking-wide">STAFF TRACKED</span>
+          </div>
+        )}
+        {/* Corner brackets */}
+        {isOn && (
+          <>
+            {[['top', 'left'], ['top', 'right'], ['bottom', 'left'], ['bottom', 'right']].map(([v, h]) => (
+              <div key={`${v}${h}`} style={{
+                position: 'absolute', width: 14, height: 14, [v]: 6, [h]: 6,
+                borderTop: v === 'top' ? '2px solid rgba(183,218,215,0.8)' : 'none',
+                borderBottom: v === 'bottom' ? '2px solid rgba(183,218,215,0.8)' : 'none',
+                borderLeft: h === 'left' ? '2px solid rgba(183,218,215,0.8)' : 'none',
+                borderRight: h === 'right' ? '2px solid rgba(183,218,215,0.8)' : 'none',
+              }} />
+            ))}
+          </>
+        )}
+        {/* Offline overlay */}
+        {!isOn && !camera.videoUrl && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5">
+            <WifiOff className="h-5 w-5 text-ink-2" />
+            <span className="text-[9px] font-bold uppercase tracking-widest text-ink-2">Offline</span>
+          </div>
+        )}
+        {/* Camera ID */}
+        <span className="absolute bottom-1.5 left-2 font-mono text-[8px] text-white/90 drop-shadow-sm">{camera.id}</span>
+        {/* Status pill */}
+        <div className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 backdrop-blur-sm">
+          <div style={{ width: 5, height: 5, borderRadius: '50%', background: (STATUS_CFG[camera.status] || STATUS_CFG.Offline).dot, boxShadow: isOn ? `0 0 6px ${(STATUS_CFG[camera.status] || STATUS_CFG.Offline).dot}` : 'none' }} />
+          <span className="text-[8px] font-bold uppercase tracking-wide text-white/80">{camera.status}</span>
+        </div>
+        {camera.aiActive && (
+          <div className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-accent px-1.5 py-0.5 backdrop-blur-sm">
+            <Sparkles className="h-2.5 w-2.5 text-[#B7DAD7]" />
+            <span className="text-[7px] font-bold uppercase tracking-wide text-white">AI</span>
+          </div>
+        )}
+      </div>
+
+      {/* Meta */}
+      <div className="p-3">
+        <div className="flex items-center justify-between">
+          <h4 className="text-xs font-bold text-ink truncate">{camera.name}</h4>
+          <span className="text-[10px] text-ink-2 font-mono">{camera.fps} fps</span>
+        </div>
+        <p className="mt-0.5 text-[11px] text-ink-2 truncate">{camera.location}</p>
+      </div>
+    </div>
   );
 }
 
-function CameraDetail({ cam, onClose, canConfigure }) {
-  const [configuring, setConfiguring] = useState(false);
-  const [ai, setAi] = useState(cam.aiActive);
+function CameraDetailModal({ camera, onClose }) {
+  if (!camera) return null;
+
   return (
-    <Modal open size="lg" onClose={onClose} icon={Video} title={cam.name} description={`${cam.id}. ${cam.location}, ${cam.floor}`}
-      footer={<><button type="button" className="btn-secondary" onClick={onClose}>Close</button>{canConfigure && <button type="button" className="btn-primary" onClick={() => { if (configuring) { toast.success('Camera settings saved.'); onClose(); } else setConfiguring(true); }}>{configuring ? <Check className="h-4 w-4" aria-hidden /> : <Settings className="h-4 w-4" aria-hidden />}{configuring ? 'Save settings' : 'Configure'}</button>}</>}>
-      <CameraFeed src={cam.videoUrl} offline={cam.status === 'Offline'} label={`${cam.name} sample footage`} className="rounded-2xl"><span className="absolute left-4 top-4 rounded-full bg-black/60 px-3 py-1 text-xs font-medium">Sample footage</span></CameraFeed>
-      {configuring ? (
-        <div className="mt-5 grid animate-fade-in gap-4 sm:grid-cols-2">
-          <Field label="Picture quality"><select className="input-field" defaultValue={cam.resolution}><option>1080p</option><option>4K</option><option>720p</option></select></Field>
-          <Field label="Frames per second"><select className="input-field" defaultValue={cam.fps}><option>{cam.fps}</option>{[15, 25, 30].filter((f) => f !== cam.fps).map((f) => <option key={f}>{f}</option>)}</select></Field>
-          <div className="sm:col-span-2"><Switch checked={ai} onChange={setAi} label="AI detection" description="Counts people and flags possible safety events." /></div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-xs" onClick={onClose}>
+      <div className="w-full max-w-2xl rounded-2xl border border-line bg-surface p-6 shadow-theme-xl" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between pb-4 mb-4 border-b border-line">
+          <div>
+            <h3 className="text-base font-bold text-ink">{camera.name}</h3>
+            <p className="text-xs text-ink-2 font-mono">{camera.id} • {camera.location}</p>
+          </div>
+          <Badge color={camera.status === 'Online' ? 'success' : 'error'}>{camera.status}</Badge>
         </div>
-      ) : (
-        <dl className="mt-5 grid grid-cols-2 gap-5 sm:grid-cols-4">{[['Status', cam.status], ['Picture', `${cam.resolution || '1080p'}, ${cam.fps} fps`], ['People seen', cam.persons], ['AI detection', cam.aiActive ? 'On' : 'Off']].map(([k, v]) => <div key={k}><dt className="text-sm text-ink-2">{k}</dt><dd className="mt-0.5 font-semibold tabular-nums">{v}</dd></div>)}</dl>
-      )}
-      {!configuring && cam.securityFeatures && (
-        <section className="mt-6 rounded-2xl bg-well p-5"><h3 className="flex items-center gap-2 font-semibold"><ShieldCheck className="h-5 w-5 text-accent" aria-hidden />{cam.securityType}</h3><p className="mt-1 text-sm text-ink-2">{sentence(cam.securityStatus)}. {cam.accessMode}.</p><ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2">{cam.securityFeatures.map((f) => <li key={f} className="flex items-center gap-2"><Check className="h-4 w-4 text-ok-ink" aria-hidden />{f}</li>)}</ul></section>
-      )}
-    </Modal>
+
+        {/* Feed container */}
+        <div className="relative aspect-video rounded-xl overflow-hidden bg-gray-950 mb-5">
+          {camera.videoUrl ? (
+            <video src={camera.videoUrl} autoPlay loop muted playsInline className="h-full w-full object-cover" />
+          ) : (
+            <div className="flex h-full items-center justify-center text-ink-2 font-mono text-xs">NO ACTIVE SIGNAL</div>
+          )}
+        </div>
+
+        {/* Stats */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+          {[
+            { label: 'Resolution', value: camera.resolution || '1080p' },
+            { label: 'FPS Rate', value: `${camera.fps} fps` },
+            { label: 'Persons Observed', value: camera.persons || 0 },
+            { label: 'AI Optical Tracking', value: camera.aiActive ? 'Active' : 'Off' },
+          ].map(({ label, value }) => (
+            <div key={label} className="rounded-xl border border-line bg-well p-3 text-center">
+              <p className="text-[10px] text-ink-2 uppercase">{label}</p>
+              <p className="mt-1 text-sm font-bold text-ink font-mono">{value}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex justify-end gap-2.5 pt-3 border-t border-line">
+          <Button variant="outline" size="sm" onClick={onClose}>Close Camera</Button>
+          <Button variant="primary" size="sm" startIcon={<Settings className="h-4 w-4" />} onClick={() => { toast.success('Camera parameters configured'); onClose(); }}>
+            Configure Stream
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 }
 
 export default function Monitor() {
-  const { canManageCameras, canResolveAlerts } = useAuth();
-  const [tab, setTab] = useRouteTab(PATHS);
-  const [q, setQ] = useState('');
-  const [floor, setFloor] = useState('All');
-  const [status, setStatus] = useState('All');
-  const [size, setSize] = useState('medium');
-  const [open, setOpen] = useState(null);
+  const location = useLocation();
+  const [activeTab, setActiveTab] = useState(() => {
+    if (location.pathname.includes('/alerts')) return 'alerts';
+    if (location.pathname.includes('/zones')) return 'zones';
+    return 'cameras';
+  });
+
+  const [search, setSearch] = useState('');
+  const [floorFilter, setFloorFilter] = useState('All');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [selectedCam, setSelectedCam] = useState(null);
   const [alerts, setAlerts] = useState(cameraAlerts);
-  const count = (s) => cameras.filter((c) => c.status === s).length;
-  const shown = cameras.filter((c) => (floor === 'All' || c.floor === floor) && (status === 'All' || c.status === status) && `${c.name} ${c.id} ${c.location}`.toLowerCase().includes(q.toLowerCase()));
-  const paged = usePager(shown, 12);
-  const active = alerts.filter((a) => a.status !== 'Resolved');
-  const resolve = (a) => { setAlerts((prev) => prev.map((x) => (x.id === a.id ? { ...x, status: 'Resolved' } : x))); toast.success(`${a.type} resolved.`); };
+  const [gridCols, setGridCols] = useState(4);
+
+  const floors = ['All', ...new Set(cameras.map(c => c.floor).filter(Boolean))];
+  const filteredCams = cameras.filter(c =>
+    (floorFilter === 'All' || c.floor === floorFilter) &&
+    (statusFilter === 'All' || c.status === statusFilter) &&
+    (c.name.toLowerCase().includes(search.toLowerCase()) || c.id.toLowerCase().includes(search.toLowerCase()))
+  );
+
+  const onlineCount = cameras.filter(c => c.status === 'Online').length;
+  const offlineCount = cameras.filter(c => c.status === 'Offline').length;
+  const aiCount = cameras.filter(c => c.aiActive && c.status === 'Online').length;
+
+  const resolveAlert = (id) => {
+    setAlerts(prev => prev.map(a => a.id === id ? { ...a, status: 'Resolved' } : a));
+    toast.success('Alert resolved and marked in audit ledger');
+  };
 
   return (
-    <div className="space-y-5">
-      <PageBreadcrumb pageTitle="Facility monitoring" description="Cameras, safety events and zones" items={[{ label: 'Safety' }, { label: 'Facility monitoring' }]} action={<button type="button" className="btn-secondary" onClick={() => toast.success('Cameras refreshed.')}><RefreshCw className="h-4 w-4" aria-hidden />Refresh</button>} />
-      <StatStrip items={[{ label: 'Cameras online', value: count('Online'), tone: 'ok', meter: (count('Online') / cameras.length) * 100, note: `of ${cameras.length}` }, { label: 'Weak signal', value: count('Degraded'), tone: 'warn' }, { label: 'Offline', value: count('Offline'), tone: 'crit' }, { label: 'With AI detection', value: cameras.filter((c) => c.aiActive && c.status === 'Online').length }]} />
-      <Tabs label="Monitoring views" value={tab} onChange={setTab} tabs={[{ id: 'cameras', label: 'Cameras' }, { id: 'alerts', label: 'Safety events', count: active.length }, { id: 'zones', label: 'Zones' }]} />
-      <TabPanel value={tab}>
-        {tab === 'cameras' && (
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <SearchBox label="Search cameras" placeholder="Camera, ID or place" value={q} onChange={setQ} />
-              <Pick label="Floor" value={floor} onChange={setFloor} options={[['All', 'All floors'], ...new Set(cameras.map((c) => c.floor).filter(Boolean))]} />
-              <Pick label="Status" value={status} onChange={setStatus} options={[['All', 'Any status'], ...Object.keys(STATUS)]} />
-              <Segmented label="Picture size" value={size} onChange={setSize} options={[{ id: 'small', label: 'Small' }, { id: 'medium', label: 'Medium' }, { id: 'large', label: 'Large' }]} />
-            </div>
-            {shown.length ? <ul className={cn('grid gap-4', SIZE[size])}>{paged.rows.map((c) => <CameraCard key={c.id} cam={c} onOpen={setOpen} />)}</ul> : <div className="surface"><EmptyState icon={Video} title="No cameras match" /></div>}
-            {paged.pager && <div className="surface overflow-hidden [&>nav]:border-t-0">{paged.pager}</div>}
+    <div className="space-y-6">
+      <PageBreadcrumb
+        pageTitle="Surveillance & CCTV Monitoring"
+        items={[{ label: 'Operations & Security', path: '/monitor' }, { label: 'CCTV Surveillance' }]}
+      />
+
+      {/* Live pill + refresh */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div className="flex items-center gap-2">
+          <span className="flex items-center gap-2 rounded-full border border-ok/35 bg-ok-soft px-4 py-1.5 text-xs font-semibold text-ok-ink">
+            <span className="h-2 w-2 rounded-full bg-ok animate-pulse" />
+            Live Hospital Feeds Active
+          </span>
+          <p className="text-xs text-ink-2">Optical telemetry • {cameras.length} CCTV nodes across Kanaka Durga Hospital</p>
+        </div>
+        <Button variant="outline" size="sm" startIcon={<RefreshCw className="h-4 w-4" />} onClick={() => toast.success('Surveillance streams refreshed')}>
+          Refresh Stream
+        </Button>
+      </div>
+
+      {/* Stats Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {[
+          { label: 'Total Cameras', value: cameras.length, color: 'text-ink' },
+          { label: 'Online Streams', value: onlineCount, color: 'text-ok-ink' },
+          { label: 'Offline', value: offlineCount, color: 'text-crit-ink' },
+          { label: 'AI Trackers', value: aiCount, color: 'text-accent-ink' },
+        ].map(item => (
+          <div key={item.label} className="rounded-2xl border border-line bg-surface p-5 text-center shadow-theme-xs">
+            <p className={`text-3xl font-extrabold font-mono ${item.color}`}>{item.value}</p>
+            <p className="mt-1 text-xs font-medium text-ink-2">{item.label}</p>
           </div>
-        )}
-        {tab === 'alerts' && (
-          <ul className="surface divide-y divide-line overflow-hidden">
-            {[...active, ...alerts.filter((a) => a.status === 'Resolved')].map((a) => {
-              const done = a.status === 'Resolved';
-              const cam = cameras.find((c) => c.id === a.camera);
-              return (
-                <li key={a.id} className="flex flex-wrap items-center gap-5 px-5 py-4 sm:flex-nowrap sm:px-6">
-                  {cam && <button type="button" onClick={() => setOpen(cam)} aria-label={`Open ${cam.name}`} className="w-full shrink-0 overflow-hidden rounded-2xl sm:w-44"><CameraFeed src={cam.videoUrl} offline={cam.status === 'Offline'} label={cam.name} /></button>}
-                  <div className="min-w-0 flex-1"><p className="flex flex-wrap items-center gap-2.5"><span className="text-lg font-semibold">{a.type}</span><Pill tone={done ? 'ok' : SEVERITY[a.severity]} dot>{done ? 'Resolved' : a.severity}</Pill></p><p className="mt-1">{a.message}</p><p className="mt-1 text-sm tabular-nums text-ink-2">{a.time} on {a.camera}{a.confidence < 1 && `. AI is ${Math.round(a.confidence * 100)}% sure, so please check the footage.`}</p></div>
-                  {!done && canResolveAlerts() && <button type="button" className="btn-primary" onClick={() => resolve(a)}><Check className="h-4 w-4" aria-hidden />Resolve</button>}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {tab === 'zones' && (
-          <ul className="surface grid divide-line overflow-hidden md:grid-cols-2">
-            {ZONES.map((z) => { const pct = Math.round((z.online / z.cameras) * 100); return (
-              <li key={z.zone} className="-mb-px -mr-px flex items-center gap-5 border-b border-r border-line p-5 sm:px-6"><Ring size={84} stroke={8} value={pct} tone={pct === 100 ? 'ok' : pct >= 80 ? 'warn' : 'crit'} label={`${z.online} of ${z.cameras} cameras online`}><span className="font-semibold tabular-nums">{z.online}/{z.cameras}</span></Ring><div><h3 className="text-lg font-semibold">{z.zone}</h3><p className="text-sm text-ink-2">{z.ai} with AI detection</p><Pill tone={SEVERITY[z.risk]} className="mt-2">{z.risk} priority</Pill></div></li>
-            ); })}
-          </ul>
-        )}
-      </TabPanel>
-      {open && <CameraDetail key={open.id} cam={open} onClose={() => setOpen(null)} canConfigure={canManageCameras()} />}
+        ))}
+      </div>
+
+      {/* Tabs */}
+      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-surface p-1.5 w-fit">
+        {[
+          { id: 'cameras', label: `Live Feeds (${filteredCams.length})` },
+          { id: 'alerts', label: `AI Alerts (${alerts.filter(a => a.status !== 'Resolved').length})` },
+          { id: 'zones', label: 'Hospital Zones' },
+        ].map(tab => (
+          <button
+            key={tab.id}
+            className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition-all ${activeTab === tab.id
+              ? 'bg-accent text-on-accent shadow-theme-xs'
+              : 'text-ink-2 hover:text-ink hover:bg-well'
+              }`}
+            onClick={() => setActiveTab(tab.id)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* CAMERAS TAB */}
+      {activeTab === 'cameras' && (
+        <>
+          {/* Filters */}
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface p-4 shadow-theme-xs">
+            <div className="relative flex-1" style={{ minWidth: 200 }}>
+              <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-2" />
+              <input
+                className="tail-input pl-9 text-xs border-line"
+                placeholder="Search camera ID or zone location..."
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+              />
+            </div>
+            <select value={floorFilter} onChange={e => setFloorFilter(e.target.value)} className="tail-input w-auto text-xs border-line">
+              {floors.map(f => <option key={f} value={f}>{f === 'All' ? 'All Floors' : f}</option>)}
+            </select>
+            <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="tail-input w-auto text-xs border-line">
+              <option value="All">All Status</option>
+              <option value="Online">Online</option>
+              <option value="Offline">Offline</option>
+              <option value="Degraded">Degraded</option>
+            </select>
+            {/* Grid density toggles */}
+            <div className="ml-auto flex gap-1">
+              {[3, 4, 5, 6].map(n => (
+                <button
+                  key={n}
+                  onClick={() => setGridCols(n)}
+                  className={`flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold transition-colors ${gridCols === n
+                    ? 'bg-accent text-on-accent shadow-theme-xs'
+                    : 'bg-well-2 text-ink-2 hover:bg-well-2'
+                    }`}
+                >{n}</button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))`, gap: 14 }}>
+            {filteredCams.map(cam => (
+              <CameraFeedCard key={cam.id} camera={cam} onClick={setSelectedCam} />
+            ))}
+          </div>
+        </>
+      )}
+
+      {/* ALERTS TAB */}
+      {activeTab === 'alerts' && (
+        <div className="space-y-4">
+          {alerts.map(alert => {
+            const isResolved = alert.status === 'Resolved';
+            return (
+              <div
+                key={alert.id}
+                className={`rounded-2xl border border-line bg-surface p-5 shadow-theme-xs transition-opacity ${isResolved ? 'opacity-50' : ''}`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <div className="mb-2 flex flex-wrap items-center gap-2">
+                      <Badge color={ALERT_BADGE[alert.severity] || 'info'} size="sm">{alert.severity}</Badge>
+                      <span className="text-sm font-bold text-ink">{alert.type}</span>
+                      <span className="font-mono text-xs text-ink-2">{alert.cameraId}</span>
+                    </div>
+                    <p className="text-xs text-accent-ink mb-2">{alert.message}</p>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-ink-2">
+                      <span>{alert.time}</span>
+                      {alert.aiNote && (
+                        <>
+                          <span>•</span>
+                          <span className="flex items-center gap-1 text-accent-ink font-medium">
+                            <Sparkles className="h-3.5 w-3.5" />
+                            {alert.aiNote}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  {!isResolved ? (
+                    <Button variant="success" size="sm" onClick={() => resolveAlert(alert.id)}>Resolve Alert</Button>
+                  ) : (
+                    <Badge color="success" size="sm">Resolved</Badge>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* ZONES TAB */}
+      {activeTab === 'zones' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {[
+            { zone: 'ICU & Critical Care', cameras: 8, online: 8, aiEnabled: 8, risk: 'High' },
+            { zone: 'OPD & Waiting Area', cameras: 6, online: 5, aiEnabled: 5, risk: 'Medium' },
+            { zone: 'Operation Theatre', cameras: 4, online: 3, aiEnabled: 4, risk: 'Critical' },
+            { zone: 'Wards & Patient Rooms', cameras: 10, online: 10, aiEnabled: 7, risk: 'Medium' },
+            { zone: 'Laboratory & Pharmacy', cameras: 4, online: 4, aiEnabled: 3, risk: 'Low' },
+            { zone: 'Reception & Entrance', cameras: 5, online: 5, aiEnabled: 4, risk: 'Low' },
+            { zone: 'Staff Areas', cameras: 6, online: 5, aiEnabled: 4, risk: 'Medium' },
+            { zone: 'Parking & Perimeter', cameras: 8, online: 6, aiEnabled: 3, risk: 'Low' },
+          ].map(zone => {
+            const riskBadge = { Critical: 'error', High: 'warning', Medium: 'warning', Low: 'success' }[zone.risk] || 'info';
+            const barColor = { Critical: 'bg-crit', High: 'bg-warn', Medium: 'bg-warn', Low: 'bg-ok' }[zone.risk];
+            const coveragePct = Math.round((zone.online / zone.cameras) * 100);
+            return (
+              <div key={zone.zone} className="rounded-2xl border border-line bg-surface p-5 shadow-theme-xs transition-shadow hover:shadow-theme-md">
+                <div className="mb-3 flex items-center justify-between">
+                  <p className="text-sm font-bold text-ink">{zone.zone}</p>
+                  <Badge color={riskBadge} size="sm">{zone.risk} Priority</Badge>
+                </div>
+                <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-well-2">
+                  <div className={`h-full rounded-full transition-all duration-700 ${barColor}`} style={{ width: `${coveragePct}%` }} />
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  {[
+                    { label: 'Total', value: zone.cameras, color: 'text-ink' },
+                    { label: 'Online', value: zone.online, color: 'text-ok-ink' },
+                    { label: 'AI Telemetry', value: zone.aiEnabled, color: 'text-accent-ink' },
+                  ].map(({ label, value, color }) => (
+                    <div key={label} className="rounded-xl border border-line bg-well py-2">
+                      <p className={`text-lg font-bold font-mono ${color}`}>{value}</p>
+                      <p className="text-[10px] text-ink-2 uppercase">{label}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {selectedCam && <CameraDetailModal camera={selectedCam} onClose={() => setSelectedCam(null)} />}
     </div>
   );
 }

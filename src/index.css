@@ -647,3 +647,10 @@ select.input-field, select.tail-input { appearance: none; padding-right: 2.25rem
   .print-bill .bill-sheet { position: absolute; inset: 0 0 auto 0; }
   .print-bill .surface { position: static; backdrop-filter: none; transform: none; overflow: visible; }
 }
+
+/* Classes the newer screens use */
+@layer components {
+  .tail-input { width: 100%; min-height: 2.75rem; border: 1px solid var(--line-2); border-radius: var(--radius-control); background: var(--raised); color: var(--ink); padding: 0.5rem 0.875rem; }
+  .tail-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  textarea.tail-input { min-height: 5rem; }
+}

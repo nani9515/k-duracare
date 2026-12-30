@@ -4,9 +4,11 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/dev.mjs",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:client": "vite",
+    "server": "node server/index.mjs"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",
@@ -33,6 +35,10 @@
     "recharts": "^3.10.1",
     "tailwind-merge": "^3.7.0",
     "thinking-orbs": "^0.3.2",
-    "three": "^0.188.0"
+    "three": "^0.188.0",
+    "@vladmandic/face-api": "^1.7.15",
+    "html2canvas": "^1.4.1",
+    "jspdf": "^4.2.1",
+    "xlsx": "^0.18.5"
   }
 }

@@ -7,7 +7,7 @@
 // This controls what the interface shows. The API must enforce the same rules.
 import {
   LayoutDashboard, Users, UserCheck, Clock, Calendar, Wallet, Activity, Video,
-  BarChart3, FileText, Bell, ScrollText, Settings, BookOpen, ClipboardPlus, ReceiptText,
+  BarChart3, FileText, Bell, ScrollText, Settings, BookOpen, ClipboardPlus, ReceiptText, SlidersHorizontal,
 } from 'lucide-react';
 
 export const ROLES = {
@@ -38,28 +38,16 @@ export const ROLES = {
 // Strict Role-Based Permissions Mapping (Principle of Least Privilege)
 export const ROLE_PERMISSIONS = {
   [ROLES.SUPER_ADMIN]: [
-    'dashboard', 'workforce', 'employees', 'add_employee', 'edit_employee',
-    'departments', 'manage_departments', 'roles', 'manage_roles',
-    'attendance', 'attendance_corrections', 'shifts', 'manage_shifts',
-    'leave', 'leave_approvals', 'payroll', 'process_payroll',
-    'activity', 'monitor', 'analytics', 'reports', 'settings', 'audit',
-    'clinical', 'patients', 'calendar',
-    'attendance_team', 'resolve_alerts', 'manage_cameras', 'front_desk', 'billing_templates'
+    'dashboard', 'workforce', 'employees', 'add_employee', 'edit_employee', 'departments', 'manage_departments', 'roles', 'manage_roles', 'attendance', 'attendance_corrections', 'shifts', 'manage_shifts', 'leave', 'leave_approvals', 'payroll', 'process_payroll', 'activity', 'monitor', 'analytics', 'reports', 'settings', 'audit', 'clinical', 'patients', 'calendar', 'attendance_team', 'resolve_alerts', 'manage_cameras', 'frs_device_attendance'
   ],
   [ROLES.MANAGEMENT]: [
-    'dashboard', 'departments', 'attendance', 'shifts', 'analytics', 'reports', 'calendar',
-    'attendance_team'
+    'dashboard', 'departments', 'attendance', 'shifts', 'analytics', 'reports', 'calendar', 'attendance_team', 'frs_device_attendance', 'patients', 'settings'
   ],
   [ROLES.HR_ADMIN]: [
-    'dashboard', 'workforce', 'employees', 'add_employee', 'edit_employee',
-    'departments', 'manage_departments', 'roles', 'manage_roles',
-    'attendance', 'attendance_corrections', 'shifts', 'manage_shifts',
-    'leave', 'leave_approvals', 'reports', 'calendar',
-    'attendance_team'
+    'dashboard', 'workforce', 'employees', 'add_employee', 'edit_employee', 'departments', 'manage_departments', 'roles', 'manage_roles', 'attendance', 'attendance_corrections', 'shifts', 'manage_shifts', 'leave', 'leave_approvals', 'reports', 'calendar', 'attendance_team', 'frs_device_attendance', 'face_enrollment'
   ],
   [ROLES.PAYROLL_OFFICER]: [
-    'dashboard', 'payroll', 'process_payroll', 'attendance', 'leave', 'reports', 'calendar',
-    'attendance_team'
+    'dashboard', 'payroll', 'process_payroll', 'attendance', 'leave', 'reports', 'calendar', 'attendance_team', 'frs_device_attendance'
   ],
   [ROLES.DOCTOR]: [
     'dashboard', 'clinical', 'patients', 'attendance', 'shifts', 'leave', 'calendar'
@@ -83,11 +71,10 @@ export const ROLE_PERMISSIONS = {
     'dashboard', 'attendance', 'shifts', 'leave', 'calendar'
   ],
   [ROLES.RECEPTIONIST]: [
-    'dashboard', 'front_desk', 'attendance', 'shifts', 'leave', 'calendar'
+    'dashboard', 'attendance', 'shifts', 'leave', 'calendar', 'patients'
   ],
   [ROLES.HOUSEKEEPING_SUPERVISOR]: [
-    'dashboard', 'attendance', 'shifts', 'leave', 'reports', 'calendar',
-    'attendance_team'
+    'dashboard', 'attendance', 'shifts', 'leave', 'reports', 'calendar', 'attendance_team'
   ],
   [ROLES.AAYAH]: [
     'dashboard', 'attendance', 'shifts', 'leave', 'calendar'
@@ -102,19 +89,16 @@ export const ROLE_PERMISSIONS = {
     'dashboard', 'attendance', 'shifts', 'leave', 'calendar'
   ],
   [ROLES.SECURITY_SUPERVISOR]: [
-    'dashboard', 'monitor', 'activity', 'attendance', 'shifts', 'leave', 'reports', 'calendar',
-    'attendance_team', 'resolve_alerts'
+    'dashboard', 'monitor', 'activity', 'attendance', 'shifts', 'leave', 'reports', 'calendar', 'attendance_team', 'resolve_alerts', 'camera_management'
   ],
   [ROLES.SECURITY_GUARD]: [
     'dashboard', 'attendance', 'shifts', 'leave', 'calendar'
   ],
   [ROLES.ATTENDANCE_OFFICER]: [
-    'dashboard', 'attendance', 'attendance_corrections', 'shifts', 'manage_shifts', 'leave', 'reports', 'calendar',
-    'attendance_team'
+    'dashboard', 'attendance', 'attendance_corrections', 'shifts', 'manage_shifts', 'leave', 'reports', 'calendar', 'attendance_team'
   ],
   [ROLES.HOD]: [
-    'dashboard', 'workforce', 'employees', 'attendance', 'shifts', 'manage_shifts', 'leave', 'leave_approvals', 'analytics', 'reports', 'calendar',
-    'attendance_team'
+    'dashboard', 'workforce', 'employees', 'attendance', 'shifts', 'manage_shifts', 'leave', 'leave_approvals', 'analytics', 'reports', 'calendar', 'attendance_team'
   ],
   [ROLES.EMPLOYEE]: [
     'dashboard', 'attendance', 'shifts', 'leave', 'calendar'
@@ -172,8 +156,9 @@ export const PERMISSION_INFO = {
   monitor: { label: 'Cameras and safety events', group: 'Safety' },
   resolve_alerts: { label: 'Resolve safety events', group: 'Safety' },
   manage_cameras: { label: 'Configure cameras', group: 'Safety' },
-  front_desk: { label: 'Register patients', group: 'Front office' },
-  billing_templates: { label: 'Design bill templates', group: 'Front office' },
+  frs_device_attendance: { label: 'Face attendance devices', group: 'Attendance' },
+  face_enrollment: { label: 'Enrol faces', group: 'Attendance' },
+  camera_management: { label: 'Attendance cameras', group: 'Safety' },
   activity: { label: 'Workforce activity', group: 'Safety' },
   analytics: { label: 'Hospital analytics', group: 'Insight' },
   reports: { label: 'Reports', group: 'Insight' },
@@ -196,10 +181,27 @@ export const NAV = [
     items: [{ label: 'Dashboard', icon: LayoutDashboard, path: '/dashboard', permission: 'dashboard' }],
   },
   {
-    title: 'Front office',
+    title: 'Patient care and billing',
     items: [
-      { label: 'Patient registration', icon: ClipboardPlus, path: '/patients', permission: 'front_desk' },
-      { label: 'Bill templates', icon: ReceiptText, path: '/billing/templates', permission: 'billing_templates' },
+      {
+        label: 'Patients', icon: ClipboardPlus, key: 'patients',
+        children: [
+          { label: 'Patient master (UHID)', path: '/patients', permission: 'patients' },
+          { label: 'Visit notes and Rx', path: '/clinical-notes', permission: 'clinical' },
+          { label: 'OPD clinics and queue', path: '/opd', permission: 'patients' },
+          { label: 'IPD inpatient census', path: '/ipd', permission: 'patients' },
+          { label: 'Bed matrix', path: '/beds', permission: 'patients' },
+          { label: 'Discharge and clearances', path: '/discharge', permission: 'patients' },
+        ],
+      },
+      {
+        label: 'Billing', icon: ReceiptText, key: 'billing',
+        children: [
+          { label: 'Billing and ledgers', path: '/billing', permission: 'payroll' },
+          { label: 'Charge master', path: '/charge-master', permission: 'settings' },
+          { label: 'Bill template builder', path: '/bill-templates', permission: 'settings' },
+        ],
+      },
     ],
   },
   {
@@ -218,7 +220,9 @@ export const NAV = [
         children: [
           { label: "Today's muster", path: '/attendance', permission: 'attendance_team' },
           { label: 'My attendance', path: '/attendance/me', permission: 'attendance' },
-          { label: 'Face check-in', path: '/attendance/face', permission: 'attendance' },
+          { label: 'FRS device hub', path: '/attendance/frs-device', permission: 'frs_device_attendance' },
+          { label: 'Face check-in', path: '/attendance/face', permission: 'frs_device_attendance' },
+          { label: 'Face enrolment', path: '/attendance/face-enrollment', permission: 'frs_device_attendance' },
           { label: 'Team history', path: '/attendance/history', permission: 'attendance_team' },
           { label: 'Corrections', path: '/attendance/corrections', permission: 'attendance_corrections' },
         ],
@@ -273,6 +277,7 @@ export const NAV = [
           { label: 'Cameras', path: '/monitor/cameras', permission: 'monitor', also: ['/monitor'] },
           { label: 'Safety events', path: '/monitor/alerts', permission: 'monitor' },
           { label: 'Zones', path: '/monitor/zones', permission: 'monitor' },
+          { label: 'Attendance cameras', path: '/monitor/attendance-cameras', permission: 'monitor' },
         ],
       },
     ],
@@ -285,6 +290,7 @@ export const NAV = [
       { label: 'Notifications', icon: Bell, path: '/notifications', permission: 'dashboard' },
       { label: 'Audit trail', icon: ScrollText, path: '/audit', permission: 'audit' },
       { label: 'Guide', icon: BookOpen, path: '/docs', permission: 'dashboard' },
+      { label: 'Hospital config centre', icon: SlidersHorizontal, path: '/hospital-config', permission: 'settings' },
       { label: 'Settings', icon: Settings, path: '/settings', permission: 'settings' },
     ],
   },
@@ -296,9 +302,20 @@ export const ROUTE_ACCESS = [
   ['/departments', 'departments'],
   ['/roles', 'roles'],
   ['/attendance/me', 'attendance'],
-  ['/attendance/face', 'attendance'],
-  ['/patients', 'front_desk'],
-  ['/billing', 'billing_templates'],
+  ['/attendance/face', 'frs_device_attendance'],
+  ['/attendance/face-enrollment', 'frs_device_attendance'],
+  ['/attendance/frs-device', 'frs_device_attendance'],
+  ['/patients', 'patients'],
+  ['/opd', 'patients'],
+  ['/ipd', 'patients'],
+  ['/beds', 'patients'],
+  ['/discharge', 'patients'],
+  ['/clinical-notes', 'clinical'],
+  ['/billing', 'payroll'],
+  ['/charge-master', 'settings'],
+  ['/bill-templates', 'settings'],
+  ['/hospital-config', 'settings'],
+  ['/config', 'settings'],
   ['/attendance/history', 'attendance_team'],
   ['/attendance/corrections', 'attendance_corrections'],
   ['/attendance/weekly', 'attendance_team'],

@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { Toaster } from 'react-hot-toast';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
+import { HospitalConfigProvider } from './context/HospitalConfigContext';
 import AppLayout from './layouts/AppLayout';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
@@ -33,8 +34,20 @@ const Settings = page(() => import('./pages/Settings'));
 const Notifications = page(() => import('./pages/Notifications'));
 const Documentation = page(() => import('./pages/Documentation'));
 const FaceAttendance = page(() => import('./pages/FaceAttendance'));
-const Patients = page(() => import('./pages/Patients'));
-const BillTemplates = page(() => import('./pages/BillTemplates'));
+const FrsDeviceAttendance = page(() => import('./pages/FrsDeviceAttendance'));
+const MobileFrsTerminal = page(() => import('./pages/MobileFrsTerminal'));
+const FaceEnrollment = page(() => import('./pages/FaceEnrollment'));
+const CameraManagement = page(() => import('./pages/CameraManagement'));
+const HospitalConfigCenter = page(() => import('./pages/HospitalConfigCenter'));
+const PatientRegistration = page(() => import('./pages/PatientRegistration'));
+const OpdManagement = page(() => import('./pages/OpdManagement'));
+const IpdManagement = page(() => import('./pages/IpdManagement'));
+const BedManagement = page(() => import('./pages/BedManagement'));
+const ChargeMaster = page(() => import('./pages/ChargeMaster'));
+const BillingDashboard = page(() => import('./pages/BillingDashboard'));
+const DischargeManagement = page(() => import('./pages/DischargeManagement'));
+const BillTemplateBuilder = page(() => import('./pages/BillTemplateBuilder'));
+const PatientClinicalNotes = page(() => import('./pages/PatientClinicalNotes'));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -51,6 +64,7 @@ function Workspace() {
 export default function App() {
   return (
     <ThemeProvider>
+      <HospitalConfigProvider>
       <BrowserRouter>
         <ScrollToTop />
         <AuthProvider>
@@ -66,6 +80,7 @@ export default function App() {
             <Routes>
               <Route path="/" element={<Landing />} />
               <Route path="/login" element={<Login />} />
+              <Route path="/mobile-frs" element={<MobileFrsTerminal />} />
 
               <Route element={<Workspace />}>
                 <Route path="dashboard" element={<Dashboard />} />
@@ -95,8 +110,20 @@ export default function App() {
                 <Route path="notifications" element={<Notifications />} />
                 <Route path="docs" element={<Documentation />} />
                 <Route path="attendance/face" element={<FaceAttendance />} />
-                <Route path="patients" element={<Patients />} />
-                <Route path="billing/templates" element={<BillTemplates />} />
+                <Route path="attendance/frs-device" element={<FrsDeviceAttendance />} />
+                <Route path="attendance/face-enrollment" element={<FaceEnrollment />} />
+                <Route path="face-attendance" element={<Navigate to="/attendance/frs-device" replace />} />
+                <Route path="monitor/attendance-cameras" element={<CameraManagement />} />
+                <Route path="patients" element={<PatientRegistration />} />
+                <Route path="opd" element={<OpdManagement />} />
+                <Route path="ipd" element={<IpdManagement />} />
+                <Route path="beds" element={<BedManagement />} />
+                <Route path="charge-master" element={<ChargeMaster />} />
+                <Route path="billing" element={<BillingDashboard />} />
+                <Route path="discharge" element={<DischargeManagement />} />
+                <Route path="bill-templates" element={<BillTemplateBuilder />} />
+                <Route path="clinical-notes" element={<PatientClinicalNotes />} />
+                {['hospital-config', 'config', 'settings/config'].map((p) => <Route key={p} path={p} element={<HospitalConfigCenter />} />)}
                 <Route path="settings" element={<Settings />} />
                 <Route path="audit" element={<AuditLogs />} />
                 <Route path="*" element={<Navigate to="/dashboard" replace />} />
@@ -105,6 +132,7 @@ export default function App() {
           </Suspense>
         </AuthProvider>
       </BrowserRouter>
+      </HospitalConfigProvider>
     </ThemeProvider>
   );
 }

@@ -22,3 +22,16 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local secrets, biometric data and uploads. Never commit these.
+.env
+backend/.env
+backend/.venv/
+backend/__pycache__/
+backend/camera-config.json
+backend/models/*
+!backend/models/.gitkeep
+server/.biometric.key
+server/.mobile-*
+server/*.sqlite*
+server/uploads/

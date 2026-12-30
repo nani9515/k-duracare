@@ -1,239 +1,753 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Check, ChevronLeft, ChevronRight, Download, Pencil, Save, X } from 'lucide-react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import {
+  Camera, Download, FileSpreadsheet, FileText, Search, Sparkles,
+  Check, X, RefreshCw, ShieldCheck, Plus, Clock, AlertCircle, UserCheck,
+} from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { todayAttendance, attendanceHistory } from '../data/attendance';
-import { departmentCoverage, todayStats } from '../data/employees';
-import { SHIFT_TONE, useShifts } from '../data/shiftPatterns';
-import { usePunches } from '../data/punches';
-import { useAuth } from '../context/AuthContext';
+import { departmentCoverage } from '../data/employees';
 import PageBreadcrumb from '../components/common/PageBreadcrumb';
-import { AttendanceCalendar, AttendanceHistory as MyHistory, CorrectionModal } from '../components/selfservice';
-import { Avatar, Card, DataTable, EmptyState, Meter, Pill, Ring, StatStrip, TabPanel, Tabs } from '../components/ui';
-import { AiNote, Pick, SearchBox, ShiftChip, usePager, useRouteTab } from '../components/ui/extras';
-import { downloadCsv } from '../utils/download';
-import { cn } from '@/utils';
+import Badge from '../components/ui/badge/Badge';
+import Button from '../components/ui/button/Button';
+import { useAuth } from '../context/AuthContext';
+import { exportAttendanceReport, faceAttendanceApi } from '../services/faceAttendanceApi';
 
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const NAMES = ['Ramesh Reddy', 'Lakshmi Devi', 'Venkat Kumar', 'Priya Sharma', 'Srinivas Rao', 'Kavitha Nair', 'Rajesh Babu', 'Meena Yadav', 'Kumar Goud', 'Sunitha Pillai', 'Ravi Murthy', 'Padma Naidu', 'Nagaraju Verma', 'Sarala Singh', 'Balaiah Teja'];
-const DEPTS = ['ICU', 'Nursing', 'OPD', 'OT', 'Lab', 'Security', 'Reception', 'Housekeeping'];
-const ROSTER = NAMES.map((name, i) => ({
-  empId: `KD-EMP-${String(i + 1).padStart(4, '0')}`, name, dept: DEPTS[i % DEPTS.length],
-  schedule: DAYS.map((_, d) => (d === 6 || (i + d) % 5 === 4 ? 'Off' : 'ABCG'[(i + d) % 5])),
-}));
-const CORRECTIONS = [
-  { id: 'COR-001', name: 'Priya Sharma', dept: 'Reception', date: '2026-09-19', type: 'Punch missing', original: 'Check-out missing', requested: 'Out: 17:35', reason: 'Biometric terminal 2 offline during shift handover.', aiNote: 'Verified via CCTV Front Desk Cam 02 exit timestamp 17:34:40.', status: 'Pending' },
-  { id: 'COR-002', name: 'Kavitha Nair', dept: 'OT', date: '2026-09-18', type: 'Late regularisation', original: 'Check-in: 07:44 (late by 44 min)', requested: 'On duty: emergency OT', reason: 'Called at 05:30 AM for emergency Cesarean section.', aiNote: 'Corroborated with OT Log Book & Dr. K. B. Chowdary sign-off.', status: 'Pending' },
-  { id: 'COR-003', name: 'Kumar Swamy', dept: 'ICU', date: '2026-09-17', type: 'Shift correction', original: 'Marked Shift B (Evening)', requested: 'Worked Shift C (Night OT)', reason: 'Substituted for nurse on medical leave.', aiNote: 'ICU Entry Cam 19:02 check-in matches ICU shift C roster.', status: 'Pending' },
-  { id: 'COR-004', name: 'Padma Naidu', dept: 'Nursing', date: '2026-09-16', type: 'Absence regularisation', original: 'Marked absent', requested: 'Emergency leave', reason: 'Family medical emergency — medical certificate submitted.', aiNote: 'Certificate verified. Recommend EL deduction instead of LOP.', status: 'Pending' },
+const HOSPITAL_DEPARTMENTS = [
+  'All',
+  'Doctors',
+  'Nursing',
+  'ICU',
+  'OPD',
+  'Reception',
+  'Laboratory',
+  'OT',
+  'Physiotherapy',
+  'Housekeeping',
+  'Security',
+  'Dhobi',
+  'HR & Administration',
 ];
-const STATUS_TONE = { Present: 'ok', Late: 'warn', Absent: 'crit', Leave: 'info', 'On Duty': 'plum', 'Half Day': 'warn' };
-const PATHS = { today: '/attendance', history: '/attendance/history', weekly: '/attendance/weekly', coverage: '/attendance/coverage', corrections: '/attendance/corrections' };
-const toneOf = (c) => (c >= 90 ? 'ok' : c >= 80 ? 'warn' : 'crit');
 
-const Person = ({ name, sub, tone }) => <span className="flex items-center gap-3"><Avatar name={name} size="sm" tone={tone} /><span><span className="block whitespace-nowrap font-semibold">{name}</span><span className="block text-xs text-ink-2">{sub}</span></span></span>;
-const Time = ({ children }) => <span className="whitespace-nowrap tabular-nums">{children || <span className="text-ink-3">—</span>}</span>;
-
-function Today({ rows }) {
-  const [q, setQ] = useState('');
-  const [status, setStatus] = useState('All');
-  const [dept, setDept] = useState('All');
-  const shown = rows.filter((e) => `${e.employeeName} ${e.employeeId}`.toLowerCase().includes(q.toLowerCase()) && (status === 'All' || e.status === status) && (dept === 'All' || e.department === dept));
-  return (
-    <div className="surface overflow-hidden">
-      <div className="flex flex-wrap items-center gap-3 p-4 sm:px-6">
-        <SearchBox label="Search staff" placeholder="Name or staff ID" value={q} onChange={setQ} />
-        <Pick label="Status" value={status} onChange={setStatus} options={[['All', 'Any status'], ...Object.keys(STATUS_TONE)]} />
-        <Pick label="Department" value={dept} onChange={setDept} options={[['All', 'All departments'], ...new Set(rows.map((r) => r.department))]} />
-      </div>
-      <DataTable caption="Today's muster" rows={shown} rowKey={(r) => r.employeeId} empty={<EmptyState title="No one matches these filters" />} columns={[
-        { key: 'n', label: 'Name', render: (r) => <Person name={r.employeeName} sub={r.employeeId} tone={STATUS_TONE[r.status]} /> },
-        { key: 'department', label: 'Department' },
-        { key: 'shift', label: 'Shift', render: (r) => (SHIFT_TONE[r.shift] ? <Pill tone={SHIFT_TONE[r.shift]}>{r.shift}</Pill> : <span className="text-ink-2">{r.shift || '—'}</span>) },
-        { key: 'in', label: 'Punched in', render: (r) => <Time>{r.checkIn}</Time> },
-        { key: 'out', label: 'Punched out', render: (r) => <Time>{r.checkOut}</Time> },
-        { key: 'status', label: 'Status', render: (r) => <Pill tone={STATUS_TONE[r.status]} dot>{r.status}</Pill> },
-        ...(rows.some((r) => r.aiNote) ? [{ key: 'aiNote', label: 'AI note' }] : []),
-      ]} />
-    </div>
-  );
-}
-
-function History({ rows }) {
-  const [q, setQ] = useState('');
-  const [dept, setDept] = useState('All');
-  const [month, setMonth] = useState('2026-09');
-  const found = useMemo(() => rows.filter((r) => `${r.employeeName} ${r.employeeId}`.toLowerCase().includes(q.toLowerCase()) && (dept === 'All' || r.department === dept) && (!month || r.date.startsWith(month))), [rows, q, dept, month]);
-  const { rows: shown, pager } = usePager(found, 20);
-  return (
-    <div className="surface overflow-hidden">
-      <div className="flex flex-wrap items-center gap-3 p-4 sm:px-6">
-        <SearchBox label="Search staff" placeholder="Name or staff ID" value={q} onChange={setQ} />
-        <input type="month" aria-label="Month" value={month} onChange={(e) => setMonth(e.target.value)} className="input-field w-auto" />
-        <Pick label="Department" value={dept} onChange={setDept} options={[['All', 'All departments'], ...new Set(rows.map((r) => r.department))]} />
-      </div>
-      <DataTable caption="Attendance history" rows={shown} empty={<EmptyState title="No records for this month">Sample records cover September 2026.</EmptyState>} columns={[
-        { key: 'date', label: 'Date', render: (r) => <Time>{new Date(r.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', weekday: 'short' })}</Time> },
-        { key: 'n', label: 'Name', render: (r) => <Person name={r.employeeName} sub={r.employeeId} tone={STATUS_TONE[r.status]} /> },
-        { key: 'department', label: 'Department' },
-        { key: 'shift', label: 'Shift', render: (r) => <Pill tone={SHIFT_TONE[r.shift]}>{r.shift}</Pill> },
-        { key: 'in', label: 'In', render: (r) => <Time>{r.checkIn}</Time> },
-        { key: 'out', label: 'Out', render: (r) => <Time>{r.checkOut}</Time> },
-        { key: 'status', label: 'Status', render: (r) => <Pill tone={STATUS_TONE[r.status]} dot>{r.status}</Pill> },
-        { key: 'ot', label: 'Overtime', render: (r) => <Time>{r.overtime > 0 && `${r.overtime} min`}</Time> },
-      ]} />
-      {pager}
-    </div>
-  );
-}
-
-function WeeklyRoster({ canEdit, scope }) {
-  const [week, setWeek] = useState(0);
-  const [editing, setEditing] = useState(false);
-  const [roster, setRoster] = useState(ROSTER);
-  const [dept, setDept] = useState(scope || 'All');
-  const shifts = useShifts();
-  const today = new Date();
-  const todayCol = week === 0 ? (today.getDay() + 6) % 7 : -1;
-  const dates = DAYS.map((_, i) => { const d = new Date(today); d.setDate(today.getDate() - ((today.getDay() + 6) % 7) + week * 7 + i); return d; });
-  const label = (d, year) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', ...(year && { year: 'numeric' }) });
-  const change = (id, day, value) => setRoster((prev) => prev.map((r) => (r.empId === id ? { ...r, schedule: r.schedule.map((s, i) => (i === day ? value : s)) } : r)));
-  return (
-    <div className="surface overflow-hidden">
-      <div className="flex flex-wrap items-center gap-3 p-4 sm:px-6">
-        <div className="flex items-center gap-1">
-          <button type="button" className="icon-btn" aria-label="Previous week" onClick={() => setWeek(week - 1)}><ChevronLeft className="h-5 w-5" /></button>
-          <p className="min-w-44 text-center font-semibold tabular-nums" aria-live="polite">{label(dates[0])} to {label(dates[6], true)}</p>
-          <button type="button" className="icon-btn" aria-label="Next week" onClick={() => setWeek(week + 1)}><ChevronRight className="h-5 w-5" /></button>
-          {week !== 0 && <button type="button" className="btn-ghost btn-sm" onClick={() => setWeek(0)}>This week</button>}
-        </div>
-        <div className="ml-auto flex flex-wrap gap-3">
-          {!scope && <Pick label="Department" value={dept} onChange={setDept} options={[['All', 'All departments'], ...DEPTS]} />}
-          {canEdit && <button type="button" className={editing ? 'btn-primary' : 'btn-secondary'} onClick={() => { if (editing) toast.success('Roster saved.'); setEditing(!editing); }}>{editing ? <Save className="h-4 w-4" aria-hidden /> : <Pencil className="h-4 w-4" aria-hidden />}{editing ? 'Save roster' : 'Edit roster'}</button>}
-        </div>
-      </div>
-      <ul className="flex flex-wrap gap-x-6 gap-y-2 bg-well px-5 py-3 text-sm text-ink-2 sm:px-6">{shifts.map((s) => <li key={s.id} className="flex items-center gap-2.5"><ShiftChip id={s.id} />{s.name}, {s.start} to {s.end}</li>)}</ul>
-      <div className="custom-scrollbar overflow-x-auto" tabIndex={0} role="region" aria-label="Weekly roster">
-        <table className="data-table min-w-[46rem]">
-          <thead><tr><th scope="col">Name</th>{DAYS.map((d, i) => <th key={d} scope="col" className={cn('text-center', i === todayCol && 'bg-accent-soft text-accent-ink')}>{d}<span className="block text-base font-semibold tabular-nums text-ink">{dates[i].getDate()}</span></th>)}</tr></thead>
-          <tbody>
-            {roster.filter((r) => dept === 'All' || r.dept === dept).map((r) => (
-              <tr key={r.empId}><td><Person name={r.name} sub={r.dept} /></td>
-                {r.schedule.map((s, i) => <td key={DAYS[i]} className={cn('text-center', i === todayCol && 'bg-accent-soft/50')}>{editing ? <select aria-label={`${r.name}, ${DAYS[i]}`} value={shifts.some((p) => p.id === s) ? s : 'Off'} onChange={(e) => change(r.empId, i, e.target.value)} className="input-field w-20 px-3">{shifts.map((p) => <option key={p.id}>{p.id}</option>)}<option>Off</option></select> : <ShiftChip id={s} />}</td>)}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
-const HOURS = ['06', '08', '10', '12', '14', '16', '18', '20', '22', '00'];
-function Coverage({ rows }) {
-  return (
-    <div className="space-y-5">
-      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {rows.map((d) => (
-          <li key={d.dept} className="surface flex items-center gap-5 p-5">
-            <Ring size={92} stroke={9} value={d.coverage} tone={toneOf(d.coverage)} label={`${d.dept} cover ${d.coverage}%`}><span className="text-xl font-semibold tabular-nums">{d.coverage}%</span></Ring>
-            <div className="min-w-0 flex-1"><h3 className="text-lg font-semibold">{d.dept}</h3><p className="text-sm text-ink-2"><strong className="font-semibold text-ink">{d.present}</strong> of {d.required} on the floor</p>
-              <p className="mt-2 flex flex-wrap gap-x-4 text-sm tabular-nums text-ink-2">{['Morning', 'Evening', 'Night'].map((s, i) => <span key={s}>{s} <strong className="font-semibold text-ink">{Math.floor(d.present / 3) + (i < d.present % 3 ? 1 : 0)}</strong></span>)}</p>
-              {d.coverage < 85 && <p className="mt-2 text-sm font-medium text-warn-ink">Close to the staffing minimum. Consider a floater.</p>}
-            </div>
-          </li>
-        ))}
-      </ul>
-      <Card title="Occupancy through the day" description="Share of required staff seen by station sensors, sample data" flush>
-        <div className="custom-scrollbar overflow-x-auto p-5 sm:p-6" tabIndex={0} role="region" aria-label="Occupancy by hour">
-          <table className="w-full min-w-[44rem] border-separate border-spacing-1 text-sm">
-            <thead><tr><th scope="col" className="text-left font-medium text-ink-2">Department</th>{HOURS.map((h) => <th key={h} scope="col" className="font-medium tabular-nums text-ink-2">{h}:00</th>)}</tr></thead>
-            <tbody>{rows.slice(0, 6).map((d) => <tr key={d.dept}><th scope="row" className="whitespace-nowrap pr-4 text-left font-medium">{d.dept}</th>{HOURS.map((h, i) => { const v = Math.round(Math.min(100, Math.max(40, d.coverage + Math.sin(i + (d.dept.charCodeAt(0) % 6)) * 15))); return <td key={h} className="h-11 min-w-12 rounded-xl text-center font-semibold tabular-nums" style={{ background: `color-mix(in oklch, var(--accent) ${v > 92 ? 100 : Math.max(4, Math.round((v - 55) * 0.9))}%, var(--well))`, color: v > 92 ? 'var(--on-accent)' : 'var(--ink)' }}>{v}</td>; })}</tr>)}</tbody>
-          </table>
-        </div>
-      </Card>
-    </div>
-  );
-}
-
-function Corrections({ rows, decide }) {
-  if (!rows.length) return <div className="surface"><EmptyState icon={Check} title="No corrections to review" /></div>;
-  return (
-    <ul className="grid items-start gap-4 xl:grid-cols-2">
-      {rows.map((c) => (
-        <li key={c.id} className="surface p-5 sm:p-6">
-          <div className="flex items-start justify-between gap-4"><Person name={c.name} sub={`${c.dept}, ${c.id}`} /><Pill dot>{c.status}</Pill></div>
-          <p className="mt-4 font-semibold">{c.type}, {new Date(c.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1"><span className="text-ink-2 line-through decoration-ink-3">{c.original}</span><ArrowRight className="h-4 w-4 text-ink-3" aria-label="changes to" /><span className="font-semibold text-accent-ink">{c.requested}</span></div>
-          <p className="mt-3 text-sm text-ink-2">{c.reason}</p>
-          <AiNote className="mt-4">{c.aiNote}</AiNote>
-          {c.status === 'Pending' && <div className="mt-5 flex gap-3"><button type="button" onClick={() => decide(c, 'Approved')} className="btn-primary flex-1"><Check className="h-4 w-4" aria-hidden />Approve</button><button type="button" onClick={() => decide(c, 'Rejected')} className="btn-secondary flex-1"><X className="h-4 w-4" aria-hidden />Reject</button></div>}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function MyAttendance() {
-  const [date, setDate] = useState(null);
-  return (
-    <div className="space-y-5">
-      <PageBreadcrumb pageTitle="My attendance" description="Your punches, leave and time off this month" items={[{ label: 'Attendance' }, { label: 'My attendance' }]} action={<button type="button" className="btn-primary" onClick={() => setDate('2026-09-24')}>Request a correction</button>} />
-      <AttendanceCalendar onCorrect={setDate} />
-      <MyHistory onCorrect={setDate} />
-      {date && <CorrectionModal open date={date} onClose={() => setDate(null)} />}
-    </div>
-  );
-}
-
-function TeamAttendance() {
-  const { user, canCorrectAttendance, canManageShifts } = useAuth();
-  const [tab, setTab] = useRouteTab(PATHS);
-  const [corrections, setCorrections] = useState(CORRECTIONS);
-  const [present, setPresent] = useState(todayStats.present);
-  const scope = user.deptScope;
-  const inScope = (key) => (r) => !scope || r[key] === scope;
-  const punches = usePunches();
-  const muster = todayAttendance.filter(inScope('department')).map((r) => {
-    const p = punches.find((x) => x.empId === r.employeeId);
-    return p ? { ...r, checkIn: p.in, checkOut: p.out || r.checkOut, status: r.status === 'Late' ? 'Late' : 'Present', aiNote: 'Recorded at face check-in' } : r;
-  });
-  const cover = departmentCoverage.filter(inScope('dept'));
-  const queue = corrections.filter(inScope('dept'));
-  const total = todayStats.total;
-
-  useEffect(() => {
-    const timer = setInterval(() => setPresent((p) => Math.min(p + (Math.random() > 0.9 ? 1 : 0), total)), 5000);
-    return () => clearInterval(timer);
-  }, [total]);
-
-  const count = (s) => muster.filter((r) => r.status === s).length;
-  const stats = scope
-    ? [{ label: `Present in ${scope}`, value: cover[0]?.present ?? count('Present'), tone: 'ok', meter: cover[0]?.coverage }, { label: 'Needed today', value: cover[0]?.required ?? '—' }, { label: 'Late', value: count('Late'), tone: 'warn' }, { label: 'On leave', value: count('Leave'), tone: 'info' }]
-    : [{ label: 'Present now', value: present, note: `${Math.round((present / total) * 100)}% of ${total} staff`, tone: 'ok' }, { label: 'Absent', value: todayStats.absent, tone: 'crit' }, { label: 'On leave', value: todayStats.onLeave, tone: 'info' }, { label: 'Weekly off', value: todayStats.weeklyOff }];
-  const decide = (c, status) => { setCorrections((prev) => prev.map((x) => (x.id === c.id ? { ...x, status } : x))); toast.success(`${c.name}’s correction ${status.toLowerCase()}.`); };
-  const exportMuster = () => {
-    downloadCsv(`muster-${new Date().toISOString().slice(0, 10)}.csv`, ['Staff ID', 'Name', 'Department', 'Shift', 'In', 'Out', 'Status'], muster.map((r) => [r.employeeId, r.employeeName, r.department, r.shift, r.checkIn, r.checkOut, r.status]));
-    toast.success('Muster downloaded.');
-  };
-
-  return (
-    <div className="space-y-5">
-      <PageBreadcrumb pageTitle="Attendance" description={scope ? `${scope} team` : 'Everyone on the hospital roster today'} items={[{ label: 'Workforce' }, { label: 'Attendance' }]} action={<button type="button" onClick={exportMuster} className="btn-secondary"><Download className="h-4 w-4" aria-hidden />Export muster</button>} />
-      <StatStrip items={stats} />
-      <Tabs label="Attendance views" value={tab} onChange={setTab} tabs={[{ id: 'today', label: 'Today' }, { id: 'history', label: 'History' }, { id: 'weekly', label: 'Weekly roster' }, { id: 'coverage', label: 'Coverage' }, canCorrectAttendance() && { id: 'corrections', label: 'Corrections', count: queue.filter((c) => c.status === 'Pending').length }].filter(Boolean)} />
-      <TabPanel value={tab}>
-        {tab === 'today' && <Today rows={muster} />}
-        {tab === 'history' && <History rows={attendanceHistory.filter(inScope('department'))} />}
-        {tab === 'weekly' && <WeeklyRoster canEdit={canManageShifts()} scope={scope} />}
-        {tab === 'coverage' && <Coverage rows={cover} />}
-        {tab === 'corrections' && canCorrectAttendance() && <Corrections rows={queue} decide={decide} />}
-      </TabPanel>
-    </div>
-  );
+function getStatusBadge(status) {
+  switch (status) {
+    case 'Present':
+      return <Badge color="success" size="sm">Present</Badge>;
+    case 'Checked Out':
+      return <Badge color="info" size="sm">Checked Out</Badge>;
+    case 'Late':
+      return <Badge color="warning" size="sm">Late</Badge>;
+    case 'Absent':
+      return <Badge color="error" size="sm">Absent</Badge>;
+    case 'Leave':
+      return <Badge color="purple" size="sm">Leave</Badge>;
+    case 'On Duty':
+      return <Badge color="soft-teal" size="sm">On Duty</Badge>;
+    case 'Half Day':
+      return <Badge color="warning" size="sm">Half Day</Badge>;
+    default:
+      return <Badge color="light" size="sm">{status || 'Off'}</Badge>;
+  }
 }
 
 export default function Attendance() {
-  const { canViewTeamAttendance } = useAuth();
-  const [view] = useRouteTab({ team: '/attendance', me: '/attendance/me' });
-  return view === 'me' || !canViewTeamAttendance() ? <MyAttendance /> : <TeamAttendance />;
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { user, canCorrectAttendance, hasPermission } = useAuth();
+  const isHospitalOrDeptAdmin =
+    hasPermission('settings') ||
+    hasPermission('workforce') ||
+    hasPermission('attendance_corrections') ||
+    String(user?.role || '').toLowerCase().includes('hod');
+
+  const [activeTab, setActiveTab] = useState(() => {
+    if (location.pathname.includes('/corrections')) return 'corrections';
+    if (location.pathname.includes('/history')) return 'history';
+    return 'today';
+  }); // today | history | corrections | coverage
+
+  useEffect(() => {
+    if (location.pathname.includes('/corrections')) setActiveTab('corrections');
+    else if (location.pathname.includes('/history')) setActiveTab('history');
+  }, [location.pathname]);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [deptFilter, setDeptFilter] = useState('All');
+  const [shiftFilter, setShiftFilter] = useState('All');
+  const [designationFilter, setDesignationFilter] = useState('All');
+  const [dateFilter, setDateFilter] = useState(() => new Date().toISOString().slice(0, 10));
+  const [monthFilter, setMonthFilter] = useState(() => new Date().toISOString().slice(0, 7));
+
+  const [frsRecords, setFrsRecords] = useState([]);
+  const [allFrsRecords, setAllFrsRecords] = useState([]);
+  const [corrections, setCorrections] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [busyEmpId, setBusyEmpId] = useState('');
+  const [backendError, setBackendError] = useState('');
+
+  // Correction Request Modal State
+  const [showCorrModal, setShowCorrModal] = useState(false);
+  const [corrForm, setCorrForm] = useState({
+    requestType: 'Missing Check-Out',
+    attendanceDate: new Date().toISOString().slice(0, 10),
+    requestedValue: 'Out: 14:00',
+    reason: '',
+  });
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    setBackendError('');
+    try {
+      const [todayRes, allRes, corrRes] = await Promise.all([
+        faceAttendanceApi.getAttendanceRecords({ date: dateFilter }),
+        faceAttendanceApi.getAttendanceRecords({}),
+        faceAttendanceApi.getCorrections(isHospitalOrDeptAdmin ? '' : user?.empId || ''),
+      ]);
+      setFrsRecords(todayRes?.items || []);
+      setAllFrsRecords(allRes?.items || []);
+      setCorrections(Array.isArray(corrRes) ? corrRes : []);
+    } catch (err) {
+      setBackendError(err?.message || 'Unable to connect to attendance backend.');
+    } finally {
+      setLoading(false);
+    }
+  }, [dateFilter, isHospitalOrDeptAdmin, user?.empId]);
+
+  const handleStateCheckIn = async (rec) => {
+    if (busyEmpId) return;
+    setBusyEmpId(rec.employee_id);
+    setBackendError('');
+    try {
+      const res = await faceAttendanceApi.checkInEmployee({
+        employeeId: rec.employee_id,
+        method: 'MUSTER_MANUAL',
+        cameraId: 'DESK-MUSTER',
+      });
+      toast.success(`${res.statusMessage} (${rec.employee_name})`);
+      await loadAll();
+    } catch (err) {
+      const msg = err.payload?.statusMessage || err.message || 'Check-In failed.';
+      setBackendError(msg);
+      toast.error(msg);
+      await loadAll();
+    } finally {
+      setBusyEmpId('');
+    }
+  };
+
+  const handleStateCheckOut = async (rec) => {
+    if (busyEmpId) return;
+    setBusyEmpId(rec.employee_id);
+    setBackendError('');
+    try {
+      const res = await faceAttendanceApi.checkOutEmployee({
+        employeeId: rec.employee_id,
+        method: 'MUSTER_MANUAL',
+      });
+      toast.success(`${res.statusMessage} (${rec.employee_name})`);
+      await loadAll();
+    } catch (err) {
+      const msg = err.payload?.statusMessage || err.message || 'Check-Out failed.';
+      setBackendError(msg);
+      toast.error(msg);
+      await loadAll();
+    } finally {
+      setBusyEmpId('');
+    }
+  };
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  // Combine SQLite FRS records + baseline roster for full hospital floor visibility
+  const combinedToday = useMemo(() => {
+    const map = new Map();
+    for (const base of todayAttendance) {
+      map.set(base.employeeId, {
+        employee_id: base.employeeId,
+        employee_name: base.employeeName,
+        department: base.department,
+        designation: 'Hospital Staff',
+        attendance_date: dateFilter,
+        shift_name: base.shift || 'Morning',
+        check_in: null,
+        check_in_ist_time: null,
+        check_out: null,
+        check_out_ist_time: null,
+        total_working_duration: null,
+        attendance_state: 'NOT_CHECKED_IN',
+        attendance_status: base.status === 'Leave' ? 'Leave' : 'Scheduled',
+        check_in_method: 'Not Checked In',
+        camera_id: '',
+        confidence: null,
+        late_minutes: 0,
+        overtime_minutes: 0,
+      });
+    }
+    for (const r of frsRecords) {
+      map.set(r.employee_id, r);
+    }
+    let list = Array.from(map.values());
+    if (!isHospitalOrDeptAdmin && user?.empId) {
+      list = list.filter((e) => e.employee_id === user.empId);
+    }
+    return list;
+  }, [frsRecords, dateFilter, isHospitalOrDeptAdmin, user?.empId]);
+
+  const designations = useMemo(
+    () => ['All', ...new Set(combinedToday.map((r) => r.designation).filter(Boolean))],
+    [combinedToday]
+  );
+
+  const shiftsList = useMemo(
+    () => ['All', ...new Set(combinedToday.map((r) => r.shift_name).filter(Boolean))],
+    [combinedToday]
+  );
+
+  const filteredToday = useMemo(() => {
+    return combinedToday.filter((e) => {
+      const q = search.toLowerCase();
+      const matchesQ =
+        !q ||
+        e.employee_name?.toLowerCase().includes(q) ||
+        e.employee_id?.toLowerCase().includes(q);
+      const matchesDept = deptFilter === 'All' || e.department === deptFilter;
+      const matchesStatus = statusFilter === 'All' || e.attendance_status === statusFilter;
+      const matchesShift = shiftFilter === 'All' || e.shift_name === shiftFilter;
+      const matchesDesig = designationFilter === 'All' || e.designation === designationFilter;
+      return matchesQ && matchesDept && matchesStatus && matchesShift && matchesDesig;
+    });
+  }, [combinedToday, search, deptFilter, statusFilter, shiftFilter, designationFilter]);
+
+  const combinedHistory = useMemo(() => {
+    const merged = [
+      ...allFrsRecords,
+      ...attendanceHistory.map((h) => ({
+        attendance_id: h.id,
+        employee_id: h.employeeId,
+        employee_name: h.employeeName,
+        department: h.department,
+        designation: 'Hospital Staff',
+        attendance_date: h.date,
+        shift_name: h.shift,
+        check_in: h.checkIn ? `${h.date} ${h.checkIn}:00` : null,
+        check_out: h.checkOut ? `${h.date} ${h.checkOut}:00` : null,
+        attendance_status: h.status,
+        overtime_minutes: h.overtime || 0,
+        late_minutes: h.status === 'Late' ? 18 : 0,
+        check_in_method: 'Biometric Archive',
+      })),
+    ];
+    return merged.filter((r) => {
+      const q = search.toLowerCase();
+      const matchesQ =
+        !q ||
+        r.employee_name?.toLowerCase().includes(q) ||
+        r.employee_id?.toLowerCase().includes(q);
+      const matchesDept = deptFilter === 'All' || r.department === deptFilter;
+      const matchesMonth = !monthFilter || r.attendance_date?.startsWith(monthFilter);
+      const matchesRole = isHospitalOrDeptAdmin || !user?.empId || r.employee_id === user.empId;
+      return matchesQ && matchesDept && matchesMonth && matchesRole;
+    });
+  }, [allFrsRecords, search, deptFilter, monthFilter, isHospitalOrDeptAdmin, user?.empId]);
+
+  const handleSubmitCorrection = async (e) => {
+    e.preventDefault();
+    if (!corrForm.reason.trim()) return toast.error('Provide a reason for correction.');
+    try {
+      await faceAttendanceApi.submitCorrection({
+        employeeId: user?.empId || 'KD-EMP-0001',
+        employeeName: user?.name || 'Hospital Staff',
+        department: user?.dept || 'Nursing',
+        attendanceDate: corrForm.attendanceDate,
+        requestType: corrForm.requestType,
+        requestedValue: corrForm.requestedValue,
+        reason: corrForm.reason,
+      });
+      toast.success('Attendance correction request submitted.');
+      setShowCorrModal(false);
+      setCorrForm((f) => ({ ...f, reason: '' }));
+      loadAll();
+    } catch (err) {
+      toast.error(err.message || 'Could not submit correction.');
+    }
+  };
+
+  const handleReviewCorrection = async (corrId, action) => {
+    try {
+      await faceAttendanceApi.reviewCorrection(corrId, action);
+      toast.success(`Correction ${action === 'approve' ? 'Approved' : 'Rejected'}`);
+      loadAll();
+    } catch (err) {
+      toast.error(err.message || 'Action failed.');
+    }
+  };
+
+  const handleExport = (fmt) => {
+    const records = activeTab === 'history' ? combinedHistory : filteredToday;
+    exportAttendanceReport({
+      title: activeTab === 'history' ? `Monthly Attendance (${monthFilter})` : `Daily Attendance (${dateFilter})`,
+      records,
+      format: fmt,
+    });
+    toast.success(`Exported ${records.length} attendance records as ${fmt}.`);
+  };
+
+  const presentCount = filteredToday.filter((r) =>
+    ['Present', 'Late', 'Checked Out', 'On Duty'].includes(r.attendance_status)
+  ).length;
+  const lateCount = filteredToday.filter((r) => r.attendance_status === 'Late' || r.late_minutes > 0).length;
+  const checkedOutCount = filteredToday.filter((r) => Boolean(r.check_out)).length;
+  const frsVerifiedCount = frsRecords.length;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <PageBreadcrumb
+          pageTitle="Attendance Muster, Department Reports & Corrections"
+          breadcrumbs={[
+            { label: 'Workforce', path: '/employees' },
+            { label: 'Attendance Records' },
+          ]}
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          {hasPermission('frs_device_attendance') && (
+            <button
+              type="button"
+              onClick={() => navigate('/attendance/frs-device')}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-on-accent hover:bg-accent cursor-pointer"
+            >
+              <Camera className="h-3.5 w-3.5 text-[#B7DAD7]" />
+              FRS Device Attendance Hub
+            </button>
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            startIcon={<FileSpreadsheet className="w-4 h-4 text-ok-ink" />}
+            onClick={() => handleExport('XLSX')}
+          >
+            Excel (.xlsx)
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            startIcon={<FileText className="w-4 h-4 text-crit-ink" />}
+            onClick={() => handleExport('PDF')}
+          >
+            PDF Report
+          </Button>
+          <button
+            type="button"
+            onClick={() => setShowCorrModal(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-well px-3 py-2 text-xs font-bold text-accent-ink cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Request Correction
+          </button>
+        </div>
+      </div>
+
+      {/* KPI Strip */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-2xl border border-line bg-surface p-4 shadow-sm">
+          <p className="text-[10px] font-bold uppercase text-ink-2">FRS Live Check-Ins (SQLite)</p>
+          <p className="mt-1 font-mono text-2xl font-extrabold text-accent-ink">{frsVerifiedCount}</p>
+        </div>
+        <div className="rounded-2xl border border-line bg-surface p-4 shadow-sm">
+          <p className="text-[10px] font-bold uppercase text-ink-2">Present in View</p>
+          <p className="mt-1 font-mono text-2xl font-extrabold text-ok-ink">{presentCount}</p>
+        </div>
+        <div className="rounded-2xl border border-line bg-surface p-4 shadow-sm">
+          <p className="text-[10px] font-bold uppercase text-ink-2">Late Arrivals</p>
+          <p className="mt-1 font-mono text-2xl font-extrabold text-warn-ink">{lateCount}</p>
+        </div>
+        <div className="rounded-2xl border border-line bg-surface p-4 shadow-sm">
+          <p className="text-[10px] font-bold uppercase text-ink-2">Checked Out</p>
+          <p className="mt-1 font-mono text-2xl font-extrabold text-info-ink">{checkedOutCount}</p>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-surface p-1.5 w-fit">
+        {[
+          { id: 'today', label: "Today's & Live FRS Muster" },
+          { id: 'history', label: 'Attendance History (Monthly)' },
+          { id: 'corrections', label: `Corrections (${corrections.filter((c) => c.status === 'Pending').length})` },
+          { id: 'coverage', label: 'Department Coverage' },
+        ].map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setActiveTab(t.id)}
+            className={`rounded-lg px-4 py-2 text-xs font-bold transition-all cursor-pointer ${
+              activeTab === t.id ? 'bg-accent text-on-accent' : 'text-ink-2 hover:text-ink'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Filter Bar */}
+      {(activeTab === 'today' || activeTab === 'history') && (
+        <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-line bg-surface p-4 shadow-xs">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-2" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search employee name or ID..."
+              className="w-full rounded-xl border border-line bg-well py-2 pl-9 pr-3 text-xs outline-none focus:border-accent"
+            />
+          </div>
+
+          <select
+            value={deptFilter}
+            onChange={(e) => setDeptFilter(e.target.value)}
+            className="rounded-xl border border-line bg-well px-3 py-2 text-xs font-semibold"
+          >
+            {HOSPITAL_DEPARTMENTS.map((d) => (
+              <option key={d} value={d}>
+                {d === 'All' ? 'All Departments (12 Wings)' : d}
+              </option>
+            ))}
+          </select>
+
+          {activeTab === 'today' ? (
+            <>
+              <input
+                type="date"
+                value={dateFilter}
+                onChange={(e) => setDateFilter(e.target.value)}
+                className="rounded-xl border border-line bg-well px-3 py-2 text-xs font-semibold"
+              />
+              <select
+                value={shiftFilter}
+                onChange={(e) => setShiftFilter(e.target.value)}
+                className="rounded-xl border border-line bg-well px-3 py-2 text-xs font-semibold"
+              >
+                {shiftsList.map((s) => (
+                  <option key={s} value={s}>
+                    {s === 'All' ? 'All Shifts' : s}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={designationFilter}
+                onChange={(e) => setDesignationFilter(e.target.value)}
+                className="rounded-xl border border-line bg-well px-3 py-2 text-xs font-semibold"
+              >
+                {designations.map((d) => (
+                  <option key={d} value={d}>
+                    {d === 'All' ? 'All Designations' : d}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="rounded-xl border border-line bg-well px-3 py-2 text-xs font-semibold"
+              >
+                <option value="All">All Statuses</option>
+                {['Present', 'Late', 'Checked Out', 'Absent', 'Leave', 'On Duty', 'Half Day'].map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
+            </>
+          ) : (
+            <input
+              type="month"
+              value={monthFilter}
+              onChange={(e) => setMonthFilter(e.target.value)}
+              className="rounded-xl border border-line bg-well px-3 py-2 text-xs font-semibold"
+            />
+          )}
+
+          <button
+            type="button"
+            onClick={loadAll}
+            className="rounded-xl border border-line p-2 text-accent-ink hover:bg-well cursor-pointer"
+            title="Refresh records"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
+      )}
+
+      {backendError && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-crit/35 bg-crit-soft p-4 text-xs text-crit-ink">
+          <span className="font-semibold flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 text-crit-ink shrink-0" />
+            {backendError}
+          </span>
+          <button
+            type="button"
+            onClick={loadAll}
+            className="rounded-lg bg-crit px-3 py-1 text-[11px] font-bold text-white cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {/* Attendance Table */}
+      {(activeTab === 'today' || activeTab === 'history') && (
+        <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-line bg-well text-[10px] font-bold uppercase text-ink-2">
+                  <th className="px-4 py-3">Date</th>
+                  <th className="px-4 py-3">Employee</th>
+                  <th className="px-4 py-3">Department</th>
+                  <th className="px-4 py-3">Assigned Shift</th>
+                  <th className="px-4 py-3">Check-In (IST)</th>
+                  <th className="px-4 py-3">Check-Out (IST)</th>
+                  <th className="px-4 py-3">Duration</th>
+                  <th className="px-4 py-3">State</th>
+                  {activeTab === 'today' && <th className="px-4 py-3">Action</th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {(activeTab === 'today' ? filteredToday : combinedHistory.slice(0, 80)).map((rec, idx) => {
+                  const state = rec.attendance_state || (rec.check_out ? 'CHECKED_OUT' : rec.check_in ? 'CHECKED_IN' : 'NOT_CHECKED_IN');
+                  const isBusy = busyEmpId === rec.employee_id;
+                  return (
+                    <tr key={rec.attendance_id || `${rec.employee_id}-${idx}`} className="hover:bg-well">
+                      <td className="px-4 py-3 font-mono text-ink-2">{rec.attendance_date}</td>
+                      <td className="px-4 py-3">
+                        <p className="font-bold text-ink">{rec.employee_name}</p>
+                        <p className="font-mono text-[10px] text-ink-2">{rec.employee_id}</p>
+                      </td>
+                      <td className="px-4 py-3 text-accent-ink font-medium">{rec.department}</td>
+                      <td className="px-4 py-3 font-mono">{rec.shift_name}</td>
+                      <td className="px-4 py-3 font-mono font-bold text-ok-ink">
+                        {rec.check_in_ist_time || (rec.check_in ? rec.check_in.slice(11, 16) : '—')}
+                      </td>
+                      <td className="px-4 py-3 font-mono font-bold text-accent-ink">
+                        {rec.check_out_ist_time || (rec.check_out ? rec.check_out.slice(11, 16) : '—')}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-[11px] text-ink">
+                        {rec.total_working_duration || '—'}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex flex-col gap-1">
+                          <span className={`inline-block w-fit rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            state === 'CHECKED_OUT'
+                              ? 'bg-info-soft text-info-ink border border-info/35'
+                              : state === 'CHECKED_IN'
+                              ? 'bg-ok-soft text-ok-ink border border-ok/35'
+                              : state === 'PENDING_REVIEW'
+                              ? 'bg-warn-soft text-warn-ink border border-warn/35'
+                              : 'bg-well-2 text-ink-2'
+                          }`}>
+                            {state}
+                          </span>
+                          {getStatusBadge(rec.attendance_status)}
+                        </div>
+                      </td>
+                      {activeTab === 'today' && (
+                        <td className="px-4 py-3">
+                          {state === 'NOT_CHECKED_IN' && (
+                            <button
+                              type="button"
+                              disabled={Boolean(busyEmpId)}
+                              onClick={() => handleStateCheckIn(rec)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-ok px-3 py-1.5 text-[11px] font-bold text-white hover:bg-ok disabled:opacity-50 cursor-pointer"
+                            >
+                              {isBusy ? <RefreshCw className="h-3 w-3 animate-spin" /> : null}
+                              Check In
+                            </button>
+                          )}
+                          {state === 'CHECKED_IN' && (
+                            <button
+                              type="button"
+                              disabled={Boolean(busyEmpId)}
+                              onClick={() => handleStateCheckOut(rec)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-[11px] font-bold text-on-accent hover:bg-accent disabled:opacity-50 cursor-pointer"
+                            >
+                              {isBusy ? <RefreshCw className="h-3 w-3 animate-spin" /> : null}
+                              Check Out
+                            </button>
+                          )}
+                          {state === 'CHECKED_OUT' && (
+                            <span className="rounded-lg bg-well-2 px-2.5 py-1 text-[11px] font-bold text-ink-2">
+                              Completed
+                            </span>
+                          )}
+                          {state === 'PENDING_REVIEW' && (
+                            <button
+                              type="button"
+                              onClick={() => setActiveTab('corrections')}
+                              className="rounded-lg bg-warn-soft px-2.5 py-1 text-[11px] font-bold text-warn-ink cursor-pointer"
+                            >
+                              Review Required
+                            </button>
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Corrections Tab */}
+      {activeTab === 'corrections' && (
+        <div className="space-y-3">
+          {corrections.length === 0 ? (
+            <div className="rounded-2xl border border-line bg-surface p-10 text-center text-xs text-ink-2">
+              No attendance correction requests submitted yet. Click &quot;Request Correction&quot; above to submit one.
+            </div>
+          ) : (
+            corrections.map((c) => (
+              <div
+                key={c.correction_id}
+                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-5 shadow-xs"
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge color="soft-teal" size="sm">{c.correction_id}</Badge>
+                    <span className="font-bold text-sm text-ink">{c.employee_name}</span>
+                    <span className="text-xs text-ink-2">({c.employee_id} · {c.department})</span>
+                    <span className="font-mono text-xs text-ink-2">{c.attendance_date}</span>
+                    <Badge color="warning" size="sm">{c.request_type}</Badge>
+                  </div>
+                  <p className="text-xs text-accent-ink font-semibold">
+                    Requested: {c.requested_value} · <span className="text-accent-ink font-normal">{c.reason}</span>
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {c.status === 'Pending' && canCorrectAttendance() ? (
+                    <>
+                      <Button
+                        variant="success"
+                        size="sm"
+                        startIcon={<Check className="w-3.5 h-3.5" />}
+                        onClick={() => handleReviewCorrection(c.correction_id, 'approve')}
+                      >
+                        Approve
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        startIcon={<X className="w-3.5 h-3.5" />}
+                        onClick={() => handleReviewCorrection(c.correction_id, 'reject')}
+                      >
+                        Reject
+                      </Button>
+                    </>
+                  ) : (
+                    <Badge color={c.status === 'Approved' ? 'success' : c.status === 'Rejected' ? 'error' : 'warning'} size="sm">
+                      {c.status}
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {/* Department Coverage Tab */}
+      {activeTab === 'coverage' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {(departmentCoverage || []).map((dept) => {
+            const cov = dept.coverage || 85;
+            return (
+              <div key={dept.dept} className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
+                <div className="flex justify-between items-center mb-2">
+                  <h3 className="text-sm font-bold text-ink">{dept.dept}</h3>
+                  <span className="font-mono text-sm font-bold text-accent-ink">{cov}% Coverage</span>
+                </div>
+                <div className="h-2 rounded-full bg-well-2 overflow-hidden">
+                  <div className="h-full bg-accent" style={{ width: `${cov}%` }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Correction Request Modal */}
+      {showCorrModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+          onClick={() => setShowCorrModal(false)}
+        >
+          <form
+            onSubmit={handleSubmitCorrection}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-xl space-y-4"
+          >
+            <h3 className="text-base font-bold text-ink">Submit Attendance Correction Request</h3>
+            <div className="space-y-3 text-xs">
+              <label className="block">
+                <span className="font-semibold text-ink">Correction Type</span>
+                <select
+                  value={corrForm.requestType}
+                  onChange={(e) => setCorrForm((f) => ({ ...f, requestType: e.target.value }))}
+                  className="mt-1 w-full rounded-xl border border-line bg-well px-3 py-2 font-semibold"
+                >
+                  <option>Missing Check-In</option>
+                  <option>Missing Check-Out</option>
+                  <option>Late Regularization</option>
+                  <option>Shift Correction</option>
+                </select>
+              </label>
+              <label className="block">
+                <span className="font-semibold text-ink">Attendance Date</span>
+                <input
+                  type="date"
+                  value={corrForm.attendanceDate}
+                  onChange={(e) => setCorrForm((f) => ({ ...f, attendanceDate: e.target.value }))}
+                  className="mt-1 w-full rounded-xl border border-line bg-well px-3 py-2 font-semibold"
+                />
+              </label>
+              <label className="block">
+                <span className="font-semibold text-ink">Requested Time / Value</span>
+                <input
+                  value={corrForm.requestedValue}
+                  onChange={(e) => setCorrForm((f) => ({ ...f, requestedValue: e.target.value }))}
+                  placeholder="e.g. Check-Out 14:15"
+                  className="mt-1 w-full rounded-xl border border-line bg-well px-3 py-2 font-semibold"
+                />
+              </label>
+              <label className="block">
+                <span className="font-semibold text-ink">Reason</span>
+                <textarea
+                  rows={3}
+                  value={corrForm.reason}
+                  onChange={(e) => setCorrForm((f) => ({ ...f, reason: e.target.value }))}
+                  placeholder="Explain reason for manual correction..."
+                  className="mt-1 w-full rounded-xl border border-line bg-well px-3 py-2"
+                />
+              </label>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowCorrModal(false)}
+                className="rounded-xl border border-line px-4 py-2 text-xs font-semibold text-ink-2"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="rounded-xl bg-accent px-4 py-2 text-xs font-bold text-on-accent"
+              >
+                Submit Request
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
 }
