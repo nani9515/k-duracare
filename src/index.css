@@ -654,3 +654,10 @@ select.input-field, select.tail-input { appearance: none; padding-right: 2.25rem
   .tail-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   textarea.tail-input { min-height: 5rem; }
 }
+
+/* Solid coloured buttons turn light at night, so their labels turn dark with them. */
+.dark :is(.bg-accent, .bg-ok, .bg-warn, .bg-crit, .bg-info, .bg-plum):is(.text-white, .text-\[\#FFFFFF\]),
+.dark :is(.bg-accent, .bg-ok, .bg-warn, .bg-crit, .bg-info, .bg-plum) :is(.text-white, .text-\[\#FFFFFF\]) { color: var(--on-accent); }
+
+/* Bill previews are paper: always dark ink on white, in either theme. */
+.paper { --ink: #101828; --ink-2: #475467; --ink-3: #667085; --accent-ink: #14313a; --accent: #14313a; --accent-soft: #eef4f5; --well: #f7f9fb; --well-2: #eef1f4; --line: #e5eaf0; --line-2: #cfd6df; --surface: #fff; --ok-ink: #067647; --warn-ink: #93370d; --crit-ink: #b42318; color: var(--ink); }

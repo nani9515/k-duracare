@@ -67,7 +67,7 @@ function ShiftCard({ shift, plan, onClick, onDelete }) {
           <Clock className="w-5 h-5" />
         </div>
         <div className="flex items-center gap-2">
-          <span className="font-mono text-2xl font-bold tracking-tight" style={{ color: shift.color }}>
+          <span className="font-mono text-2xl font-bold tracking-tight" style={{ color: `color-mix(in oklch, ${shift.color} 45%, var(--ink))` }}>
             {assigned}
           </span>
           {onDelete && (
@@ -403,7 +403,7 @@ export default function Shifts() {
                       border: `1px solid ${shift.color}60`,
                     }}
                   >
-                    <span className="font-mono text-[10px] font-bold truncate" style={{ color: shift.color }}>
+                    <span className="font-mono text-[10px] font-bold truncate" style={{ color: `color-mix(in oklch, ${shift.color} 45%, var(--ink))` }}>
                       {shift.code} ({shift.start}–{shift.end})
                     </span>
                   </div>

@@ -211,7 +211,7 @@ export default function BillTemplateBuilder() {
 
           {/* Preview Sheet */}
           <div
-            className={`w-full bg-white shadow-xl rounded-xl p-8 text-xs border border-[#E5EAF0] transition-all ${
+            className={`paper w-full bg-white shadow-xl rounded-xl p-8 text-xs border border-[#E5EAF0] transition-all ${
               templateConfig.format === 'Thermal 80mm' ? 'max-w-sm text-[11px]' : 'max-w-xl'
             }`}
           >

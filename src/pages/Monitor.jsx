@@ -88,7 +88,7 @@ function CameraFeedCard({ camera, onClick }) {
         {!isOn && !camera.videoUrl && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5">
             <WifiOff className="h-5 w-5 text-ink-2" />
-            <span className="text-[9px] font-bold uppercase tracking-widest text-ink-2">Offline</span>
+            <span className="text-[9px] font-bold uppercase tracking-widest text-white/80">Offline</span>
           </div>
         )}
         {/* Camera ID */}

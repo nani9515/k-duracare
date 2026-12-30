@@ -108,7 +108,7 @@ function MedlinkKpiCard({ title, value, change, isPositive, icon: Icon, note, on
   return (
     <div
       onClick={onClick}
-      className={`rounded-xl border border-[#E5EAF0] bg-[#FFFFFF] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.04)] transition-all hover:shadow-md hover:border-[#C2D4DA] dark:border-[#23353B] dark:bg-[#141F23] dark:hover:border-[#385159] ${
+      className={`rounded-xl border border-line bg-[#FFFFFF] p-5 shadow-[0_1px_3px_rgba(16,24,40,0.04)] transition-all hover:shadow-md hover:border-[#C2D4DA] dark:border-[#23353B] dark:bg-[#141F23] dark:hover:border-[#385159] ${
         onClick ? 'cursor-pointer' : ''
       }`}
     >

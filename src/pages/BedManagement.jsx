@@ -214,7 +214,7 @@ export default function BedManagement() {
           return (
             <div
               key={bed.id}
-              className={`relative bg-white rounded-2xl border p-4 shadow-sm flex flex-col justify-between transition-all hover:shadow-md ${
+              className={`relative bg-surface rounded-2xl border p-4 shadow-sm flex flex-col justify-between transition-all hover:shadow-md ${
                 isOccupied ? 'border-crit/35 ring-1 ring-crit/35' :
                 isAvailable ? 'border-ok/35 ring-1 ring-ok/35' :
                 isCleaning ? 'border-warn/35 ring-1 ring-warn/35' :
@@ -309,7 +309,7 @@ export default function BedManagement() {
                       setSelectedBed(bed);
                       setIsTransferModalOpen(true);
                     }}
-                    className="w-full py-1.5 px-3 bg-crit hover:bg-crit-soft text-white rounded-lg text-xs font-medium transition-colors"
+                    className="w-full py-1.5 px-3 bg-crit hover:bg-crit text-white rounded-lg text-xs font-medium transition-colors"
                   >
                     Transfer Patient
                   </button>
@@ -410,7 +410,7 @@ export default function BedManagement() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-ok hover:bg-ok-soft text-white font-medium rounded-lg"
+                  className="px-5 py-2 bg-ok hover:bg-ok text-white font-medium rounded-lg"
                 >
                   Allocate & Admit
                 </button>
@@ -466,7 +466,7 @@ export default function BedManagement() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-crit hover:bg-crit-soft text-white font-medium rounded-lg"
+                  className="px-5 py-2 bg-crit hover:bg-crit text-white font-medium rounded-lg"
                 >
                   Execute Transfer
                 </button>

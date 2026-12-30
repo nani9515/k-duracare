@@ -226,7 +226,7 @@ export default function HospitalConfigCenter() {
                     </p>
                     <p
                       className={`text-[10px] truncate mt-0.5 ${
-                        isActive ? 'text-gray-200' : 'text-ink-3'
+                        isActive ? 'text-on-accent/85' : 'text-ink-3'
                       }`}
                     >
                       {tab.desc}

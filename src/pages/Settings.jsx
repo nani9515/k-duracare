@@ -137,17 +137,17 @@ export default function Settings() {
       {/* Hospital Configuration Center Banner */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 sm:p-5 rounded-2xl bg-accent text-on-accent shadow-md gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 border border-white/20 text-[#B7DAD7] shrink-0">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 border border-white/20 text-on-accent shrink-0">
             <Sliders className="w-6 h-6" />
           </div>
           <div>
             <h3 className="text-sm sm:text-base font-bold flex items-center gap-2">
               <span>Hospital Configuration Center</span>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-well text-accent-ink font-extrabold uppercase">
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-on-accent/15 text-on-accent font-extrabold uppercase">
                 14 Live Modules
               </span>
             </h3>
-            <p className="text-xs text-white/80 mt-0.5">
+            <p className="text-xs text-on-accent/85 mt-0.5">
               Configure hospital branding, departments, 16+ staff categories, custom profile builder (12 types), shifts, biometric face AI, and RBAC permissions.
             </p>
           </div>

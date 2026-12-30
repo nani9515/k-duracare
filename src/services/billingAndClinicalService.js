@@ -959,9 +959,15 @@ export function admitPatientToIpd(admissionData, user = 'Admission Desk') {
   const year = new Date().getFullYear();
   const newAdmissionId = `KD-IPD-${year}-${2000 + admissions.length + 1}`;
 
+  // The admit forms send admissionDeposit; the ledger reads initialDepositAmount.
+  const deposit = Number(admissionData.initialDepositAmount ?? admissionData.admissionDeposit) || 0;
+  const patient = getAllPatients().find((p) => p.id === admissionData.patientId);
+
   const newAdmission = {
     ...admissionData,
     id: newAdmissionId,
+    patientName: admissionData.patientName || patient?.name || '',
+    initialDepositAmount: deposit,
     admissionNumber: newAdmissionId,
     admissionDateTime: admissionData.admissionDateTime || new Date().toISOString(),
     status: 'Admitted',
@@ -981,12 +987,12 @@ export function admitPatientToIpd(admissionData, user = 'Admission Desk') {
   saveStore(STORAGE_KEYS.IPD_ADMISSIONS, updatedAdmissions);
 
   // Record Admission Advance Payment if deposit provided
-  if (Number(admissionData.initialDepositAmount) > 0) {
+  if (deposit > 0) {
     recordPayment({
       patientId: newAdmission.patientId,
       admissionId: newAdmission.id,
       receiptType: 'Admission Advance',
-      amount: Number(admissionData.initialDepositAmount),
+      amount: deposit,
       paymentMethod: admissionData.paymentMethod || 'Cash',
       transactionReference: admissionData.transactionReference || 'DEP-INIT',
       receivedBy: user,
@@ -1540,7 +1546,10 @@ export function initiateDischarge(admissionId, clinicalData, user = 'Doctor') {
     id: dischargeId,
     admissionId,
     patientId: admission.patientId,
-    patientName: admission.patientName,
+    patientName: admission.patientName || getAllPatients().find((p) => p.id === admission.patientId)?.name,
+    admissionNumber: admission.admissionNumber || admission.id,
+    bedNumber: admission.bedNumber,
+    ward: admission.ward,
     initiatedAt: new Date().toISOString(),
     initiatedByDoctor: user,
     status: 'Clearances In Progress',
@@ -1582,6 +1591,12 @@ export function updateDischargeClearance(dischargeId, deptKey, cleared, user = '
   if (idx === -1) throw new Error('Discharge record not found');
 
   const record = discharges[idx];
+  // The discharge screen sends flags such as { nursingClearance: true }.
+  if (typeof deptKey === 'object') {
+    record.clearances = { ...record.clearances, ...deptKey };
+    saveStore(STORAGE_KEYS.DISCHARGES, discharges);
+    return record;
+  }
   record.clearances[deptKey] = {
     cleared,
     clearedBy: user,

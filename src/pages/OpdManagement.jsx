@@ -717,7 +717,7 @@ export default function OpdManagement() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-crit hover:bg-crit-soft text-white font-medium rounded-lg"
+                  className="px-5 py-2 bg-crit hover:bg-crit text-white font-medium rounded-lg"
                 >
                   Confirm & Transfer to IPD
                 </button>

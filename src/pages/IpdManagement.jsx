@@ -258,7 +258,7 @@ export default function IpdManagement() {
         <div className="flex items-center gap-3">
           <button
             onClick={() => setIsNewAdmitModalOpen(true)}
-            className="inline-flex items-center px-4 py-2.5 bg-crit hover:bg-crit-soft text-white font-medium text-sm rounded-xl transition-all shadow-sm shadow-rose-700/20"
+            className="inline-flex items-center px-4 py-2.5 bg-crit hover:bg-crit text-white font-medium text-sm rounded-xl transition-all shadow-sm shadow-rose-700/20"
           >
             <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
@@ -337,7 +337,7 @@ export default function IpdManagement() {
             onClick={() => setWardFilter(w)}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
               wardFilter === w
-                ? 'bg-crit-soft text-white'
+                ? 'bg-crit text-white'
                 : 'bg-surface border border-line text-ink-2 hover:bg-well'
             }`}
           >
@@ -655,7 +655,7 @@ export default function IpdManagement() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-info hover:bg-info-soft text-white font-medium rounded-lg"
+                  className="px-5 py-2 bg-info hover:bg-info text-white font-medium rounded-lg"
                 >
                   Execute Bed Transfer
                 </button>
@@ -744,7 +744,7 @@ export default function IpdManagement() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-ok hover:bg-ok-soft text-white font-medium rounded-lg shadow-sm"
+                  className="px-5 py-2 bg-ok hover:bg-ok text-white font-medium rounded-lg shadow-sm"
                 >
                   Confirm & Issue Receipt
                 </button>
@@ -848,7 +848,7 @@ export default function IpdManagement() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-crit hover:bg-crit-soft text-white font-medium rounded-lg"
+                  className="px-5 py-2 bg-crit hover:bg-crit text-white font-medium rounded-lg"
                 >
                   Confirm Admission
                 </button>

@@ -608,7 +608,7 @@ export default function BillingDashboard() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-ok hover:bg-ok-soft text-white font-medium rounded-lg shadow-sm"
+                  className="px-5 py-2 bg-ok hover:bg-ok text-white font-medium rounded-lg shadow-sm"
                 >
                   Accept & Print Receipt
                 </button>
