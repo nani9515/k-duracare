@@ -47,7 +47,7 @@ const MAIN = [
   },
   { id: 'CAM-REC-01', name: 'Reception Area', location: 'Reception', floor: 'Ground Floor', zone: 'RECEPTION', ip: '192.168.1.120', port: 554, status: 'Online', fps: 30, resolution: '4K', aiActive: true, persons: 6, videoUrl: '/videos/cam-rec-01.mp4' },
   { id: 'CAM-LAB-01', name: 'Laboratory', location: 'Laboratory', floor: '1st Floor', zone: 'LABORATORY', ip: '192.168.1.130', port: 554, status: 'Online', fps: 25, resolution: '1080p', aiActive: true, persons: 4, videoUrl: '/videos/cam-lab-01.mp4' },
-  { id: 'CAM-OT-01', name: 'OT Entrance (Operation Theatre)', location: 'OT', floor: '3rd Floor', zone: 'OT_ENTRANCE', ip: '192.168.1.140', port: 554, status: 'Online', fps: 25, resolution: '1080p', aiActive: true, persons: 2, videoUrl: '/videos/cam-ot-01.mp4' },
+  { id: 'CAM-OT-01', name: 'OT Entrance (Operation Theatre)', location: 'OT', floor: '3rd Floor', zone: 'OT_ENTRANCE', ip: '192.168.1.140', port: 554, status: 'Offline', fps: 0, resolution: '1080p', aiActive: false, persons: 0, videoUrl: '/videos/cam-ot-01.mp4' },
   {
     id: 'CAM-SEC-01',
     name: 'Main Security Gate / Watchman Area',

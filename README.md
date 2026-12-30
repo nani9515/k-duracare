@@ -18,7 +18,6 @@ Modern hospitals often struggle with **disconnected software silos**: biometric 
 
 **K-DuraCare** unifies these disparate hospital operations into a **single, responsive command center**. Engineered specifically for hospital management teams, medical superintendents, department heads, and security supervisors, the system delivers:
 
-<<<<<<< HEAD
 ```
                       ┌──────────────────────────────────────────┐
                       │     K-DURACARE HOSPITAL COMMAND CENTER   │
@@ -47,15 +46,14 @@ Modern hospitals often struggle with **disconnected software silos**: biometric 
 * 📊 **Hospital Analytics:** Executive KPIs, bed occupancy rates, attendance trends, and clinical performance.
 * 📹 **Facility & Camera Monitoring:** 12-camera live CCTV telemetry with real-time stream health and full-screen inspection.
 * 🔐 **Security & Access Monitoring:** 22-tier Role-Based Access Control (RBAC), biometric check-ins, and perimeter watch.
-* 🤖 **AI Operational Intelligence:** Google Gemini 2.5 Flash assistant with automated fall detection and posture analytics.
+* 🤖 **AI Operational Intelligence:** Google Gemini assistant with automated fall detection and posture analytics.
 
-The overarching mission: **Deliver total operational visibility, streamline patient-centric coordination, and enforce data-driven governance across the hospital.**
-=======
 * **Complete Operational Visibility**: Real-time census of 326 enrolled staff across 12 departments, active patient loads, ward bed occupancies, and critical emergency corridor statuses.
 * **Intelligent Facility & Camera Telemetry**: A 12-camera command wall monitoring entrances, ICUs, Operation Theatres, trauma bays, and sterile zones with automated stream health tracking and fall event detection.
 * **22-Role Healthcare RBAC**: A strict 5-tier clearance matrix protecting sensitive clinical data while providing tailored views for doctors, nurses, HR, security personnel, and hospital executives.
-* **AI-Assisted Operations**: Integration with **Google Gemini 2.5 Flash** to conduct instant staffing impact simulations, payroll anomaly audits, and conversational natural language queries.
->>>>>>> frontend_ui_updates
+* **AI-Assisted Operations**: Integration with **Google Gemini** to conduct instant staffing impact simulations, payroll anomaly audits, and conversational natural language queries.
+
+The overarching mission: **Deliver total operational visibility, streamline patient-centric coordination, and enforce data-driven governance across the hospital.**
 
 ---
 

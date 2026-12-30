@@ -292,7 +292,7 @@ export default function Monitor() {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))`, gap: 14 }}>
+          <div className={`grid grid-cols-1 gap-3.5 sm:grid-cols-2 ${gridCols === 3 ? 'lg:grid-cols-3' : gridCols === 5 ? 'lg:grid-cols-4 xl:grid-cols-5' : gridCols === 6 ? 'lg:grid-cols-4 xl:grid-cols-6' : 'lg:grid-cols-3 xl:grid-cols-4'}`}>
             {filteredCams.map(cam => (
               <CameraFeedCard key={cam.id} camera={cam} onClick={setSelectedCam} />
             ))}
@@ -315,7 +315,7 @@ export default function Monitor() {
                     <div className="mb-2 flex flex-wrap items-center gap-2">
                       <Badge color={ALERT_BADGE[alert.severity] || 'info'} size="sm">{alert.severity}</Badge>
                       <span className="text-sm font-bold text-ink">{alert.type}</span>
-                      <span className="font-mono text-xs text-ink-2">{alert.cameraId}</span>
+                      <span className="font-mono text-xs text-ink-2">{alert.cameraId || alert.camera}</span>
                     </div>
                     <p className="text-xs text-accent-ink mb-2">{alert.message}</p>
                     <div className="flex flex-wrap items-center gap-2 text-xs text-ink-2">

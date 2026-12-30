@@ -149,6 +149,7 @@ function MedlinkKpiCard({ title, value, change, isPositive, icon: Icon, note, on
 
 /* AI Copilot Panel */
 function AIChat() {
+  const { user } = useAuth();
   const [messages, setMessages] = useState([
     { role: 'assistant', content: "Hello — I'm **K-DuraCare AI**. Ask me about hospital staffing, bed coverage, leave approvals, or reception biometric telemetry." },
   ]);
@@ -172,7 +173,7 @@ function AIChat() {
     setMessages((p) => [...p, { role: 'user', content: q }]);
     setLoading(true);
     try {
-      const reply = await askAI(q, historyRef.current);
+      const reply = await askAI(q, historyRef.current, user);
       historyRef.current = [...historyRef.current, { role: 'user', content: q }, { role: 'model', content: reply }];
       setMessages((p) => [...p, { role: 'assistant', content: reply }]);
     } catch {
@@ -181,9 +182,12 @@ function AIChat() {
     setLoading(false);
   };
 
+  // Bold text is built as elements, so typed markup is never run as HTML.
   const render = (content) =>
     content.split('\n').map((line, i) => (
-      <span key={i} className="block" dangerouslySetInnerHTML={{ __html: line.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') }} />
+      <span key={i} className="block">
+        {line.split(/(\*\*.*?\*\*)/g).map((part, j) => (part.startsWith('**') && part.endsWith('**') ? <strong key={j}>{part.slice(2, -2)}</strong> : part))}
+      </span>
     ));
 
   return (

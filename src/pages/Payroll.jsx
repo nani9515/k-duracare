@@ -33,7 +33,7 @@ const TREND_DATA = [
 ];
 
 function PayslipModal({ emp, onClose }) {
-  const struct = SALARY_STRUCTURES[2];
+  const struct = emp?.struct || SALARY_STRUCTURES[2];
   const handlePrint = () => {
     toast.success('Payslip queued for printing');
   };
@@ -426,7 +426,7 @@ export default function Payroll() {
                           variant="outline"
                           size="sm"
                           className="px-2 py-1"
-                          onClick={() => { setSelectedEmp(emp); setShowPayslip(true); }}
+                          onClick={() => { setSelectedEmp({ ...emp, struct }); setShowPayslip(true); }}
                         >
                           <Eye className="w-4 h-4" />
                         </Button>
