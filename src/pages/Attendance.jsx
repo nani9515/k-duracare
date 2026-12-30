@@ -3,7 +3,8 @@ import { ArrowRight, Check, ChevronLeft, ChevronRight, Download, Pencil, Save, X
 import { toast } from 'react-hot-toast';
 import { todayAttendance, attendanceHistory } from '../data/attendance';
 import { departmentCoverage, todayStats } from '../data/employees';
-import { SHIFT_PATTERNS, SHIFT_TONE } from '../data/shiftPatterns';
+import { SHIFT_TONE, useShifts } from '../data/shiftPatterns';
+import { usePunches } from '../data/punches';
 import { useAuth } from '../context/AuthContext';
 import PageBreadcrumb from '../components/common/PageBreadcrumb';
 import { AttendanceCalendar, AttendanceHistory as MyHistory, CorrectionModal } from '../components/selfservice';
@@ -90,6 +91,7 @@ function WeeklyRoster({ canEdit, scope }) {
   const [editing, setEditing] = useState(false);
   const [roster, setRoster] = useState(ROSTER);
   const [dept, setDept] = useState(scope || 'All');
+  const shifts = useShifts();
   const today = new Date();
   const todayCol = week === 0 ? (today.getDay() + 6) % 7 : -1;
   const dates = DAYS.map((_, i) => { const d = new Date(today); d.setDate(today.getDate() - ((today.getDay() + 6) % 7) + week * 7 + i); return d; });
@@ -109,14 +111,14 @@ function WeeklyRoster({ canEdit, scope }) {
           {canEdit && <button type="button" className={editing ? 'btn-primary' : 'btn-secondary'} onClick={() => { if (editing) toast.success('Roster saved.'); setEditing(!editing); }}>{editing ? <Save className="h-4 w-4" aria-hidden /> : <Pencil className="h-4 w-4" aria-hidden />}{editing ? 'Save roster' : 'Edit roster'}</button>}
         </div>
       </div>
-      <ul className="flex flex-wrap gap-x-6 gap-y-2 bg-well px-5 py-3 text-sm text-ink-2 sm:px-6">{SHIFT_PATTERNS.map((s) => <li key={s.id} className="flex items-center gap-2.5"><ShiftChip id={s.id} />{s.name}, {s.start} to {s.end}</li>)}</ul>
+      <ul className="flex flex-wrap gap-x-6 gap-y-2 bg-well px-5 py-3 text-sm text-ink-2 sm:px-6">{shifts.map((s) => <li key={s.id} className="flex items-center gap-2.5"><ShiftChip id={s.id} />{s.name}, {s.start} to {s.end}</li>)}</ul>
       <div className="custom-scrollbar overflow-x-auto" tabIndex={0} role="region" aria-label="Weekly roster">
         <table className="data-table min-w-[46rem]">
           <thead><tr><th scope="col">Name</th>{DAYS.map((d, i) => <th key={d} scope="col" className={cn('text-center', i === todayCol && 'bg-accent-soft text-accent-ink')}>{d}<span className="block text-base font-semibold tabular-nums text-ink">{dates[i].getDate()}</span></th>)}</tr></thead>
           <tbody>
             {roster.filter((r) => dept === 'All' || r.dept === dept).map((r) => (
               <tr key={r.empId}><td><Person name={r.name} sub={r.dept} /></td>
-                {r.schedule.map((s, i) => <td key={DAYS[i]} className={cn('text-center', i === todayCol && 'bg-accent-soft/50')}>{editing ? <select aria-label={`${r.name}, ${DAYS[i]}`} value={s} onChange={(e) => change(r.empId, i, e.target.value)} className="input-field w-20 px-3">{SHIFT_PATTERNS.map((p) => <option key={p.id}>{p.id}</option>)}<option>Off</option></select> : <ShiftChip id={s} />}</td>)}
+                {r.schedule.map((s, i) => <td key={DAYS[i]} className={cn('text-center', i === todayCol && 'bg-accent-soft/50')}>{editing ? <select aria-label={`${r.name}, ${DAYS[i]}`} value={shifts.some((p) => p.id === s) ? s : 'Off'} onChange={(e) => change(r.empId, i, e.target.value)} className="input-field w-20 px-3">{shifts.map((p) => <option key={p.id}>{p.id}</option>)}<option>Off</option></select> : <ShiftChip id={s} />}</td>)}
               </tr>
             ))}
           </tbody>
@@ -190,7 +192,11 @@ function TeamAttendance() {
   const [present, setPresent] = useState(todayStats.present);
   const scope = user.deptScope;
   const inScope = (key) => (r) => !scope || r[key] === scope;
-  const muster = todayAttendance.filter(inScope('department'));
+  const punches = usePunches();
+  const muster = todayAttendance.filter(inScope('department')).map((r) => {
+    const p = punches.find((x) => x.empId === r.employeeId);
+    return p ? { ...r, checkIn: p.in, checkOut: p.out || r.checkOut, status: r.status === 'Late' ? 'Late' : 'Present', aiNote: 'Recorded at face check-in' } : r;
+  });
   const cover = departmentCoverage.filter(inScope('dept'));
   const queue = corrections.filter(inScope('dept'));
   const total = todayStats.total;

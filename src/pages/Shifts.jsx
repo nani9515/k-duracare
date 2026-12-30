@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Clock, Pencil, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { employees } from '../data/employees';
-import { SHIFT_PATTERNS } from '../data/shiftPatterns';
+import { deleteShift, headcount, restoreShifts, saveShift, useShifts } from '../data/shiftPatterns';
 import { useAuth } from '../context/AuthContext';
 import PageBreadcrumb from '../components/common/PageBreadcrumb';
 import { MyShifts } from '../components/selfservice';
@@ -24,20 +24,40 @@ const spans = (s) => { const a = hours(s.start); const b = hours(s.end); return 
 const length = (s) => (hours(s.end) - hours(s.start) + 24) % 24;
 
 function ShiftForm({ shift, onClose, onSave }) {
+  const [members, setMembers] = useState(shift.members || []);
+  const [q, setQ] = useState('');
+  const matches = employees.filter((e) => `${e.name} ${e.department} ${e.id}`.toLowerCase().includes(q.toLowerCase())).slice(0, 40);
+  const toggle = (id) => setMembers((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]));
+  const submit = (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.currentTarget));
+    onSave({ ...(shift.id && { id: shift.id }), name: data.name, start: data.start, end: data.end, needed: Number(data.needed), members });
+  };
   return (
-    <Modal open onClose={onClose} icon={Clock} title={shift.id ? `Edit the ${shift.name.toLowerCase()} shift` : 'Add a shift'} description="Staff on this shift see the new times straight away."
+    <Modal open onClose={onClose} icon={Clock} title={shift.id ? `Edit the ${shift.name.toLowerCase()} shift` : 'Add a shift'} description="Rosters and coverage update straight away."
       footer={<><button type="button" className="btn-secondary" onClick={onClose}>Cancel</button><button type="submit" form="shift-form" className="btn-primary">Save shift</button></>}>
-      <form id="shift-form" className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); onSave(Object.fromEntries(new FormData(e.currentTarget))); }}>
+      <form id="shift-form" className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
         <div className="sm:col-span-2"><Field label="Name" required><input name="name" required defaultValue={shift.name} className="input-field" /></Field></div>
         <Field label="Starts"><input type="time" name="start" required defaultValue={shift.start} className="input-field" /></Field>
         <Field label="Ends" hint="An earlier time means the next day."><input type="time" name="end" required defaultValue={shift.end} className="input-field" /></Field>
+        <div className="sm:col-span-2"><Field label="Employees needed per shift" required><input type="number" name="needed" min="1" max="500" required defaultValue={shift.needed} className="input-field" /></Field></div>
+        <fieldset className="sm:col-span-2">
+          <legend className="input-label">Add employees to this shift ({members.length} added{shift.base ? `, on top of ${shift.base} already rostered` : ''})</legend>
+          <SearchBox label="Find an employee" placeholder="Name, department or ID" value={q} onChange={setQ} />
+          <ul className="custom-scrollbar mt-2 max-h-52 divide-y divide-line overflow-y-auto rounded-2xl border border-line">
+            {matches.map((e) => (
+              <li key={e.id}><label className="flex min-h-11 cursor-pointer items-center gap-3 px-3.5 py-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-[var(--accent)]" checked={members.includes(e.id)} onChange={() => toggle(e.id)} /><span className="min-w-0 flex-1"><span className="block truncate font-medium">{e.name}</span><span className="block text-xs text-ink-2">{e.department}, {e.id}</span></span></label></li>
+            ))}
+            {!matches.length && <li className="px-3.5 py-4 text-sm text-ink-2">No one matches.</li>}
+          </ul>
+        </fieldset>
       </form>
     </Modal>
   );
 }
 
-function Overview({ shifts, onEdit }) {
-  const total = shifts.reduce((n, s) => n + s.staff, 0) || 1;
+function Overview({ shifts, onEdit, onDelete }) {
+  const total = shifts.reduce((n, s) => n + headcount(s), 0) || 1;
   const now = new Date().getHours() + new Date().getMinutes() / 60;
   return (
     <div className="space-y-5">
@@ -64,8 +84,8 @@ function Overview({ shifts, onEdit }) {
           <li key={s.id} className="flex flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4 sm:px-6">
             <ShiftChip id={s.id} />
             <div className="min-w-40 flex-1"><h3 className="text-lg font-semibold">{s.name}</h3><p className="text-sm tabular-nums text-ink-2">{s.start} to {s.end}, {length(s)} hours</p></div>
-            <p className="w-44 tabular-nums"><span className="text-3xl font-semibold tracking-tight"><AnimatedNumber value={s.staff} /></span> <span className="text-sm text-ink-2">staff, {Math.round((s.staff / total) * 100)}%</span></p>
-            {onEdit && <button type="button" className="btn-secondary btn-sm" onClick={() => onEdit(s)}><Pencil className="h-4 w-4" aria-hidden />Edit<span className="sr-only"> {s.name}</span></button>}
+            <p className="w-52 tabular-nums"><span className="text-3xl font-semibold tracking-tight"><AnimatedNumber value={headcount(s)} /></span> <span className="text-sm text-ink-2">of {s.needed} needed, {Math.round((headcount(s) / total) * 100)}% of all</span></p>
+            {onEdit && <span className="flex gap-2"><button type="button" className="btn-secondary btn-sm" onClick={() => onEdit(s)}><Pencil className="h-4 w-4" aria-hidden />Edit<span className="sr-only"> {s.name}</span></button><button type="button" className="btn-secondary btn-sm text-crit-ink" onClick={() => onDelete(s)}><Trash2 className="h-4 w-4" aria-hidden />Delete<span className="sr-only"> {s.name}</span></button></span>}
           </li>
         ))}
       </ul>
@@ -97,14 +117,16 @@ function Roster({ scope }) {
   );
 }
 
-function Coverage() {
-  const most = Math.max(...COVER.flatMap((r) => SHIFT_PATTERNS.map((s) => r[s.id])));
+function Coverage({ shifts }) {
+  const added = (s, dept) => s.members.filter((id) => employees.find((e) => e.id === id)?.department.startsWith(dept)).length;
+  const cover = COVER.map((r) => ({ dept: r.dept, ...Object.fromEntries(shifts.map((s) => [s.id, (r[s.id] || 0) + added(s, r.dept)])) }));
+  const most = Math.max(1, ...cover.flatMap((r) => shifts.map((s) => r[s.id])));
   return (
     <Card title="Staff by department and shift, today" description="Bigger circles mean more people" flush>
       <div className="custom-scrollbar overflow-x-auto" tabIndex={0} role="region" aria-label="Coverage">
         <table className="data-table min-w-[40rem]">
-          <thead><tr><th scope="col">Department</th>{SHIFT_PATTERNS.map((s) => <th key={s.id} scope="col" className="text-center"><span className="text-sm text-ink">{s.name}</span><span className="block font-normal tabular-nums">{s.start} to {s.end}</span></th>)}<th scope="col" className="text-right">Total</th></tr></thead>
-          <tbody>{COVER.map((r) => <tr key={r.dept}><th scope="row" className="px-4 text-left text-base font-semibold">{r.dept}</th>{SHIFT_PATTERNS.map((s) => { const v = r[s.id]; const size = 28 + (v / most) * 30; return <td key={s.id}><span className="grid h-14 place-items-center">{v ? <span className={cn('grid place-items-center rounded-full font-semibold tabular-nums', TONES[s.tone].soft)} style={{ width: size, height: size }}>{v}</span> : <span className="text-ink-3">0</span>}</span></td>; })}<td className="text-right text-xl font-semibold tabular-nums">{r.A + r.B + r.C + r.G}</td></tr>)}</tbody>
+          <thead><tr><th scope="col">Department</th>{shifts.map((s) => <th key={s.id} scope="col" className="text-center"><span className="text-sm text-ink">{s.name}</span><span className="block font-normal tabular-nums">{s.start} to {s.end}</span></th>)}<th scope="col" className="text-right">Total</th></tr></thead>
+          <tbody>{cover.map((r) => <tr key={r.dept}><th scope="row" className="px-4 text-left text-base font-semibold">{r.dept}</th>{shifts.map((s) => { const v = r[s.id]; const size = 28 + (v / most) * 30; return <td key={s.id}><span className="grid h-14 place-items-center">{v ? <span className={cn('grid place-items-center rounded-full font-semibold tabular-nums', TONES[s.tone].soft)} style={{ width: size, height: size }}>{v}</span> : <span className="text-ink-3">0</span>}</span></td>; })}<td className="text-right text-xl font-semibold tabular-nums">{shifts.reduce((n, s) => n + r[s.id], 0)}</td></tr>)}</tbody>
         </table>
       </div>
     </Card>
@@ -114,28 +136,34 @@ function Coverage() {
 export default function Shifts() {
   const { user, canManageShifts, canViewTeamAttendance } = useAuth();
   const [tab, setTab] = useRouteTab(PATHS);
-  const [shifts, setShifts] = useState(SHIFT_PATTERNS);
+  const shifts = useShifts();
   const [editing, setEditing] = useState(null);
+  const [removing, setRemoving] = useState(null);
   const manage = canManageShifts();
   const team = manage || canViewTeamAttendance();
 
   const save = (form) => {
-    if (editing.id) setShifts((prev) => prev.map((s) => (s.id === editing.id ? { ...s, ...form } : s)));
-    else setShifts((prev) => [...prev, { ...form, id: `N${prev.length}`, tone: 'accent', staff: 0 }]);
+    saveShift(form);
     toast.success(`${form.name} shift saved.`);
     setEditing(null);
+  };
+  const remove = () => {
+    deleteShift(removing.id);
+    toast.success(`${removing.name} shift deleted.`);
+    setRemoving(null);
   };
 
   return (
     <div className="space-y-5">
-      <PageBreadcrumb pageTitle="Shifts" description={team ? 'Patterns, rosters and cover' : 'When you work, and how the hospital day is split'} items={[{ label: 'Planning' }, { label: 'Shifts' }]} action={manage && <button type="button" className="btn-primary" onClick={() => setEditing({ name: '', start: '08:00', end: '16:00' })}><Plus className="h-4 w-4" aria-hidden />Add a shift</button>} />
+      <PageBreadcrumb pageTitle="Shifts" description={team ? 'Patterns, rosters and cover' : 'When you work, and how the hospital day is split'} items={[{ label: 'Planning' }, { label: 'Shifts' }]} action={manage && <span className="flex flex-wrap gap-2"><button type="button" className="btn-ghost" onClick={() => { restoreShifts(); toast.success('The four standard shifts are back.'); }}><RotateCcw className="h-4 w-4" aria-hidden />Reset</button><button type="button" className="btn-primary" onClick={() => setEditing({ name: '', start: '08:00', end: '16:00', needed: 10, members: [] })}><Plus className="h-4 w-4" aria-hidden />Add a shift</button></span>} />
       <Tabs label="Shift views" value={tab} onChange={setTab} tabs={[{ id: 'overview', label: 'Patterns' }, { id: 'roster', label: team ? 'Weekly roster' : 'My roster' }, canViewTeamAttendance() && { id: 'coverage', label: 'Coverage' }].filter(Boolean)} />
       <TabPanel value={tab}>
-        {tab === 'overview' && <Overview shifts={shifts} onEdit={manage && setEditing} />}
+        {tab === 'overview' && <Overview shifts={shifts} onEdit={manage && setEditing} onDelete={setRemoving} />}
         {tab === 'roster' && (team ? <Roster scope={user.deptScope} /> : <MyShifts />)}
-        {tab === 'coverage' && <Coverage />}
+        {tab === 'coverage' && <Coverage shifts={shifts} />}
       </TabPanel>
       {editing && <ShiftForm shift={editing} onClose={() => setEditing(null)} onSave={save} />}
+      {removing && <Modal open size="sm" onClose={() => setRemoving(null)} icon={Trash2} title={`Delete the ${removing.name.toLowerCase()} shift?`} description="Anyone rostered on it shows as off until they are given another shift." footer={<><button type="button" className="btn-secondary" onClick={() => setRemoving(null)}>Keep it</button><button type="button" className="btn-danger" onClick={remove}>Delete shift</button></>} />}
     </div>
   );
 }

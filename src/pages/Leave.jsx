@@ -10,8 +10,8 @@ import { Avatar, Card, EmptyState, Field, Modal, Pill, Ring, StatStrip, TabPanel
 import { AiNote, Pick, useRouteTab } from '../components/ui/extras';
 import { cn } from '@/utils';
 
-const TYPES = ['Casual Leave', 'Sick Leave', 'Earned Leave', 'Maternity Leave', 'Paternity Leave', 'Emergency Leave', 'Compensatory Leave'];
-const TONE = { 'Casual Leave': 'info', 'Sick Leave': 'crit', 'Earned Leave': 'ok', 'Maternity Leave': 'plum', 'Paternity Leave': 'plum', 'Emergency Leave': 'warn', 'Compensatory Leave': 'accent' };
+const TYPES = ['Casual Leave', 'Sick Leave', 'Earned Leave', 'Maternity Leave', 'Paternity Leave', 'Emergency Leave', 'Compensatory Leave', 'Holiday Request'];
+const TONE = { 'Casual Leave': 'info', 'Sick Leave': 'crit', 'Earned Leave': 'ok', 'Maternity Leave': 'plum', 'Paternity Leave': 'plum', 'Emergency Leave': 'warn', 'Compensatory Leave': 'accent', 'Holiday Request': 'plum' };
 const IMPACT = {
   'KD-EMP-0001': 'High effect on cover. Only 2 senior staff are scheduled, so a replacement is needed.',
   'KD-EMP-0002': 'Medium effect on cover. Night shift may drop below 80%, so the roster may need a change.',

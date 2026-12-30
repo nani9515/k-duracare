@@ -6,19 +6,23 @@ import { useAuth } from '../context/AuthContext';
 import CameraFeed from '../components/CameraFeed';
 import PageBreadcrumb from '../components/common/PageBreadcrumb';
 import { EmptyState, Field, Modal, Pill, Ring, Segmented, StatStrip, Switch, TabPanel, Tabs } from '../components/ui';
-import { Pick, SearchBox, useRouteTab } from '../components/ui/extras';
+import { Pick, SearchBox, usePager, useRouteTab } from '../components/ui/extras';
 import { cn } from '@/utils';
 
 const PATHS = { cameras: '/monitor/cameras', alerts: '/monitor/alerts', zones: '/monitor/zones' };
 const STATUS = { Online: 'ok', Degraded: 'warn', Offline: 'crit' };
 const SEVERITY = { Critical: 'crit', High: 'warn', Medium: 'warn', Low: 'info' };
 const SIZE = { large: 'md:grid-cols-2', medium: 'sm:grid-cols-2 xl:grid-cols-3', small: 'grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5' };
+// Zone figures are counted from the camera list, so the two can never disagree.
 const ZONES = [
-  { zone: 'Operation theatre', cameras: 4, online: 3, ai: 4, risk: 'Critical' }, { zone: 'ICU and critical care', cameras: 8, online: 8, ai: 8, risk: 'High' },
-  { zone: 'OPD and waiting area', cameras: 6, online: 5, ai: 5, risk: 'Medium' }, { zone: 'Wards and patient rooms', cameras: 10, online: 10, ai: 7, risk: 'Medium' },
-  { zone: 'Staff areas', cameras: 6, online: 5, ai: 4, risk: 'Medium' }, { zone: 'Laboratory and pharmacy', cameras: 4, online: 4, ai: 3, risk: 'Low' },
-  { zone: 'Reception and entrance', cameras: 5, online: 5, ai: 4, risk: 'Low' }, { zone: 'Parking and perimeter', cameras: 8, online: 6, ai: 3, risk: 'Low' },
-];
+  ['Operation theatre', ['OT_ENTRANCE', 'OTC'], 'Critical'], ['ICU and critical care', ['ICU_ENTRANCE', 'ICU_STAFF', 'ICU_MONITOR'], 'High'],
+  ['OPD and radiology', ['OPD_ENTRANCE', 'RAD'], 'Medium'], ['Wards and patient rooms', ['WRD', 'WRB', 'PRV', 'NURSE_STATION'], 'Medium'],
+  ['Laboratory and pharmacy', ['LABORATORY', 'PHA'], 'Medium'], ['Reception, billing and entrances', ['RECEPTION', 'EMERGENCY_ENTRANCE', 'BIL'], 'Low'],
+  ['Staff, stores and laundry', ['STAFF_ENTRANCE', 'STR', 'LDY', 'STW'], 'Low'], ['Gate, parking and perimeter', ['SECURITY_GATE', 'PARKING', 'PRK', 'PER'], 'Low'],
+].map(([zone, codes, risk]) => {
+  const list = cameras.filter((c) => codes.includes(c.zone));
+  return { zone, risk, cameras: list.length, online: list.filter((c) => c.status === 'Online').length, ai: list.filter((c) => c.aiActive).length };
+});
 const sentence = (s = '') => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 
 function CameraCard({ cam, onOpen }) {
@@ -71,6 +75,7 @@ export default function Monitor() {
   const [alerts, setAlerts] = useState(cameraAlerts);
   const count = (s) => cameras.filter((c) => c.status === s).length;
   const shown = cameras.filter((c) => (floor === 'All' || c.floor === floor) && (status === 'All' || c.status === status) && `${c.name} ${c.id} ${c.location}`.toLowerCase().includes(q.toLowerCase()));
+  const paged = usePager(shown, 12);
   const active = alerts.filter((a) => a.status !== 'Resolved');
   const resolve = (a) => { setAlerts((prev) => prev.map((x) => (x.id === a.id ? { ...x, status: 'Resolved' } : x))); toast.success(`${a.type} resolved.`); };
 
@@ -88,7 +93,8 @@ export default function Monitor() {
               <Pick label="Status" value={status} onChange={setStatus} options={[['All', 'Any status'], ...Object.keys(STATUS)]} />
               <Segmented label="Picture size" value={size} onChange={setSize} options={[{ id: 'small', label: 'Small' }, { id: 'medium', label: 'Medium' }, { id: 'large', label: 'Large' }]} />
             </div>
-            {shown.length ? <ul className={cn('grid gap-4', SIZE[size])}>{shown.map((c) => <CameraCard key={c.id} cam={c} onOpen={setOpen} />)}</ul> : <div className="surface"><EmptyState icon={Video} title="No cameras match" /></div>}
+            {shown.length ? <ul className={cn('grid gap-4', SIZE[size])}>{paged.rows.map((c) => <CameraCard key={c.id} cam={c} onOpen={setOpen} />)}</ul> : <div className="surface"><EmptyState icon={Video} title="No cameras match" /></div>}
+            {paged.pager && <div className="surface overflow-hidden [&>nav]:border-t-0">{paged.pager}</div>}
           </div>
         )}
         {tab === 'alerts' && (

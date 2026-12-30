@@ -1,3 +1,5 @@
+import { cameras } from '../data/cameras';
+const cameraCount = (status) => cameras.filter((c) => c.status === status).length;
 // AI service for K-DuraCare using Google Gemini
 // Uses mock responses when API key is not configured
 
@@ -12,7 +14,7 @@ You have access to the hospital's workforce management data including:
 - Departments: ICU (93% coverage), Nursing (91%), OPD (86%), Laboratory (94%), OT (95%), Physiotherapy (92%), Reception (86%), Housekeeping (81%), Security (100%), Dhobi (91%)
 - Shifts: Morning (07:00-14:00), Evening (13:00-20:00), Night (19:00-08:00), General (09:00-17:30)
 - September 2026 payroll: Gross ₹84,32,500, Net ₹79,56,500
-- 12 CCTV cameras: 10 Online, 1 Offline (CAM-OT-01), 1 Degraded (CAM-ICU-03)
+- 64 CCTV cameras, most online, CAM-ICU-03 degraded
 - Active alerts: 1 Critical (possible fall event ICU), 1 High (camera offline OT), 1 High (restricted zone entry ICU)
 
 IMPORTANT RULES:
@@ -32,7 +34,7 @@ const MOCK_RESPONSES = {
   'leave': '**Current Leave Summary (September 2026):**\n- Total employees on leave today: 18\n- Pending leave requests: 4 awaiting HR approval\n- 1 leave request recently rejected (insufficient coverage)\n\nTop departments with leave today: Nursing (4), ICU (3), OPD (2)',
   'staffing': '**Departments Requiring Attention:**\n\n🟡 **OPD** — 86% coverage (30/35 staff present)\n🟡 **Reception** — 86% coverage (12/14 staff present)\n🔴 **Housekeeping** — 81% coverage (44/54 staff present)\n\nAll other departments are above 90% coverage threshold.\n\n*Recommend reviewing Housekeeping roster for current shift.*',
   'payroll': '**September 2026 Payroll Summary:**\n- Employees: 326\n- Gross Payroll: ₹84,32,500\n- Overtime: ₹2,84,000\n- Deductions: ₹7,12,000\n- LOP: ₹48,000\n- **Net Payroll: ₹79,56,500**\n\nStatus: Draft — pending HR verification and approval.',
-  'camera': '**Camera Status:**\n- Total cameras: 12\n- 🟢 Online: 10\n- 🔴 Offline: 1 (CAM-OT-01 — OT Entrance)\n- 🟡 Degraded: 1 (CAM-ICU-03 — low FPS)\n\n⚠️ OT Entrance is currently unmonitored. Recommend immediate technical review.',
+  'camera': `**Camera Status:**\n- Total cameras: ${cameras.length}\n- 🟢 Online: ${cameraCount('Online')}\n- 🔴 Offline: ${cameraCount('Offline')}\n- 🟡 Degraded: ${cameraCount('Degraded')}`,
   'alert': '**Active Alerts (Priority Order):**\n\n🔴 **Critical** — Possible fall event in ICU Monitor Zone (10:42 AM) — Confidence: 91% — Requires supervisor verification\n\n🟠 **High** — CAM-OT-01 offline — OT Entrance unmonitored since 11:30 AM\n\n🟠 **High** — Restricted zone entry detected in ICU (13:22 PM) — Under review\n\n🟡 **Medium** — OPD Entrance crowding detected (09:12 AM) — Acknowledged',
   'nursing': '**Nursing Department:**\n- Total staff: 68\n- Present today: 62 (91% coverage)\n- On leave: 4 (2 approved, 2 pending approval)\n- Shift coverage: Morning: 22, Evening: 20, Night: 20\n\nNo staffing alerts for Nursing at this time.',
   'night shift': '**Night Shift Status (Current — 19:00 to 08:00+1):**\n- ICU Night nurses: 14 scheduled\n- Nursing Night staff: 20 scheduled\n- Security Night: 9 scheduled\n- Housekeeping Night: 18 scheduled\n\nAll night shift positions are adequately filled for today.',

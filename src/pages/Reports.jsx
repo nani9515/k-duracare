@@ -6,7 +6,7 @@ import { attendanceHistory } from '../data/attendance';
 import { leaveRequests } from '../data/leaves';
 import { payrollRecords } from '../data/payroll';
 import { cameraAlerts } from '../data/cameras';
-import { SHIFT_PATTERNS } from '../data/shiftPatterns';
+import { getShifts } from '../data/shiftPatterns';
 import { useAuth } from '../context/AuthContext';
 import PageBreadcrumb from '../components/common/PageBreadcrumb';
 import { Card, StatStrip, Tabs } from '../components/ui';
@@ -20,7 +20,7 @@ const REPORTS = [
   { id: 'monthly-attendance', title: 'Monthly attendance', desc: 'Days present, late, absent and on leave for each person', category: 'Attendance', permission: 'attendance_team', formats: ['PDF', 'XLSX', 'CSV'],
     make: (mine) => [['Staff ID', 'Name', 'Department', 'Present', 'Late', 'Absent', 'Leave', 'Attendance %'], [...by(attendanceHistory.filter(mine), 'employeeId')].map(([id, days]) => { const n = (s) => days.filter((d) => d.status === s).length; return [id, days[0].employeeName, days[0].department, n('Present'), n('Late'), n('Absent'), n('Leave'), Math.round(((n('Present') + n('Late')) / days.length) * 100)]; })] },
   { id: 'shift-roster', title: 'Shift roster', desc: 'Who works which shift, in every department', category: 'Shifts', permission: 'attendance_team', formats: ['PDF', 'XLSX'],
-    make: (mine) => [['Staff ID', 'Name', 'Department', 'Shift', 'Hours'], employees.filter(mine).map((e) => { const s = SHIFT_PATTERNS.find((p) => String(e.shift).includes(p.name)); return [e.id, e.name, e.department, s?.name || e.shift || '', s ? `${s.start} to ${s.end}` : '']; })] },
+    make: (mine) => [['Staff ID', 'Name', 'Department', 'Shift', 'Hours'], employees.filter(mine).map((e) => { const s = getShifts().find((p) => String(e.shift).includes(p.name)); return [e.id, e.name, e.department, s?.name || e.shift || '', s ? `${s.start} to ${s.end}` : '']; })] },
   { id: 'payroll-summary', title: 'Payroll summary', desc: 'Gross, deductions and net pay for each person', category: 'Payroll', permission: 'payroll', formats: ['PDF', 'XLSX'],
     make: () => [['Staff ID', 'Name', 'Department', 'Gross', 'PF', 'ESI', 'Professional tax', 'Loss of pay', 'Advance', 'Net'], payrollRecords.map((r) => [r.empId, r.name, r.dept, r.gross, r.pf, r.esi, r.pt, r.lop, r.advance, r.netPay])] },
   { id: 'leave-analysis', title: 'Leave analysis', desc: 'Every request, by type, department and decision', category: 'Leave', permission: 'attendance_team', formats: ['PDF', 'XLSX', 'CSV'],

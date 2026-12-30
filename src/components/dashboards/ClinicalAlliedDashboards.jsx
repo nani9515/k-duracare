@@ -3,7 +3,10 @@ import { Check, Megaphone, ShieldCheck, UserPlus } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
 import { LAB_SAMPLES, OPD_QUEUE, OT_PROCEDURES, PHYSIO_SESSIONS } from '../../data/clinicalData';
-import { Avatar, Card, DataTable, Field, Modal, Pill } from '../ui';
+import { Avatar, Card, DataTable, Pill } from '../ui';
+import PatientForm from '../PatientForm';
+import { usePatients } from '../../data/patients';
+import { Link } from 'react-router-dom';
 import DashboardHero, { SHIFT, WorkRow } from './DashboardHero';
 import { cn } from '@/utils';
 
@@ -162,18 +165,9 @@ const DOCTORS = [
 
 export function ReceptionDashboard() {
   const [open, setOpen] = useState(false);
-  const [token, setToken] = useState(6);
-  const [issued, setIssued] = useState([]);
-
-  const register = (e) => {
-    e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    const code = `T-${String(token).padStart(2, '0')}`;
-    setIssued((prev) => [{ code, name: data.get('name'), doctor: data.get('doctor') }, ...prev]);
-    setToken((t) => t + 1);
-    setOpen(false);
-    toast.success(`${data.get('name')} is registered. Token ${code}.`);
-  };
+  const patients = usePatients();
+  const today = new Date().toLocaleDateString('en-CA');
+  const issued = patients.filter((p) => p.registeredAt.startsWith(today));
 
   return (
     <div className="space-y-5">
@@ -186,7 +180,7 @@ export function ReceptionDashboard() {
           { label: 'Beds free', value: 16 },
         ]} />
       {issued.length > 0 && (
-        <Card title="Tokens you issued" flush><ul className="divide-y divide-line">{issued.map((t) => <WorkRow key={t.code} lead={<span className="font-mono text-2xl font-semibold text-accent-ink">{t.code}</span>} title={t.name} detail={t.doctor} trailing={<Pill tone="ok" dot>Registered</Pill>} />)}</ul></Card>
+        <Card title="Registered today" action={<Link to="/patients" className="btn-secondary btn-sm">All patients</Link>} flush><ul className="divide-y divide-line">{issued.map((t) => <WorkRow key={t.uhid} lead={<span className="font-mono text-2xl font-semibold text-accent-ink">{t.token}</span>} title={t.name} detail={`${t.doctor}, ${t.uhid}`} trailing={<Pill tone="ok" dot>Registered</Pill>} />)}</ul></Card>
       )}
       <Card title="Doctors today" description="Who is free, and where to send people">
         <ul className="grid gap-x-10 sm:grid-cols-2 xl:grid-cols-3">
@@ -201,14 +195,7 @@ export function ReceptionDashboard() {
       </Card>
       <p className="flex items-start gap-3 px-2 text-sm text-ink-2"><ShieldCheck className="mt-0.5 h-4.5 w-4.5 shrink-0" aria-hidden />The front desk sees registration, appointments and rooms. Diagnoses, medication charts and staff pay stay with the teams that need them, to protect patient confidentiality and NABH compliance.</p>
 
-      <Modal open={open} onClose={() => setOpen(false)} icon={UserPlus} title="Register a patient" description={`Token T-${String(token).padStart(2, '0')} will be issued`}
-        footer={<><button type="button" onClick={() => setOpen(false)} className="btn-secondary">Cancel</button><button type="submit" form="register" className="btn-primary">Issue token</button></>}>
-        <form id="register" key={token} onSubmit={register} className="space-y-4">
-          <Field label="Full name"><input name="name" required autoComplete="off" className="input-field" /></Field>
-          <Field label="Phone"><input name="phone" type="tel" inputMode="tel" required autoComplete="off" pattern="[0-9+ ]{10,16}" title="A phone number with at least 10 digits" className="input-field" /></Field>
-          <Field label="Doctor"><select name="doctor" className="input-field"><option>Dr. Ravi Shankar (Cardiology, Room 102)</option><option>Dr. Srinivas Rao (General Medicine, Room 104)</option><option>Dr. Sarala Devi (Gynaecology, Room 201)</option></select></Field>
-        </form>
-      </Modal>
+      {open && <PatientForm onClose={() => setOpen(false)} />}
     </div>
   );
 }

@@ -32,6 +32,9 @@ const AuditLogs = page(() => import('./pages/AuditLogs'));
 const Settings = page(() => import('./pages/Settings'));
 const Notifications = page(() => import('./pages/Notifications'));
 const Documentation = page(() => import('./pages/Documentation'));
+const FaceAttendance = page(() => import('./pages/FaceAttendance'));
+const Patients = page(() => import('./pages/Patients'));
+const BillTemplates = page(() => import('./pages/BillTemplates'));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -91,6 +94,9 @@ export default function App() {
                 <Route path="reports" element={<Reports />} />
                 <Route path="notifications" element={<Notifications />} />
                 <Route path="docs" element={<Documentation />} />
+                <Route path="attendance/face" element={<FaceAttendance />} />
+                <Route path="patients" element={<Patients />} />
+                <Route path="billing/templates" element={<BillTemplates />} />
                 <Route path="settings" element={<Settings />} />
                 <Route path="audit" element={<AuditLogs />} />
                 <Route path="*" element={<Navigate to="/dashboard" replace />} />

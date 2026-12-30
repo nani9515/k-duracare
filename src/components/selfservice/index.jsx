@@ -42,7 +42,8 @@ export function LeaveModal({ open, onClose }) {
   const [form, setForm] = useState({ type: 'Casual Leave', from: '2026-09-28', to: '2026-09-29', reason: '' });
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   const days = Math.round((new Date(form.to) - new Date(form.from)) / 864e5) + 1;
-  const left = BALANCES.find((b) => b.name === form.type).available;
+  // A holiday request has no balance to run out of.
+  const left = BALANCES.find((b) => b.name === form.type)?.available ?? Infinity;
   const over = days > left;
   const submit = (e) => {
     e.preventDefault();
@@ -56,6 +57,7 @@ export function LeaveModal({ open, onClose }) {
         <Field label="Leave type">
           <select value={form.type} onChange={set('type')} className="input-field">
             {BALANCES.map((b) => <option key={b.code} value={b.name}>{b.name} ({b.available} days left)</option>)}
+            <option value="Holiday Request">Holiday request</option>
           </select>
         </Field>
         <div className="grid grid-cols-2 gap-3">
@@ -63,7 +65,7 @@ export function LeaveModal({ open, onClose }) {
           <Field label="To"><input type="date" min={form.from} value={form.to} onChange={set('to')} required className="input-field" /></Field>
         </div>
         <p aria-live="polite" className={cn('rounded-xl px-4 py-3 text-sm', over || !(days > 0) ? 'bg-crit-soft text-crit-ink' : 'bg-well text-ink-2')}>
-          {!(days > 0) ? 'The end date is before the start date.' : over ? `That is ${days} days and you have ${left} left.` : `${days} ${days === 1 ? 'day' : 'days'}. You will have ${left - days} left.`}
+          {!(days > 0) ? 'The end date is before the start date.' : over ? `That is ${days} days and you have ${left} left.` : `${days} ${days === 1 ? 'day' : 'days'}.${Number.isFinite(left) ? ` You will have ${left - days} left.` : ' Your HOD decides.'}`}
         </p>
         <Field label="Reason" required><textarea rows={3} value={form.reason} onChange={set('reason')} required className="input-field" /></Field>
       </form>

@@ -1,5 +1,5 @@
 // Mock camera and CCTV data
-export const cameras = [
+const MAIN = [
   { id: 'CAM-ICU-01', name: 'ICU Entrance', location: 'ICU', floor: '2nd Floor', zone: 'ICU_ENTRANCE', ip: '192.168.1.101', port: 554, status: 'Online', fps: 25, resolution: '1080p', aiActive: true, persons: 3, videoUrl: '/videos/cam-icu-01.mp4' },
   { id: 'CAM-ICU-02', name: 'ICU Staff Area', location: 'ICU', floor: '2nd Floor', zone: 'ICU_STAFF', ip: '192.168.1.102', port: 554, status: 'Online', fps: 25, resolution: '1080p', aiActive: true, persons: 5, videoUrl: '/videos/cam-icu-02.mp4' },
   { id: 'CAM-ICU-03', name: 'ICU Monitor Zone', location: 'ICU', floor: '2nd Floor', zone: 'ICU_MONITOR', ip: '192.168.1.103', port: 554, status: 'Degraded', fps: 10, resolution: '720p', aiActive: true, persons: 7, videoUrl: '/videos/cam-icu-03.mp4' },
@@ -73,6 +73,19 @@ export const cameras = [
   { id: 'CAM-PARK-01', name: 'Parking Area', location: 'Parking', floor: 'Ground Floor', zone: 'PARKING', ip: '192.168.1.170', port: 554, status: 'Online', fps: 15, resolution: '720p', aiActive: false, persons: 0, videoUrl: '/videos/cam-park-01.mp4' },
   { id: 'CAM-NK-01', name: 'Nurse Station & Inpatient Ward', location: 'Nursing / Wards', floor: '1st Floor', zone: 'NURSE_STATION', ip: '192.168.1.180', port: 554, status: 'Online', fps: 25, resolution: '1080p', aiActive: true, persons: 3, videoUrl: '/videos/cam-nk-01.mp4' },
 ];
+
+// Sample cameras for the rest of the building, so the screens work at the size
+// the client asked for (60 to 70). Replace with the real list from the recorder.
+const AREAS = [
+  ['WRD', 'Ward A', '1st Floor', 6], ['WRB', 'Ward B', '2nd Floor', 6], ['PRV', 'Private rooms corridor', '3rd Floor', 5], ['OTC', 'OT complex corridor', '3rd Floor', 4],
+  ['PHA', 'Pharmacy', 'Ground Floor', 4], ['BIL', 'Billing and waiting area', 'Ground Floor', 4], ['RAD', 'Radiology', '1st Floor', 3], ['STR', 'Stores', 'Basement', 4],
+  ['LDY', 'Laundry', 'Basement', 3], ['STW', 'Stairwells and lifts', '1st Floor', 6], ['PRK', 'Parking', 'Basement', 4], ['PER', 'Perimeter', 'Ground Floor', 3],
+];
+const EXTRA = AREAS.flatMap(([code, location, floor, count], a) => Array.from({ length: count }, (_, i) => ({
+  id: `CAM-${code}-${String(i + 1).padStart(2, '0')}`, name: `${location} ${i + 1}`, location, floor, zone: code, ip: `192.168.2.${a * 10 + i + 10}`, port: 554,
+  status: (a + i) % 19 === 7 ? 'Degraded' : 'Online', fps: 25, resolution: '1080p', aiActive: (a + i) % 4 !== 3, persons: (a * 3 + i * 5) % 7, videoUrl: null,
+})));
+export const cameras = [...MAIN, ...EXTRA];
 
 export const zones = [
   { id: 'ICU_ENTRANCE', name: 'ICU Entrance', type: 'Restricted', cameras: 1, active: true },

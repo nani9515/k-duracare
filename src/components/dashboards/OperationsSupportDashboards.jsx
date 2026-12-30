@@ -6,7 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { HOUSEKEEPING_ZONES, LAUNDRY_INVENTORY, SECURITY_POSTS } from '../../data/clinicalData';
 import { departmentCoverage } from '../../data/employees';
 import { leaveRequests } from '../../data/leaves';
-import { cameraAlerts } from '../../data/cameras';
+import { cameraAlerts, cameras } from '../../data/cameras';
 import { Avatar, Card, EmptyState, Meter, Pill, Ring, toneFor } from '../ui';
 import DashboardHero, { SHIFT, WorkRow } from './DashboardHero';
 import { cn } from '@/utils';
@@ -80,7 +80,7 @@ export function SecuritySupervisorDashboard() {
       <DashboardHero title="Security operations" detail={user?.title} shift={SHIFT.G}
         action={<Link to="/monitor/cameras" className="btn-primary min-h-13 px-6 text-base"><Video className="h-5 w-5" aria-hidden />Open cameras</Link>}
         stats={[
-          { label: 'Cameras online', value: 24, note: '1 offline (CAM-OT-01)', tone: 'ok' }, { label: 'Active AI alerts', value: 3, note: 'Corridor loitering', tone: 'warn' },
+          { label: 'Cameras online', value: cameras.filter((c) => c.status === 'Online').length, note: `of ${cameras.length}`, tone: 'ok' }, { label: 'Active AI alerts', value: 3, note: 'Corridor loitering', tone: 'warn' },
           { label: 'Restricted entries', value: 2, note: 'ICU after hours', tone: 'crit' }, { label: 'Guards present', value: '11 of 12', note: '100% post coverage' },
         ]} />
       <div className="grid items-start gap-5 lg:grid-cols-[1.35fr_1fr]">

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Search, Sparkles } from 'lucide-react';
 import { TONES } from './index';
-import { shiftById } from '@/data/shiftPatterns';
+import { useShifts } from '@/data/shiftPatterns';
 import { cn } from '@/utils';
 
 export function SearchBox({ value, onChange, label, placeholder = label, className }) {
@@ -50,7 +50,7 @@ export function useRouteTab(paths) {
 }
 
 export function ShiftChip({ id }) {
-  const shift = shiftById(id);
+  const shift = useShifts().find((s) => s.id === id);
   if (!shift) return <span className="text-xs text-ink-3">Off</span>;
   return <span title={`${shift.name}, ${shift.start} to ${shift.end}`} className={cn('inline-grid h-9 w-11 place-items-center rounded-xl text-sm font-semibold', TONES[shift.tone].soft)}>{shift.id}<span className="sr-only"> {shift.name}</span></span>;
 }

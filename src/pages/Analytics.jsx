@@ -4,7 +4,7 @@ import { toast } from 'react-hot-toast';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { payrollSummary, payrollRecords, monthlyPayrollTrend } from '../data/payroll';
 import { departmentCoverage, todayStats } from '../data/employees';
-import { SHIFT_PATTERNS } from '../data/shiftPatterns';
+import { headcount, useShifts } from '../data/shiftPatterns';
 import { detectPayrollAnomalies } from '../services/aiService';
 import { useAuth } from '../context/AuthContext';
 import PageBreadcrumb from '../components/common/PageBreadcrumb';
@@ -18,7 +18,6 @@ const PATHS = { hospital: '/analytics/hospital', departments: '/analytics/depart
 const EXPENSE = [['Nursing', 2100000], ['ICU', 1800000], ['Doctors', 1400000], ['OT', 900000], ['Others', 732500], ['Housekeeping', 620000], ['Security', 480000]].map(([dept, amount]) => ({ dept, amount }));
 const WEEK = [['Mon', 92], ['Tue', 94], ['Wed', 91], ['Thu', 95], ['Fri', 93], ['Sat', 88], ['Sun', 85]].map(([day, rate]) => ({ day, rate }));
 const LEAVE = [['Apr', 45, 30, 20], ['May', 52, 25, 18], ['Jun', 48, 40, 22], ['Jul', 55, 35, 30], ['Aug', 50, 28, 25], ['Sep', 58, 32, 28]].map(([month, casual, sick, earned]) => ({ month, casual, sick, earned }));
-const HEADCOUNT = { A: 112, B: 98, C: 86, G: 30 };
 const ROSTER = [['Nurse 001', 'Nursing', 'AABBCC-'], ['Nurse 002', 'Nursing', 'BBCCAA-'], ['ICU Nurse 001', 'ICU', 'CCAABB-'], ['Security 001', 'Security', 'CCCCCCC'], ['Reception 001', 'Reception', 'GGGGGG-']];
 const lakh = (v, d = 1) => `₹${(v / 1e5).toFixed(d)}L`;
 const rupees = (v) => `₹${v.toLocaleString('en-IN')}`;
@@ -60,12 +59,15 @@ function PayrollView({ canProcess }) {
   );
 }
 
-const ShiftsView = () => (
+const ShiftsView = () => {
+  const shifts = useShifts();
+  return (
   <div className="space-y-5">
-    <StatStrip items={SHIFT_PATTERNS.map((s) => ({ label: s.name, value: HEADCOUNT[s.id], note: `${s.start} to ${s.end}`, tone: s.tone }))} />
+    <StatStrip items={shifts.map((s) => ({ label: s.name, value: headcount(s), note: `${s.start} to ${s.end}`, tone: s.tone }))} />
     <Card title="Sample roster, 20 to 26 September" flush><DataTable caption="Sample roster" rows={ROSTER} rowKey={(r) => r[0]} columns={[{ key: 'n', label: 'Name', render: (r) => <span><strong className="block whitespace-nowrap font-semibold">{r[0]}</strong><span className="text-xs text-ink-2">{r[1]}</span></span> }, ...Array.from({ length: 7 }, (_, i) => ({ key: i, label: `Sep ${20 + i}`, className: 'text-center', render: (r) => <span className="grid place-items-center"><ShiftChip id={r[2][i]} /></span> }))]} /></Card>
   </div>
-);
+  );
+};
 
 export default function Analytics() {
   const { canViewPayroll, canProcessPayroll } = useAuth();

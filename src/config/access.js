@@ -7,7 +7,7 @@
 // This controls what the interface shows. The API must enforce the same rules.
 import {
   LayoutDashboard, Users, UserCheck, Clock, Calendar, Wallet, Activity, Video,
-  BarChart3, FileText, Bell, ScrollText, Settings, BookOpen,
+  BarChart3, FileText, Bell, ScrollText, Settings, BookOpen, ClipboardPlus, ReceiptText,
 } from 'lucide-react';
 
 export const ROLES = {
@@ -44,7 +44,7 @@ export const ROLE_PERMISSIONS = {
     'leave', 'leave_approvals', 'payroll', 'process_payroll',
     'activity', 'monitor', 'analytics', 'reports', 'settings', 'audit',
     'clinical', 'patients', 'calendar',
-    'attendance_team', 'resolve_alerts', 'manage_cameras'
+    'attendance_team', 'resolve_alerts', 'manage_cameras', 'front_desk', 'billing_templates'
   ],
   [ROLES.MANAGEMENT]: [
     'dashboard', 'departments', 'attendance', 'shifts', 'analytics', 'reports', 'calendar',
@@ -83,7 +83,7 @@ export const ROLE_PERMISSIONS = {
     'dashboard', 'attendance', 'shifts', 'leave', 'calendar'
   ],
   [ROLES.RECEPTIONIST]: [
-    'dashboard', 'attendance', 'shifts', 'leave', 'calendar'
+    'dashboard', 'front_desk', 'attendance', 'shifts', 'leave', 'calendar'
   ],
   [ROLES.HOUSEKEEPING_SUPERVISOR]: [
     'dashboard', 'attendance', 'shifts', 'leave', 'reports', 'calendar',
@@ -172,6 +172,8 @@ export const PERMISSION_INFO = {
   monitor: { label: 'Cameras and safety events', group: 'Safety' },
   resolve_alerts: { label: 'Resolve safety events', group: 'Safety' },
   manage_cameras: { label: 'Configure cameras', group: 'Safety' },
+  front_desk: { label: 'Register patients', group: 'Front office' },
+  billing_templates: { label: 'Design bill templates', group: 'Front office' },
   activity: { label: 'Workforce activity', group: 'Safety' },
   analytics: { label: 'Hospital analytics', group: 'Insight' },
   reports: { label: 'Reports', group: 'Insight' },
@@ -194,6 +196,13 @@ export const NAV = [
     items: [{ label: 'Dashboard', icon: LayoutDashboard, path: '/dashboard', permission: 'dashboard' }],
   },
   {
+    title: 'Front office',
+    items: [
+      { label: 'Patient registration', icon: ClipboardPlus, path: '/patients', permission: 'front_desk' },
+      { label: 'Bill templates', icon: ReceiptText, path: '/billing/templates', permission: 'billing_templates' },
+    ],
+  },
+  {
     title: 'People',
     items: [
       {
@@ -209,6 +218,7 @@ export const NAV = [
         children: [
           { label: "Today's muster", path: '/attendance', permission: 'attendance_team' },
           { label: 'My attendance', path: '/attendance/me', permission: 'attendance' },
+          { label: 'Face check-in', path: '/attendance/face', permission: 'attendance' },
           { label: 'Team history', path: '/attendance/history', permission: 'attendance_team' },
           { label: 'Corrections', path: '/attendance/corrections', permission: 'attendance_corrections' },
         ],
@@ -286,6 +296,9 @@ export const ROUTE_ACCESS = [
   ['/departments', 'departments'],
   ['/roles', 'roles'],
   ['/attendance/me', 'attendance'],
+  ['/attendance/face', 'attendance'],
+  ['/patients', 'front_desk'],
+  ['/billing', 'billing_templates'],
   ['/attendance/history', 'attendance_team'],
   ['/attendance/corrections', 'attendance_corrections'],
   ['/attendance/weekly', 'attendance_team'],

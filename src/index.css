@@ -639,3 +639,11 @@ select.input-field, select.tail-input { appearance: none; padding-right: 2.25rem
 .page-morph::view-transition-old(hero-copy), .page-morph::view-transition-old(site-head) { animation-duration: 0.2s; }
 .page-morph::view-transition-new(hero-copy), .page-morph::view-transition-new(site-head) { animation-duration: 0.35s; animation-delay: 0.35s; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+
+/* Printing a bill: only the sheet goes on paper. */
+@media print {
+  .print-bill body * { visibility: hidden; }
+  .print-bill .bill-sheet, .print-bill .bill-sheet * { visibility: visible; }
+  .print-bill .bill-sheet { position: absolute; inset: 0 0 auto 0; }
+  .print-bill .surface { position: static; backdrop-filter: none; transform: none; overflow: visible; }
+}
