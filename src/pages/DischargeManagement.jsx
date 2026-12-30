@@ -144,15 +144,15 @@ export default function DischargeManagement() {
       {/* Discharge Pipeline Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm">
-          <p className="text-xs font-medium text-ink-3 uppercase tracking-wider">In Discharge Pipeline</p>
+          <p className="text-xs font-medium text-ink-3 ">In Discharge Pipeline</p>
           <p className="text-2xl font-bold text-warn-ink mt-1">
-            {discharges.filter(d => d.status === 'Initiated' || d.status === 'In Progress').length}
+            {discharges.filter(d => !/completed/i.test(d.status)).length}
           </p>
           <span className="text-xs text-warn-ink font-medium">Undergoing Clearances</span>
         </div>
 
         <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm">
-          <p className="text-xs font-medium text-ink-3 uppercase tracking-wider">Doctor Clinical Sign-off</p>
+          <p className="text-xs font-medium text-ink-3 ">Doctor Clinical Sign-off</p>
           <p className="text-2xl font-bold text-accent-ink mt-1">
             {discharges.filter(d => d.clearances?.doctorClearance).length}
           </p>
@@ -160,7 +160,7 @@ export default function DischargeManagement() {
         </div>
 
         <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm">
-          <p className="text-xs font-medium text-ink-3 uppercase tracking-wider">Billing Clearance</p>
+          <p className="text-xs font-medium text-ink-3 ">Billing Clearance</p>
           <p className="text-2xl font-bold text-ok-ink mt-1">
             {discharges.filter(d => d.clearances?.billingClearance).length}
           </p>
@@ -168,9 +168,9 @@ export default function DischargeManagement() {
         </div>
 
         <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm">
-          <p className="text-xs font-medium text-ink-3 uppercase tracking-wider">Completed & Exited</p>
+          <p className="text-xs font-medium text-ink-3 ">Completed & Exited</p>
           <p className="text-2xl font-bold text-accent-ink mt-1">
-            {discharges.filter(d => d.status === 'Completed').length}
+            {discharges.filter(d => /completed/i.test(d.status)).length}
           </p>
           <span className="text-xs text-ink-2 font-medium">Gate Pass Issued</span>
         </div>
@@ -179,7 +179,7 @@ export default function DischargeManagement() {
       {/* Discharge Requests Table */}
       <div className="bg-surface rounded-2xl border border-line shadow-sm overflow-hidden">
         <div className="p-4 border-b border-line flex items-center justify-between">
-          <h2 className="text-sm font-bold text-ink uppercase tracking-wide">
+          <h2 className="text-sm font-bold text-ink ">
             Active Discharge Clearance Tracker
           </h2>
           <span className="text-xs text-ink-2 font-medium">
@@ -189,7 +189,7 @@ export default function DischargeManagement() {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-well text-ink-2 uppercase tracking-wider text-[11px] border-b border-line">
+            <thead className="bg-well text-ink-2 text-xs border-b border-line">
               <tr>
                 <th className="py-3.5 px-4 font-semibold">Patient & Admission</th>
                 <th className="py-3.5 px-4 font-semibold">Ward & Bed</th>
@@ -212,20 +212,20 @@ export default function DischargeManagement() {
                 discharges.map((disch) => {
                   const patient = patients.find(p => p.id === disch.patientId) || {};
                   const clr = disch.clearances || {};
-                  const isCompleted = disch.status === 'Completed';
+                  const isCompleted = /completed/i.test(disch.status);
 
                   return (
                     <tr key={disch.id} className="hover:bg-well transition-colors">
                       <td className="py-3.5 px-4">
                         <div className="font-bold text-accent-ink text-sm">{patient.name || disch.patientId}</div>
-                        <div className="text-ink-2 text-[11px]">
+                        <div className="text-ink-2 text-xs">
                           UHID: <span className="font-mono text-accent-ink font-semibold">{disch.patientId}</span>
                         </div>
-                        <div className="text-[10px] text-ink-3 font-mono">Admission: {disch.admissionNumber}</div>
+                        <div className="text-xs text-ink-3 font-mono">Admission: {disch.admissionNumber}</div>
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="font-semibold text-ink">{disch.ward}</div>
-                        <div className="text-ink-2 text-[11px]">Bed #{disch.bedNumber}</div>
+                        <div className="text-ink-2 text-xs">Bed #{disch.bedNumber}</div>
                       </td>
 
                       {/* Doctor Clearance */}
@@ -233,7 +233,7 @@ export default function DischargeManagement() {
                         <button
                           disabled={isCompleted}
                           onClick={() => handleToggleClearance(disch.id, 'doctorClearance', clr.doctorClearance)}
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold transition-all ${
+                          className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all ${
                             clr.doctorClearance
                               ? 'bg-ok-soft text-ok-ink'
                               : 'bg-crit-soft text-crit-ink border border-crit/35'
@@ -248,7 +248,7 @@ export default function DischargeManagement() {
                         <button
                           disabled={isCompleted}
                           onClick={() => handleToggleClearance(disch.id, 'nursingClearance', clr.nursingClearance)}
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold transition-all ${
+                          className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all ${
                             clr.nursingClearance
                               ? 'bg-ok-soft text-ok-ink'
                               : 'bg-crit-soft text-crit-ink border border-crit/35'
@@ -263,7 +263,7 @@ export default function DischargeManagement() {
                         <button
                           disabled={isCompleted}
                           onClick={() => handleToggleClearance(disch.id, 'pharmacyClearance', clr.pharmacyClearance)}
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold transition-all ${
+                          className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all ${
                             clr.pharmacyClearance
                               ? 'bg-ok-soft text-ok-ink'
                               : 'bg-crit-soft text-crit-ink border border-crit/35'
@@ -278,7 +278,7 @@ export default function DischargeManagement() {
                         <button
                           disabled={isCompleted}
                           onClick={() => handleToggleClearance(disch.id, 'billingClearance', clr.billingClearance)}
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold transition-all ${
+                          className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all ${
                             clr.billingClearance
                               ? 'bg-ok-soft text-ok-ink'
                               : 'bg-crit-soft text-crit-ink border border-crit/35'
@@ -290,7 +290,7 @@ export default function DischargeManagement() {
 
                       {/* Overall Status */}
                       <td className="py-3.5 px-4 text-center">
-                        <span className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                        <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-bold ${
                           isCompleted
                             ? 'bg-accent text-white'
                             : 'bg-warn-soft text-warn-ink'
@@ -345,7 +345,7 @@ export default function DischargeManagement() {
 
       {/* Modal: Edit Clinical Discharge Summary */}
       {isSummaryModalOpen && selectedDischarge && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
           <div className="relative w-full max-w-2xl bg-surface rounded-2xl shadow-2xl overflow-hidden my-6 p-6 md:p-8 text-xs max-h-[92vh] flex flex-col">
             <div className="flex items-center justify-between pb-3 border-b border-line shrink-0">
               <div>

@@ -72,7 +72,7 @@ export default function PatientClinicalNotes() {
       <div className="rounded-xl border border-line bg-surface p-5 shadow-[0_1px_3px_rgba(16,24,40,0.04)]">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-well border border-line px-2.5 py-0.5 text-[11px] font-bold text-accent-ink">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-well border border-line px-2.5 py-0.5 text-xs font-bold text-accent-ink">
               <Stethoscope className="w-3.5 h-3.5" /> Doctor & Nurse Clinical Charting
             </div>
             <h1 className="text-[22px] sm:text-[26px] font-bold text-ink mt-1.5">
@@ -89,7 +89,7 @@ export default function PatientClinicalNotes() {
               onClick={() => setInitialMode('PRESCRIPTION_DOSES')}
               className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
                 initialMode === 'PRESCRIPTION_DOSES'
-                  ? 'bg-accent text-[#FFFFFF] shadow-xs'
+                  ? 'bg-accent text-on-accent shadow-xs'
                   : 'bg-well border border-line text-accent-ink hover:bg-well'
               }`}
             >
@@ -100,7 +100,7 @@ export default function PatientClinicalNotes() {
               onClick={() => setInitialMode('VISIT_NOTE')}
               className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
                 initialMode === 'VISIT_NOTE'
-                  ? 'bg-accent text-[#FFFFFF] shadow-xs'
+                  ? 'bg-accent text-on-accent shadow-xs'
                   : 'bg-well border border-line text-accent-ink hover:bg-well'
               }`}
             >
@@ -119,7 +119,7 @@ export default function PatientClinicalNotes() {
               <Users className="w-4 h-4 text-accent-ink" />
               Patients ({filteredPatients.length})
             </h2>
-            <span className="text-[11px] font-medium text-accent-ink">{user?.role}</span>
+            <span className="text-xs font-medium text-accent-ink">{user?.role}</span>
           </div>
 
           <div className="relative">
@@ -144,7 +144,7 @@ export default function PatientClinicalNotes() {
                 key={w.id}
                 type="button"
                 onClick={() => setWardFilter(w.id)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold border ${
                   wardFilter === w.id
                     ? 'bg-accent text-on-accent border-accent'
                     : 'bg-surface text-accent-ink border-line'
@@ -173,14 +173,14 @@ export default function PatientClinicalNotes() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-mono text-[10px] font-bold text-accent-ink">{p.id}</span>
-                        <span className="text-[10px] text-accent-ink truncate">{p.wardBed}</span>
+                        <span className="font-mono text-xs font-bold text-accent-ink">{p.id}</span>
+                        <span className="text-xs text-accent-ink truncate">{p.wardBed}</span>
                       </div>
                       <p className="text-xs font-bold text-ink-2 mt-0.5 truncate">{p.name}</p>
-                      <p className="text-[11px] text-accent-ink truncate">{p.diagnosis || p.condition}</p>
+                      <p className="text-xs text-accent-ink truncate">{p.diagnosis || p.condition}</p>
                     </div>
                     {stats && stats.total > 0 && (
-                      <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#B7DAD7]/45 px-2 py-0.5 text-[10px] font-bold text-accent-ink">
+                      <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-info-soft px-2 py-0.5 text-xs font-bold text-accent-ink">
                         <FileText className="w-2.5 h-2.5" /> {stats.total}
                       </span>
                     )}
@@ -205,7 +205,7 @@ export default function PatientClinicalNotes() {
                       {selectedPatient.wardBed}
                     </span>
                   </div>
-                  <h2 className="text-lg font-extrabold text-ink-2 mt-1">
+                  <h2 className="text-lg font-semibold text-ink-2 mt-1">
                     {selectedPatient.name}
                     <span className="text-xs font-normal text-accent-ink ml-2">
                       ({selectedPatient.age} yrs • {selectedPatient.gender})

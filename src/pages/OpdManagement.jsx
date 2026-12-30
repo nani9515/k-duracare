@@ -214,7 +214,7 @@ export default function OpdManagement() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-ink-3 uppercase tracking-wider">Today's Total OPD</p>
+            <p className="text-xs font-medium text-ink-3 ">Today's Total OPD</p>
             <p className="text-2xl font-bold text-ink mt-1">{opdVisits.length}</p>
             <span className="text-xs text-accent-ink font-medium">Appointments & Walk-ins</span>
           </div>
@@ -227,7 +227,7 @@ export default function OpdManagement() {
 
         <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-ink-3 uppercase tracking-wider">In Waiting / Consult</p>
+            <p className="text-xs font-medium text-ink-3 ">In Waiting / Consult</p>
             <p className="text-2xl font-bold text-warn-ink mt-1">
               {opdVisits.filter(v => v.status === 'Waiting' || v.status === 'In Consultation').length}
             </p>
@@ -242,7 +242,7 @@ export default function OpdManagement() {
 
         <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-ink-3 uppercase tracking-wider">Completed Consults</p>
+            <p className="text-xs font-medium text-ink-3 ">Completed Consults</p>
             <p className="text-2xl font-bold text-ok-ink mt-1">
               {opdVisits.filter(v => v.status === 'Completed').length}
             </p>
@@ -257,7 +257,7 @@ export default function OpdManagement() {
 
         <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-ink-3 uppercase tracking-wider">Converted to IPD</p>
+            <p className="text-xs font-medium text-ink-3 ">Converted to IPD</p>
             <p className="text-2xl font-bold text-crit-ink mt-1">
               {opdVisits.filter(v => v.status === 'Admitted to IPD').length}
             </p>
@@ -292,7 +292,7 @@ export default function OpdManagement() {
       <div className="bg-surface rounded-2xl border border-line shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-well text-ink-2 uppercase tracking-wider text-[11px] border-b border-line">
+            <thead className="bg-well text-ink-2 text-xs border-b border-line">
               <tr>
                 <th className="py-3.5 px-4 font-semibold text-center w-14">Token</th>
                 <th className="py-3.5 px-4 font-semibold">Patient Information</th>
@@ -315,31 +315,31 @@ export default function OpdManagement() {
                     </td>
                     <td className="py-3.5 px-4">
                       <div className="font-bold text-accent-ink text-sm">{visit.patientName || patient.name}</div>
-                      <div className="text-ink-2 text-[11px]">
+                      <div className="text-ink-2 text-xs">
                         UHID: <span className="font-mono text-accent-ink font-semibold">{visit.patientId}</span> • {patient.age}Y/{patient.gender}
                       </div>
                     </td>
                     <td className="py-3.5 px-4">
                       <div className="font-semibold text-ink">{visit.doctorName}</div>
-                      <div className="text-[10px] text-ink-3">{visit.department}</div>
+                      <div className="text-xs text-ink-3">{visit.department}</div>
                     </td>
                     <td className="py-3.5 px-4 max-w-xs truncate text-ink-2">
                       {visit.chiefComplaints || 'General health evaluation'}
                     </td>
                     <td className="py-3.5 px-4">
                       {visit.vitals ? (
-                        <div className="text-[11px] text-ink-2 font-mono">
+                        <div className="text-xs text-ink-2 font-mono">
                           BP: {visit.vitals.bp} • HR: {visit.vitals.pulse}
                         </div>
                       ) : (
-                        <span className="text-[10px] text-ink-3">Vitals pending</span>
+                        <span className="text-xs text-ink-3">Vitals pending</span>
                       )}
-                      <div className="font-semibold text-accent-ink font-mono text-[11px] mt-0.5">
+                      <div className="font-semibold text-accent-ink font-mono text-xs mt-0.5">
                         ₹{(visit.consultationFee || 500).toLocaleString('en-IN')} (Paid)
                       </div>
                     </td>
                     <td className="py-3.5 px-4">
-                      <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                      <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold ${
                         visit.status === 'Completed'
                           ? 'bg-ok-soft text-ok-ink'
                           : visit.status === 'Admitted to IPD'
@@ -404,7 +404,7 @@ export default function OpdManagement() {
 
       {/* Modal: Doctor Consultation Workspace */}
       {isConsultModalOpen && selectedVisit && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
           <div className="relative w-full max-w-3xl bg-surface rounded-2xl shadow-2xl overflow-hidden my-6 p-6 md:p-8 text-xs max-h-[92vh] flex flex-col">
             <div className="flex items-center justify-between pb-3 border-b border-line shrink-0">
               <div>
@@ -453,7 +453,7 @@ export default function OpdManagement() {
                 <div className="font-bold text-ink mb-2">Patient Vitals & Clinical Metrics</div>
                 <div className="grid grid-cols-5 gap-2">
                   <div>
-                    <label className="block text-[10px] text-ink-2 font-medium">BP (mmHg)</label>
+                    <label className="block text-xs text-ink-2 font-medium">BP (mmHg)</label>
                     <input
                       type="text"
                       value={vitals.bp}
@@ -462,7 +462,7 @@ export default function OpdManagement() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] text-ink-2 font-medium">Pulse (bpm)</label>
+                    <label className="block text-xs text-ink-2 font-medium">Pulse (bpm)</label>
                     <input
                       type="text"
                       value={vitals.pulse}
@@ -471,7 +471,7 @@ export default function OpdManagement() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] text-ink-2 font-medium">Temp (°F)</label>
+                    <label className="block text-xs text-ink-2 font-medium">Temp (°F)</label>
                     <input
                       type="text"
                       value={vitals.temp}
@@ -480,7 +480,7 @@ export default function OpdManagement() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] text-ink-2 font-medium">SpO2 (%)</label>
+                    <label className="block text-xs text-ink-2 font-medium">SpO2 (%)</label>
                     <input
                       type="text"
                       value={vitals.spo2}
@@ -489,7 +489,7 @@ export default function OpdManagement() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] text-ink-2 font-medium">Weight (kg)</label>
+                    <label className="block text-xs text-ink-2 font-medium">Weight (kg)</label>
                     <input
                       type="text"
                       value={vitals.weight}
@@ -529,7 +529,7 @@ export default function OpdManagement() {
               <div className="border border-line rounded-xl p-3 bg-surface space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-ink">E-Prescription (Rx)</span>
-                  <span className="text-[10px] text-ink-3">{prescriptions.length} items added</span>
+                  <span className="text-xs text-ink-3">{prescriptions.length} items added</span>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-5 gap-2 bg-well p-2 rounded-lg">
@@ -584,7 +584,7 @@ export default function OpdManagement() {
 
                 {/* Prescription List */}
                 <table className="w-full text-left text-xs mt-2 border-collapse">
-                  <thead className="bg-well-2 text-ink-2 text-[10px]">
+                  <thead className="bg-well-2 text-ink-2 text-xs">
                     <tr>
                       <th className="p-2">#</th>
                       <th className="p-2">Medicine Name</th>
@@ -606,7 +606,7 @@ export default function OpdManagement() {
                           <button
                             type="button"
                             onClick={() => handleRemoveMedicine(idx)}
-                            className="text-crit-ink hover:text-crit-ink text-[11px] font-bold"
+                            className="text-crit-ink hover:text-crit-ink text-xs font-bold"
                           >
                             Remove
                           </button>
@@ -640,7 +640,7 @@ export default function OpdManagement() {
 
       {/* Modal: 1-Click Convert to IPD */}
       {isConvertToIpdOpen && selectedVisit && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
           <div className="relative w-full max-w-lg bg-surface rounded-2xl shadow-2xl overflow-hidden p-6 text-xs">
             <div className="flex items-center justify-between pb-3 border-b border-line">
               <div>
@@ -655,7 +655,7 @@ export default function OpdManagement() {
             </div>
 
             <form onSubmit={handleConfirmConvertToIpd} className="mt-4 space-y-3">
-              <div className="p-3 bg-warn-soft border border-warn/35 rounded-lg text-warn-ink text-[11px]">
+              <div className="p-3 bg-warn-soft border border-warn/35 rounded-lg text-warn-ink text-xs">
                 <strong>Continuous Care:</strong> Patient UHID <span className="font-mono font-bold">{selectedVisit.patientId}</span> will be attached to a new Inpatient Admission record without duplicating demographics.
               </div>
 
@@ -729,7 +729,7 @@ export default function OpdManagement() {
 
       {/* Modal: Book Walk-In OPD */}
       {isNewVisitOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
           <div className="relative w-full max-w-lg bg-surface rounded-2xl shadow-2xl overflow-hidden p-6 text-xs">
             <div className="flex items-center justify-between pb-3 border-b border-line">
               <h3 className="text-base font-bold text-accent-ink">Book New OPD Walk-In Appointment</h3>

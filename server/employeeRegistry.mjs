@@ -5,6 +5,7 @@
  * without trusting arbitrary frontend payloads.
  */
 import { employees as catalogEmployees } from '../src/data/employees.js';
+import { DEMO_USERS } from '../src/data/demoUsers.js';
 
 const DEMO_EMPLOYEE_ALIASES = [
   { id: 'KD-ADM-001', name: 'Dr K. B. Chowdary', department: 'Hospital Administration', designation: 'Medical Director & Super Admin', shift: 'General', photo: '/images/user/user-01.jpg' },
@@ -19,7 +20,12 @@ const DEMO_EMPLOYEE_ALIASES = [
 ];
 
 const employeeMap = new Map();
-for (const emp of [...catalogEmployees, ...DEMO_EMPLOYEE_ALIASES]) {
+// Every account that can sign in is a member of staff, so each one can check in.
+const DEPARTMENTS = [...new Set(catalogEmployees.map((e) => e.department))];
+const NAMED = [[/Theatre/, 'OT'], [/Outpatient/, 'OPD'], [/Intensive/, 'ICU'], [/Laundry/, 'Dhobi'], [/Front Desk/, 'Reception'], [/Sanitation|Ward Support|Waste/, 'Housekeeping']];
+const departmentOf = (text = '') => DEPARTMENTS.find((d) => text.includes(d)) || NAMED.find(([words]) => words.test(text))?.[1] || text;
+const accounts = DEMO_USERS.map((u) => ({ id: u.empId, name: u.name, department: departmentOf(u.dept), designation: u.title, shift: u.shift, photo: u.photo }));
+for (const emp of [...accounts, ...catalogEmployees, ...DEMO_EMPLOYEE_ALIASES]) {
   if (emp?.id) {
     employeeMap.set(emp.id.toUpperCase(), {
       employee_id: emp.id,

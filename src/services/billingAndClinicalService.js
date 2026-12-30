@@ -1,3 +1,6 @@
+import { isoDay } from '../utils/time';
+import { changed } from './liveSync';
+
 /**
  * K-DuraCare Hospital Management System
  * Complete Patient Lifecycle, IPD, OPD, Bed Management, Charge Master & Financial Billing Engine
@@ -37,6 +40,15 @@ const STORAGE_KEYS = {
 // ═════════════════════════════════════════════════════════════════════════════
 // SEED DATA: 45+ Billable Services across 9 Hospital Categories
 // ═════════════════════════════════════════════════════════════════════════════
+// The sample records were written around 20 November 2026. They are moved so that day is always today.
+const SHIFT_DAYS = Math.round((Date.parse(isoDay()) - Date.parse('2026-11-20')) / 864e5);
+const recent = (rows) => JSON.parse(JSON.stringify(rows), (_, v) => {
+  if (typeof v !== 'string' || !/^2026-1[01]-\d\d(T|$)/.test(v)) return v;
+  const d = new Date(`${v.slice(0, 10)}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + SHIFT_DAYS);
+  return d.toISOString().slice(0, 10) + v.slice(10);
+});
+
 export const DEFAULT_CHARGE_MASTER = [
   // 1. Consultations
   { id: 'SRV-CON-01', code: 'CON-OPD-GEN', name: 'General Physician OPD Consultation', category: 'Consultation', department: 'OPD', unit: 'Per Visit', standardRate: 400, aarogyasriRate: 0, insuranceRate: 400, taxPercent: 0, discountEligible: true, active: true },
@@ -107,7 +119,7 @@ export const DEFAULT_CHARGE_MASTER = [
 // ═════════════════════════════════════════════════════════════════════════════
 // SEED DATA: Hospital Bed Inventory across Wings & Wards
 // ═════════════════════════════════════════════════════════════════════════════
-export const DEFAULT_HOSPITAL_BEDS = [
+export const DEFAULT_HOSPITAL_BEDS = recent([
   // ICU Wards
   { id: 'BED-ICU-01', code: 'ICU-B01', building: 'Main Wing', floor: '2nd Floor', ward: 'Intensive Care Unit (ICU)', roomNumber: 'ICU-Pod 1', bedCategory: 'ICU Bed', dailyCharge: 5000, hourlyCharge: 250, status: 'Occupied', currentPatientId: 'KD-PAT-2026-1001', currentAdmissionId: 'KD-IPD-2026-2001', allocatedAt: '2026-11-15T09:30:00Z', features: ['Multipara Monitor', 'Central Oxygen', 'Syringe Pump', 'Suction'] },
   { id: 'BED-ICU-02', code: 'ICU-B02', building: 'Main Wing', floor: '2nd Floor', ward: 'Intensive Care Unit (ICU)', roomNumber: 'ICU-Pod 1', bedCategory: 'Ventilator Bed', dailyCharge: 7500, hourlyCharge: 350, status: 'Occupied', currentPatientId: 'KD-PAT-2026-1002', currentAdmissionId: 'KD-IPD-2026-2002', allocatedAt: '2026-11-17T11:15:00Z', features: ['Invasive Ventilator', 'Multipara Monitor', 'Defibrillator Access'] },
@@ -128,19 +140,19 @@ export const DEFAULT_HOSPITAL_BEDS = [
   { id: 'BED-GW-01', code: 'GW-01', building: 'Main Wing', floor: '1st Floor', ward: 'General Medical Ward (Male)', roomNumber: 'Hall A', bedCategory: 'General Ward', dailyCharge: 1200, hourlyCharge: 60, status: 'Occupied', currentPatientId: 'KD-PAT-2026-1005', currentAdmissionId: 'KD-IPD-2026-2005', allocatedAt: '2026-11-16T10:00:00Z', features: ['Bedside Locker', 'Nurse Call Bell'] },
   { id: 'BED-GW-02', code: 'GW-02', building: 'Main Wing', floor: '1st Floor', ward: 'General Medical Ward (Male)', roomNumber: 'Hall A', bedCategory: 'General Ward', dailyCharge: 1200, hourlyCharge: 60, status: 'Available', currentPatientId: null, currentAdmissionId: null, allocatedAt: null, features: ['Bedside Locker', 'Nurse Call Bell'] },
   { id: 'BED-GW-03', code: 'GW-03', building: 'Main Wing', floor: '1st Floor', ward: 'General Medical Ward (Male)', roomNumber: 'Hall A', bedCategory: 'General Ward', dailyCharge: 1200, hourlyCharge: 60, status: 'Available', currentPatientId: null, currentAdmissionId: null, allocatedAt: null, features: ['Bedside Locker', 'Nurse Call Bell'] },
-  { id: 'BED-GW-04', code: 'GW-04', building: 'Main Wing', floor: '1st Floor', ward: 'General Medical Ward (Female)', roomNumber: 'Hall B', bedCategory: 'General Ward', dailyCharge: 1200, hourlyCharge: 60, status: 'Occupied', currentPatientId: 'KD-PAT-2026-1006', currentAdmissionId: 'KD-IPD-2026-2006', allocatedAt: '2026-11-17T16:30:00Z', features: ['Bedside Locker', 'Nurse Call Bell'] },
+  { id: 'BED-GW-04', code: 'GW-04', building: 'Main Wing', floor: '1st Floor', ward: 'General Medical Ward (Female)', roomNumber: 'Hall B', bedCategory: 'General Ward', dailyCharge: 1200, hourlyCharge: 60, status: 'Available', features: ['Bedside Locker', 'Nurse Call Bell'] },
   { id: 'BED-GW-05', code: 'GW-05', building: 'Main Wing', floor: '1st Floor', ward: 'General Medical Ward (Female)', roomNumber: 'Hall B', bedCategory: 'General Ward', dailyCharge: 1200, hourlyCharge: 60, status: 'Available', currentPatientId: null, currentAdmissionId: null, allocatedAt: null, features: ['Bedside Locker', 'Nurse Call Bell'] },
 
   // Deluxe Private Suites
-  { id: 'BED-PVT-101', code: 'PVT-101', building: 'Super-Specialty Tower', floor: '4th Floor', ward: 'Deluxe Private Suites', roomNumber: 'Suite 401', bedCategory: 'Deluxe Private Suite', dailyCharge: 4200, hourlyCharge: 200, status: 'Occupied', currentPatientId: 'KD-PAT-2026-1007', currentAdmissionId: 'KD-IPD-2026-2007', allocatedAt: '2026-11-18T18:00:00Z', features: ['Attached Bath', 'Sofa Bed for Attendant', 'Smart TV', 'Refrigerator', 'Nurse Call'] },
+  { id: 'BED-PVT-101', code: 'PVT-101', building: 'Super-Specialty Tower', floor: '4th Floor', ward: 'Deluxe Private Suites', roomNumber: 'Suite 401', bedCategory: 'Deluxe Private Suite', dailyCharge: 4200, hourlyCharge: 200, status: 'Available', features: ['Attached Bath', 'Sofa Bed for Attendant', 'Smart TV', 'Refrigerator', 'Nurse Call'] },
   { id: 'BED-PVT-102', code: 'PVT-102', building: 'Super-Specialty Tower', floor: '4th Floor', ward: 'Deluxe Private Suites', roomNumber: 'Suite 402', bedCategory: 'Deluxe Private Suite', dailyCharge: 4200, hourlyCharge: 200, status: 'Available', currentPatientId: null, currentAdmissionId: null, allocatedAt: null, features: ['Attached Bath', 'Sofa Bed', 'Smart TV'] },
   { id: 'BED-PVT-103', code: 'PVT-103', building: 'Super-Specialty Tower', floor: '4th Floor', ward: 'Deluxe Private Suites', roomNumber: 'Suite 403', bedCategory: 'Deluxe Private Suite', dailyCharge: 4200, hourlyCharge: 200, status: 'Cleaning', currentPatientId: null, currentAdmissionId: null, allocatedAt: null, features: ['Attached Bath', 'Sofa Bed', 'Smart TV'] },
-];
+]);
 
 // ═════════════════════════════════════════════════════════════════════════════
 // SEED DATA: Initial Patients Registry (5 Realistic Clinical Profiles)
 // ═════════════════════════════════════════════════════════════════════════════
-export const DEFAULT_PATIENTS = [
+export const DEFAULT_PATIENTS = recent([
   {
     id: 'KD-PAT-2026-1001',
     name: 'Venkata Ramanamurthy',
@@ -256,12 +268,12 @@ export const DEFAULT_PATIENTS = [
     registeredBy: 'Reception Desk',
     status: 'Admitted (IPD)',
   },
-];
+]);
 
 // ═════════════════════════════════════════════════════════════════════════════
 // SEED DATA: Active IPD Admissions (Tied to Beds and Patients)
 // ═════════════════════════════════════════════════════════════════════════════
-export const DEFAULT_IPD_ADMISSIONS = [
+export const DEFAULT_IPD_ADMISSIONS = recent([
   {
     id: 'KD-IPD-2026-2001',
     admissionNumber: 'KD-IPD-2026-2001',
@@ -397,12 +409,12 @@ export const DEFAULT_IPD_ADMISSIONS = [
     dischargeId: null,
     notes: 'IV antibiotics Day 4. Sputum volume decreasing. Chest physiotherapy underway.',
   },
-];
+]);
 
 // ═════════════════════════════════════════════════════════════════════════════
 // SEED DATA: Active OPD Visits & Queue
 // ═════════════════════════════════════════════════════════════════════════════
-export const DEFAULT_OPD_VISITS = [
+export const DEFAULT_OPD_VISITS = recent([
   {
     id: 'KD-OPD-2026-3001',
     patientId: 'KD-PAT-2026-1001',
@@ -459,12 +471,12 @@ export const DEFAULT_OPD_VISITS = [
     status: 'Consulting',
     ipdAdmissionId: null,
   },
-];
+]);
 
 // ═════════════════════════════════════════════════════════════════════════════
 // SEED DATA: Initial Billable Items Ledger (Incurred during active admissions)
 // ═════════════════════════════════════════════════════════════════════════════
-export const DEFAULT_BILLABLE_ITEMS = [
+export const DEFAULT_BILLABLE_ITEMS = recent([
   // Patient 1001 (Ramanamurthy - ICU Day 5)
   { id: 'BL-1001-01', patientId: 'KD-PAT-2026-1001', admissionId: 'KD-IPD-2026-2001', serviceCode: 'BED-ICU-CRIT', serviceName: 'Intensive Care Unit (ICU) Bed with Multipara Monitor', category: 'Room & Bed', quantity: 5, unitRate: 5000, totalAmount: 25000, discountAmount: 0, taxAmount: 0, netAmount: 25000, orderedAt: '2026-11-15T10:00:00Z', orderedBy: 'Dr. Ramesh Babu', status: 'Billed' },
   { id: 'BL-1001-02', patientId: 'KD-PAT-2026-1001', admissionId: 'KD-IPD-2026-2001', serviceCode: 'NUR-ICU-CARE', serviceName: '1:1 Dedicated ICU Nursing Care & Syringe Infusion Monitoring', category: 'Nursing Care', quantity: 5, unitRate: 1500, totalAmount: 7500, discountAmount: 0, taxAmount: 0, netAmount: 7500, orderedAt: '2026-11-15T10:00:00Z', orderedBy: 'Nursing Superintendent', status: 'Billed' },
@@ -479,12 +491,23 @@ export const DEFAULT_BILLABLE_ITEMS = [
   { id: 'BL-1002-02', patientId: 'KD-PAT-2026-1002', admissionId: 'KD-IPD-2026-2002', serviceCode: 'SUR-OT-MAJ-1H', serviceName: 'Major Operation Theatre Facility Charges (First Hour)', category: 'Surgery & OT', quantity: 1, unitRate: 6000, totalAmount: 6000, discountAmount: 0, taxAmount: 0, netAmount: 6000, orderedAt: '2026-11-17T12:00:00Z', orderedBy: 'OT Coordinator', status: 'Billed' },
   { id: 'BL-1002-03', patientId: 'KD-PAT-2026-1002', admissionId: 'KD-IPD-2026-2002', serviceCode: 'SUR-ANES-MAJ', serviceName: 'General / Spinal Anesthesia Professional Fee (Major)', category: 'Surgery & OT', department: 'OT', quantity: 1, unitRate: 5000, totalAmount: 5000, discountAmount: 0, taxAmount: 0, netAmount: 5000, orderedAt: '2026-11-17T12:00:00Z', orderedBy: 'Dr. Anesthetist', status: 'Billed' },
   { id: 'BL-1002-04', patientId: 'KD-PAT-2026-1002', admissionId: 'KD-IPD-2026-2002', serviceCode: 'BED-ICU-CRIT', serviceName: 'Intensive Care Unit (ICU) Bed with Multipara Monitor', category: 'Room & Bed', quantity: 3, unitRate: 5000, totalAmount: 15000, discountAmount: 0, taxAmount: 0, netAmount: 15000, orderedAt: '2026-11-17T16:00:00Z', orderedBy: 'Dr. Anand Sharma', status: 'Billed' },
-];
+
+  // The other inpatients' running charges
+  { id: 'BL-1003-01', patientId: 'KD-PAT-2026-1003', admissionId: 'KD-IPD-2026-2003', serviceCode: 'BED-EMG-OBS', serviceName: 'Emergency Observation Bed', category: 'Room & Bed', quantity: 2, unitRate: 2500, totalAmount: 5000, discountAmount: 0, taxAmount: 0, netAmount: 5000, orderedAt: '2026-11-19T07:00:00Z', orderedBy: 'Ward desk', status: 'Billed' },
+  { id: 'BL-1003-02', patientId: 'KD-PAT-2026-1003', admissionId: 'KD-IPD-2026-2003', serviceCode: 'CON-EMG-CAS', serviceName: 'Emergency Casualty Doctor Consultation', category: 'Consultation', quantity: 1, unitRate: 600, totalAmount: 600, discountAmount: 0, taxAmount: 0, netAmount: 600, orderedAt: '2026-11-19T06:50:00Z', orderedBy: 'Ward desk', status: 'Billed' },
+  { id: 'BL-1003-03', patientId: 'KD-PAT-2026-1003', admissionId: 'KD-IPD-2026-2003', serviceCode: 'LAB-TROP-I', serviceName: 'Troponin I and Cardiac Enzyme Panel', category: 'Laboratory', quantity: 2, unitRate: 1200, totalAmount: 2400, discountAmount: 0, taxAmount: 0, netAmount: 2400, orderedAt: '2026-11-19T07:20:00Z', orderedBy: 'Ward desk', status: 'Billed' },
+  { id: 'BL-1004-01', patientId: 'KD-PAT-2026-1004', admissionId: 'KD-IPD-2026-2004', serviceCode: 'SUR-APPEND', serviceName: 'Laparoscopic Appendectomy Procedure Fee', category: 'Surgery & OT', quantity: 1, unitRate: 24000, totalAmount: 24000, discountAmount: 0, taxAmount: 0, netAmount: 24000, orderedAt: '2026-11-18T16:00:00Z', orderedBy: 'Ward desk', status: 'Billed' },
+  { id: 'BL-1004-02', patientId: 'KD-PAT-2026-1004', admissionId: 'KD-IPD-2026-2004', serviceCode: 'BED-SEMI-PVT', serviceName: 'Semi-Private Sharing Room (Twin Sharing, AC)', category: 'Room & Bed', quantity: 2, unitRate: 2400, totalAmount: 4800, discountAmount: 0, taxAmount: 0, netAmount: 4800, orderedAt: '2026-11-18T14:30:00Z', orderedBy: 'Ward desk', status: 'Billed' },
+  { id: 'BL-1004-03', patientId: 'KD-PAT-2026-1004', admissionId: 'KD-IPD-2026-2004', serviceCode: 'NUR-GEN-CARE', serviceName: 'General Ward Daily Nursing Care & Vitals Charting', category: 'Nursing Care', quantity: 2, unitRate: 500, totalAmount: 1000, discountAmount: 0, taxAmount: 0, netAmount: 1000, orderedAt: '2026-11-18T14:30:00Z', orderedBy: 'Ward desk', status: 'Billed' },
+  { id: 'BL-1005-01', patientId: 'KD-PAT-2026-1005', admissionId: 'KD-IPD-2026-2005', serviceCode: 'BED-GEN-WRD', serviceName: 'General Medical Ward Bed Charges', category: 'Room & Bed', quantity: 4, unitRate: 1200, totalAmount: 4800, discountAmount: 0, taxAmount: 0, netAmount: 4800, orderedAt: '2026-11-16T10:10:00Z', orderedBy: 'Ward desk', status: 'Billed' },
+  { id: 'BL-1005-02', patientId: 'KD-PAT-2026-1005', admissionId: 'KD-IPD-2026-2005', serviceCode: 'NUR-GEN-CARE', serviceName: 'General Ward Daily Nursing Care & Vitals Charting', category: 'Nursing Care', quantity: 4, unitRate: 500, totalAmount: 2000, discountAmount: 0, taxAmount: 0, netAmount: 2000, orderedAt: '2026-11-16T10:10:00Z', orderedBy: 'Ward desk', status: 'Billed' },
+  { id: 'BL-1005-03', patientId: 'KD-PAT-2026-1005', admissionId: 'KD-IPD-2026-2005', serviceCode: 'CON-IPD-RND', serviceName: 'Daily Inpatient Consultant Physician Round', category: 'Consultation', quantity: 4, unitRate: 1000, totalAmount: 4000, discountAmount: 0, taxAmount: 0, netAmount: 4000, orderedAt: '2026-11-16T11:00:00Z', orderedBy: 'Ward desk', status: 'Billed' },
+]);
 
 // ═════════════════════════════════════════════════════════════════════════════
 // SEED DATA: Payments & Advance Money Receipts
 // ═════════════════════════════════════════════════════════════════════════════
-export const DEFAULT_PAYMENTS = [
+export const DEFAULT_PAYMENTS = recent([
   {
     id: 'KD-REC-2026-4001',
     receiptNumber: 'KD-REC-2026-4001',
@@ -530,12 +553,12 @@ export const DEFAULT_PAYMENTS = [
     notes: 'Interim ICU billing replenishment deposit',
     status: 'Completed',
   },
-];
+]);
 
 // ═════════════════════════════════════════════════════════════════════════════
 // SEED DATA: Invoices (Interim & Final Bills)
 // ═════════════════════════════════════════════════════════════════════════════
-export const DEFAULT_INVOICES = [
+export const DEFAULT_INVOICES = recent([
   {
     id: 'KD-INV-2026-5001',
     invoiceNumber: 'KD-INV-2026-5001',
@@ -577,7 +600,7 @@ export const DEFAULT_INVOICES = [
     status: 'Finalized',
     templateId: 'TPL-IPD-DETAILED',
   },
-];
+]);
 
 // ═════════════════════════════════════════════════════════════════════════════
 // SEED DATA: Visual Bill Templates
@@ -686,7 +709,7 @@ function loadStore(key, defaultValue) {
   try {
     const raw = localStorage.getItem(key);
     if (!raw) {
-      localStorage.setItem(key, JSON.stringify(defaultValue));
+      if (defaultValue !== undefined) localStorage.setItem(key, JSON.stringify(defaultValue));
       return defaultValue;
     }
     return JSON.parse(raw);
@@ -701,7 +724,9 @@ function saveStore(key, data) {
     return;
   }
   try {
+    const before = loadStore(key, undefined);
     localStorage.setItem(key, JSON.stringify(data));
+    changed(key, before);
     window.dispatchEvent(new CustomEvent(`kduracare:${key}_updated`, { detail: data }));
     window.dispatchEvent(new CustomEvent('kduracare:billing_data_updated', { detail: { key, data } }));
   } catch (err) {
@@ -713,7 +738,16 @@ function saveStore(key, data) {
 // 1. PATIENT REGISTRATION & MASTER API
 // ═════════════════════════════════════════════════════════════════════════════
 export function getAllPatients() {
-  return loadStore(STORAGE_KEYS.PATIENTS, DEFAULT_PATIENTS);
+  // Older records say `category` and lists; the registration form sends `billingCategory` and plain text.
+  const asList = (v) => (Array.isArray(v) ? v : String(v || '').split(',').map((t) => t.trim()).filter(Boolean));
+  return loadStore(STORAGE_KEYS.PATIENTS, DEFAULT_PATIENTS).map((p) => ({
+    ...p,
+    billingCategory: p.billingCategory || p.category || 'General / Cash',
+    category: p.category || p.billingCategory || 'General / Cash',
+    policyNumber: p.policyNumber || p.insuranceInfo?.policyNumber || '',
+    allergies: asList(p.allergies),
+    chronicConditions: asList(p.chronicConditions),
+  }));
 }
 
 export function getPatientById(patientId) {
@@ -810,7 +844,7 @@ export function getOpdVisitById(visitId) {
 
 export function createOpdVisit(visitData, user = 'OPD Staff') {
   const list = getAllOpdVisits();
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = isoDay();
   const todaysCount = list.filter((v) => v.visitDate === todayStr).length;
 
   const newVisit = {
@@ -847,6 +881,11 @@ export function createOpdVisit(visitData, user = 'OPD Staff') {
   });
 
   return newVisit;
+}
+
+/** Moves a visit along the queue, for example when a token is called. */
+export function setOpdVisitStatus(visitId, status) {
+  saveStore(STORAGE_KEYS.OPD_VISITS, getAllOpdVisits().map((v) => (v.id === visitId ? { ...v, status } : v)));
 }
 
 export function updateOpdConsultation(visitId, clinicalData, user = 'Doctor') {
@@ -928,8 +967,10 @@ export function convertOpdToIpdAdmission(opdVisitId, admissionForm, user = 'Admi
 // ═════════════════════════════════════════════════════════════════════════════
 export function getAllIpdAdmissions() {
   const list = loadStore(STORAGE_KEYS.IPD_ADMISSIONS, DEFAULT_IPD_ADMISSIONS);
+  const payer = new Map(getAllPatients().map((p) => [p.id, p.billingCategory]));
   return list.map((a) => ({
     ...a,
+    billingCategory: a.billingCategory || payer.get(a.patientId) || 'General / Cash',
     admissionDate: a.admissionDate || a.admissionDateTime || new Date().toISOString(),
     admissionDateTime: a.admissionDateTime || a.admissionDate || new Date().toISOString(),
     attendingDoctor: a.attendingDoctor || a.admittingDoctor || a.consultingDoctor || 'Consultant',
@@ -1032,8 +1073,12 @@ export function admitPatientToIpd(admissionData, user = 'Admission Desk') {
 // ═════════════════════════════════════════════════════════════════════════════
 export function getAllBeds() {
   const beds = loadStore(STORAGE_KEYS.BEDS, DEFAULT_HOSPITAL_BEDS);
+  const inside = new Map(getAllIpdAdmissions().filter((a) => !/discharged/i.test(a.status || '')).map((a) => [a.id, a]));
   return beds.map((b) => ({
     ...b,
+    currentPatientName: inside.get(b.currentAdmissionId)?.patientName || '',
+    attendingDoctor: inside.get(b.currentAdmissionId)?.attendingDoctor || '',
+    admissionDate: inside.get(b.currentAdmissionId)?.admissionDateTime || null,
     bedNumber: b.bedNumber || b.code?.replace(/^[A-Z]+-/, '') || b.code || b.id,
     dailyTariff: Number(b.dailyTariff ?? b.dailyCharge ?? 0),
     dailyCharge: Number(b.dailyCharge ?? b.dailyTariff ?? 0),
@@ -1168,14 +1213,14 @@ export function transferPatientBed(admissionId, toBedId, reason = 'Clinical Tran
     summary: `Transferred patient ${admission.patientName} from ${fromBed?.ward || 'Bed'} to ${targetBed.ward} (${targetBed.code})`,
   });
 
-  return newTransfer;
+  return { ...newTransfer, targetBed };
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
 // 5. DYNAMIC HOSPITAL SERVICE & CHARGE MASTER API
 // ═════════════════════════════════════════════════════════════════════════════
 export function getChargeMaster() {
-  return loadStore(STORAGE_KEYS.CHARGE_MASTER, DEFAULT_CHARGE_MASTER);
+  return loadStore(STORAGE_KEYS.CHARGE_MASTER, DEFAULT_CHARGE_MASTER).map((s) => ({ ...s, gstRate: Number(s.gstRate ?? s.taxPercent ?? 0), taxPercent: Number(s.gstRate ?? s.taxPercent ?? 0) }));
 }
 
 export function saveServiceToChargeMaster(serviceData, user = 'Finance Admin') {
@@ -1266,17 +1311,22 @@ export function getBillableItems(admissionId = null, patientId = null) {
 export function recordBillableItem(itemData, user = 'Billing Executive') {
   const allItems = loadStore(STORAGE_KEYS.BILLABLE_ITEMS, DEFAULT_BILLABLE_ITEMS);
   const qty = Number(itemData.quantity) || 1;
-  const rate = Number(itemData.unitRate) || 0;
+  const rate = Number(itemData.unitRate ?? itemData.unitPrice) || 0;
   const discount = Number(itemData.discountAmount) || 0;
-  const tax = Number(itemData.taxAmount) || 0;
   const total = qty * rate;
+  const service = getChargeMaster().find((s) => s.id === itemData.serviceId || (itemData.serviceCode && s.code === itemData.serviceCode));
+  const gstRate = Number(itemData.gstRate ?? service?.gstRate) || 0;
+  const tax = Number(itemData.taxAmount ?? Math.round((total - discount) * gstRate) / 100) || 0;
   const net = total - discount + tax;
 
   const newItem = {
     ...itemData,
     id: `BL-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    serviceCode: itemData.serviceCode || service?.code,
     quantity: qty,
     unitRate: rate,
+    unitPrice: rate,
+    gstRate,
     totalAmount: total,
     discountAmount: discount,
     taxAmount: tax,
@@ -1406,6 +1456,10 @@ export function recordPayment(paymentData, user = 'Cashier') {
 
   const paymentRecord = {
     ...paymentData,
+    receiptType: paymentData.receiptType || paymentData.type || 'Payment',
+    type: paymentData.type || paymentData.receiptType || 'Payment',
+    paymentMethod: paymentData.paymentMethod || paymentData.mode || 'Cash',
+    mode: paymentData.mode || paymentData.paymentMethod || 'Cash',
     id: newReceiptNumber,
     receiptNumber: newReceiptNumber,
     amount: Number(paymentData.amount) || 0,
@@ -1432,7 +1486,24 @@ export function recordPayment(paymentData, user = 'Cashier') {
 // 8. BILLING INVOICES API (Interim & Final Bills)
 // ═════════════════════════════════════════════════════════════════════════════
 export function getAllInvoices() {
-  return loadStore(STORAGE_KEYS.INVOICES, DEFAULT_INVOICES);
+  // The printed bill, the ledger and older records name the same figures differently.
+  return loadStore(STORAGE_KEYS.INVOICES, DEFAULT_INVOICES).map((v) => {
+    const who = v.patientDetailsSnapshot || {};
+    const patient = getPatientById(v.patientId) || {};
+    const stay = getIpdAdmissionById(v.admissionId) || {};
+    return {
+      ...v,
+      patientSnapshot: { ...patient, ...who, name: who.name || patient.name, billingCategory: who.category || patient.billingCategory },
+      admissionSnapshot: { ...stay, ward: who.ward || stay.ward, bedNumber: who.bed || stay.bedNumber },
+      items: (v.items || []).map((i) => ({ ...i, serviceName: i.serviceName || i.description, quantity: i.quantity ?? i.qty ?? 1, unitPrice: i.unitPrice ?? i.rate ?? 0, totalAmount: i.totalAmount ?? (i.rate ?? 0) * (i.qty ?? 1), gstRate: i.gstRate ?? (i.tax ? Math.round((i.tax / ((i.rate || 0) * (i.qty || 1) || 1)) * 100) : 0) })),
+      grossTotal: v.grossTotal ?? v.grossAmount ?? 0,
+      discountAmount: v.discountAmount ?? v.totalDiscount ?? 0,
+      totalTax: v.totalTax ?? v.taxAmount ?? 0,
+      grandTotal: v.grandTotal ?? v.netPayable ?? 0,
+      totalAdvancePaid: v.totalAdvancePaid ?? v.totalReceived ?? v.advancePaid ?? 0,
+      createdAt: v.createdAt || v.generatedAt,
+    };
+  });
 }
 
 export function getInvoiceById(invoiceId) {
@@ -1440,7 +1511,10 @@ export function getInvoiceById(invoiceId) {
   return list.find((inv) => inv.id === invoiceId || inv.invoiceNumber === invoiceId) || null;
 }
 
-export function generateInvoice({ admissionId, invoiceType = 'IPD Final Bill', templateId = 'TPL-IPD-DETAILED', extraDiscount = 0, user = 'Billing Executive' }) {
+/** Takes `(admissionId, 'Final' | 'Interim')`, or an object with more detail. */
+export function generateInvoice(request, kind = 'Final') {
+  const options = typeof request === 'object' ? request : { admissionId: request, invoiceType: kind === 'Final' ? 'IPD Final Bill' : 'IPD Interim Bill' };
+  const { admissionId, invoiceType = 'IPD Final Bill', templateId = 'TPL-IPD-DETAILED', extraDiscount = 0, user = 'Billing Executive' } = options;
   const admission = getIpdAdmissionById(admissionId);
   if (!admission) throw new Error('Admission not found');
 
@@ -1448,7 +1522,7 @@ export function generateInvoice({ admissionId, invoiceType = 'IPD Final Bill', t
   const items = getBillableItems(admissionId);
   const financials = calculateAdmissionFinancials(admissionId);
 
-  const list = getAllInvoices();
+  const list = loadStore(STORAGE_KEYS.INVOICES, DEFAULT_INVOICES);
   const year = new Date().getFullYear();
   const invoiceNumber = `KD-INV-${year}-${5000 + list.length + 1}`;
 
@@ -1480,6 +1554,8 @@ export function generateInvoice({ admissionId, invoiceType = 'IPD Final Bill', t
       description: i.serviceName,
       qty: i.quantity,
       rate: i.unitRate,
+      category: i.category,
+      gstRate: i.gstRate,
       discount: i.discountAmount,
       tax: i.taxAmount,
       amount: i.netAmount,
@@ -1510,7 +1586,7 @@ export function generateInvoice({ admissionId, invoiceType = 'IPD Final Bill', t
     summary: `Generated ${invoiceType} for ${admission.patientName}: Net ₹${invoice.netPayable}, Balance Due ₹${invoice.balanceDue}`,
   });
 
-  return invoice;
+  return getInvoiceById(invoiceNumber);
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -1663,7 +1739,19 @@ export function completePatientDischarge(dischargeId, user = 'Discharge Coordina
 // 10. VISUAL BILL TEMPLATE BUILDER API
 // ═════════════════════════════════════════════════════════════════════════════
 export function getAllBillTemplates() {
-  return loadStore(STORAGE_KEYS.TEMPLATES, DEFAULT_BILL_TEMPLATES);
+  // The designer works with simple switches; a template that has none yet takes them from its sections.
+  return loadStore(STORAGE_KEYS.TEMPLATES, DEFAULT_BILL_TEMPLATES).map((t) => ({
+    format: t.paperSize || 'A4',
+    showHeader: true,
+    showNabhBadge: true,
+    showGstin: true,
+    showCategoryColumn: t.sections?.showItemizedServices !== false,
+    showTaxBreakup: t.sections?.showTaxColumn !== false,
+    showBankDetails: t.sections?.showBankQrCode !== false,
+    showSignatures: t.sections?.showAuthorizedSignature !== false,
+    ...t,
+    termsAndConditions: Array.isArray(t.termsAndConditions) ? t.termsAndConditions.join('\n') : t.termsAndConditions || '',
+  }));
 }
 
 export function getBillTemplateById(templateId) {

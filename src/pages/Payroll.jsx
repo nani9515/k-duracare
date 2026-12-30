@@ -1,473 +1,153 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Wallet, Users, Download, Sparkles, CheckCircle, AlertTriangle, Eye, Printer, X, Cpu } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Check, CircleDashed, Cpu, Download, Lock, Printer, ShieldCheck, Wallet } from 'lucide-react';
 import { toast } from 'react-hot-toast';
-import { employees } from '../data/employees';
-import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
-import PageBreadcrumb from '../components/common/PageBreadcrumb';
-import Badge from '../components/ui/badge/Badge';
-import Button from '../components/ui/button/Button';
-import { useRouteTab } from '../components/ui/extras';
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { ThinkingOrb } from 'thinking-orbs';
+import { getAllEmployees } from '../services/employeeService';
+import { payrollRuns, put, useCorrections } from '../data/live';
+import { monthId, monthName, payFlags, payMonths, rupees, slipsFor } from '../data/pay';
 import { useAuth } from '../context/AuthContext';
+import PageBreadcrumb from '../components/common/PageBreadcrumb';
+import { Avatar, Card, DataTable, EmptyState, Meter, Modal, Pill, StatStrip, TabPanel, Tabs } from '../components/ui';
+import { Pick, SearchBox, usePager, useRouteTab } from '../components/ui/extras';
+import { axis, ChartTip, Fades, grid, Legend } from '../components/charts';
+import { downloadFile, toXlsx } from '../utils/download';
+import { ago } from '../utils/time';
+import { cn } from '@/utils';
 
-const SALARY_STRUCTURES = [
-  { grade: 'Senior Doctor / Consultant', basic: 85000, hra: 25500, da: 8500, allowances: 12000, gross: 131000, pf: 10200, esi: 0, net: 120800, staff: 6 },
-  { grade: 'Junior Doctor / MO', basic: 55000, hra: 16500, da: 5500, allowances: 8000, gross: 85000, pf: 6600, esi: 0, net: 78400, staff: 8 },
-  { grade: 'Senior Nurse / Matron', basic: 32000, hra: 9600, da: 3200, allowances: 5000, gross: 49800, pf: 3840, esi: 0, net: 45960, staff: 14 },
-  { grade: 'Staff Nurse', basic: 22000, hra: 6600, da: 2200, allowances: 3500, gross: 34300, pf: 2640, esi: 693, net: 30967, staff: 32 },
-  { grade: 'Lab Technician', basic: 18000, hra: 5400, da: 1800, allowances: 2500, gross: 27700, pf: 2160, esi: 567, net: 24973, staff: 8 },
-  { grade: 'Receptionist / Admin', basic: 15000, hra: 4500, da: 1500, allowances: 2000, gross: 23000, pf: 1800, esi: 473, net: 20727, staff: 12 },
-  { grade: 'Security Staff', basic: 12000, hra: 3600, da: 1200, allowances: 1500, gross: 18300, pf: 1440, esi: 378, net: 16482, staff: 10 },
-  { grade: 'Housekeeping Services', basic: 9500, hra: 2850, da: 950, allowances: 1000, gross: 14300, pf: 1140, esi: 297, net: 12863, staff: 20 },
-];
+const PATHS = { structure: '/payroll/structure', process: '/payroll/process', payslips: '/payroll/payslips', trends: '/payroll/reports' };
+const MONTHS = payMonths();
+const lakh = (n) => `₹${(n / 1e5).toFixed(1)}L`;
+const sum = (slips, key) => slips.reduce((n, s) => n + s.pay[key], 0);
+const GRADES = [[/chief|director|head|hod/i, 'Heads and chiefs'], [/consultant|surgeon|senior.*(doctor|physician)|specialist/i, 'Senior doctor or consultant'], [/doctor|medical officer|resident|physician|gist\b/i, 'Doctor or medical officer'], [/(senior|charge|matron|superintendent|in-?charge).*nurs|nurs.*(in-?charge|superintendent)|matron/i, 'Senior nurse or matron'], [/nurs/i, 'Staff nurse'], [/lab|techn|physio|pharma|biochem|therap/i, 'Technician or therapist'], [/recep|admin|officer|executive|hr|account|coordinator|clerk/i, 'Reception and administration'], [/secur|guard/i, 'Security'], [/./, 'Housekeeping and support']];
+const gradeOf = (s) => GRADES.find(([test]) => test.test(`${s.designation} ${s.category}`))[1];
+const money = (key, label, className) => ({ key, label, className: 'text-right', render: (g) => <span className={cn('tabular-nums', className)}>{g[key] ? rupees(g[key]) : 'Nil'}</span> });
 
-const PAYROLL_MONTHS = ['Aug 2026', 'Jul 2026', 'Jun 2026', 'May 2026', 'Apr 2026'];
+function gradesFrom(slips) {
+  const groups = new Map();
+  slips.forEach((s) => { const g = gradeOf(s); groups.set(g, [...(groups.get(g) || []), s]); });
+  const mean = (list, key) => Math.round(sum(list, key) / list.length);
+  return [...groups].map(([grade, list]) => ({ grade, staff: list.length, ...Object.fromEntries(['basic', 'hra', 'allowance', 'overtime', 'gross', 'pf', 'esi', 'net'].map((k) => [k, mean(list, k)])) })).sort((a, b) => b.net - a.net);
+}
 
-const TREND_DATA = [
-  { month: 'Apr', gross: 38.2, net: 34.1 },
-  { month: 'May', gross: 38.8, net: 34.5 },
-  { month: 'Jun', gross: 39.1, net: 34.9 },
-  { month: 'Jul', gross: 39.4, net: 35.1 },
-  { month: 'Aug', gross: 39.8, net: 35.5 },
-  { month: 'Sep', gross: 40.2, net: 35.9 },
-];
-
-function PayslipModal({ emp, onClose }) {
-  const struct = emp?.struct || SALARY_STRUCTURES[2];
-  const handlePrint = () => {
-    toast.success('Payslip queued for printing');
-  };
-
+function Payslip({ slip, month, onClose }) {
+  const p = slip.pay;
+  const Lines = ({ title, rows, total }) => (
+    <section><h3 className="font-semibold">{title}</h3><dl className="mt-1 divide-y divide-line text-sm">{rows.map(([k, v]) => <div key={k} className="flex justify-between py-2.5"><dt className="text-ink-2">{k}</dt><dd className="font-medium tabular-nums">{v ? rupees(v) : 'Nil'}</dd></div>)}<div className="flex justify-between py-2.5 text-base font-semibold"><dt>Total</dt><dd className="tabular-nums">{rupees(total)}</dd></div></dl></section>
+  );
+  const print = () => { document.body.classList.add('print-bill'); window.print(); document.body.classList.remove('print-bill'); };
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-xs" onClick={onClose}>
-      <div className="w-full max-w-xl rounded-2xl border border-line bg-surface p-6 shadow-theme-xl" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between pb-4 border-b border-line">
-          <div>
-            <h3 className="text-base font-bold text-ink">Confidential Payslip</h3>
-            <p className="text-xs text-ink-2 font-mono">Kanaka Durga Hospital • Month: September 2026</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" startIcon={<Printer className="w-4 h-4" />} onClick={handlePrint}>
-              Print Slip
-            </Button>
-            <button onClick={onClose} className="text-ink-3 hover:text-ink-2 p-1">
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Employee Summary Card */}
-        <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-xl border border-line bg-well p-3 text-xs">
-          <div>
-            <span className="text-ink-2 block text-[10px] uppercase font-semibold">Employee</span>
-            <p className="font-semibold text-ink">{emp?.name || 'Dr. Ravi Shankar'}</p>
-          </div>
-          <div>
-            <span className="text-ink-2 block text-[10px] uppercase font-semibold">Staff ID</span>
-            <p className="font-mono text-accent-ink font-semibold">{emp?.id || 'KD-EMP-0001'}</p>
-          </div>
-          <div>
-            <span className="text-ink-2 block text-[10px] uppercase font-semibold">Department</span>
-            <p className="text-accent-ink font-medium">{emp?.department || 'ICU'}</p>
-          </div>
-          <div>
-            <span className="text-ink-2 block text-[10px] uppercase font-semibold">Designation</span>
-            <p className="text-accent-ink font-medium">{emp?.designation || 'Senior Doctor'}</p>
-          </div>
-        </div>
-
-        {/* Breakdown */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-          <div className="rounded-xl border border-line p-3.5 bg-well">
-            <p className="text-xs font-bold text-ok-ink uppercase tracking-wider mb-2.5">
-              Gross Earnings
-            </p>
-            <div className="space-y-2 text-xs">
-              {[
-                { label: 'Basic Salary', amt: struct.basic },
-                { label: 'House Rent Allowance (HRA)', amt: struct.hra },
-                { label: 'Dearness Allowance (DA)', amt: struct.da },
-                { label: 'Special Medical Allowance', amt: struct.allowances },
-              ].map(({ label, amt }) => (
-                <div key={label} className="flex justify-between py-1 border-b border-line">
-                  <span className="text-ink-2">{label}</span>
-                  <span className="font-mono font-medium text-ink">₹{amt.toLocaleString('en-IN')}</span>
-                </div>
-              ))}
-              <div className="flex justify-between pt-1.5 font-bold">
-                <span className="text-ink">Gross Amount</span>
-                <span className="font-mono text-ok-ink">₹{struct.gross.toLocaleString('en-IN')}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-line p-3.5 bg-well">
-            <p className="text-xs font-bold text-crit-ink uppercase tracking-wider mb-2.5">
-              Statutory Deductions
-            </p>
-            <div className="space-y-2 text-xs">
-              {[
-                { label: 'Provident Fund (PF)', amt: struct.pf },
-                { label: 'ESI Medical Insurance', amt: struct.esi },
-                { label: 'Professional Tax', amt: 200 },
-              ].map(({ label, amt }) => (
-                <div key={label} className="flex justify-between py-1 border-b border-line">
-                  <span className="text-ink-2">{label}</span>
-                  <span className="font-mono font-medium text-crit-ink">- ₹{amt.toLocaleString('en-IN')}</span>
-                </div>
-              ))}
-              <div className="flex justify-between pt-1.5 font-bold">
-                <span className="text-ink">Total Deductions</span>
-                <span className="font-mono text-crit-ink">₹{(struct.pf + struct.esi + 200).toLocaleString('en-IN')}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Net Pay Callout */}
-        <div className="mt-4 rounded-xl border border-line bg-well p-4 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-bold text-accent-ink uppercase">Net Salary Take-Home</p>
-            <p className="text-[11px] text-ink-2">Disbursed to Bank Account ending 8912</p>
-          </div>
-          <p className="font-mono text-2xl font-bold text-accent-ink">
-            ₹{struct.net.toLocaleString('en-IN')}
-          </p>
+    <Modal open size="lg" onClose={onClose} icon={Wallet} title={slip.name} description={`${slip.designation}, ${slip.department}. ${slip.id}. ${monthName(month)}`}
+      footer={<><button type="button" className="btn-secondary" onClick={onClose}>Close</button><button type="button" className="btn-primary" onClick={print}><Printer className="h-4 w-4" aria-hidden />Print or save as PDF</button></>}>
+      <div className="bill-sheet">
+        <p className="mb-4 hidden text-lg font-semibold print:block">Kanakadurga Hospital. Payslip for {slip.name}, {slip.id}, {monthName(month)}</p>
+        <div className="rounded-2xl bg-accent px-6 py-5 text-on-accent"><p className="text-sm">Net pay</p><p className="mt-0.5 text-4xl font-semibold tracking-tight tabular-nums">{rupees(p.net)}</p></div>
+        <div className="mt-6 grid gap-x-10 gap-y-6 sm:grid-cols-2">
+          <Lines title="Earnings" total={p.gross} rows={[['Basic', p.basic], ['House rent allowance', p.hra], ['Special medical allowance', p.allowance], [`Overtime, ${slip.overtimeHours || 0} hours`, p.overtime]]} />
+          <Lines title="Deductions" total={p.deductions} rows={[['Provident fund', p.pf], ['ESI', p.esi], ['Professional tax', p.pt], [`Loss of pay, ${slip.absent || 0} days`, p.lop]]} />
         </div>
       </div>
+    </Modal>
+  );
+}
+
+function Process({ month, slips, allowed, onOpen }) {
+  const runs = payrollRuns.use();
+  const { rows: corrections } = useCorrections();
+  const [running, setRunning] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [seen, setSeen] = useState([]);
+  const run = runs.find((r) => r.id === month);
+  const past = month !== monthId();
+  const done = Boolean(run) || past;
+  const flags = payFlags(slips).slice(0, 8);
+  const waiting = corrections.filter((c) => /pending/i.test(c.status)).length;
+  const go = async () => {
+    setAsking(false); setRunning(true);
+    await new Promise((r) => setTimeout(r, 1600));
+    put(payrollRuns, { id: month, status: 'Processed', staff: slips.length, gross: sum(slips, 'gross'), net: sum(slips, 'net'), at: new Date().toISOString() });
+    setRunning(false); toast.success(`${monthName(month)} payroll is ready for ${slips.length} people.`);
+  };
+  const steps = [
+    ['Attendance checked', waiting && !done ? `${waiting} corrections are still waiting` : 'No corrections waiting', done || !waiting], ['Loss of pay worked out', `${rupees(sum(slips, 'lop'))} from ${slips.filter((s) => s.absent).length} people`, true], ['Overtime added', `${rupees(sum(slips, 'overtime'))} at twice the hourly rate`, true],
+    ['Provident fund and ESI worked out', `${rupees(sum(slips, 'pf') + sum(slips, 'esi'))} against the salary limits`, true], ['Unusual payments reviewed', done ? 'Reviewed before processing' : flags.length ? `${flags.filter((f) => !seen.includes(f.id)).length} left to look at` : 'None found', done || flags.every((f) => seen.includes(f.id))],
+    ['Payslips and bank list ready', run ? `By ${run.by || 'the payroll team'}, ${ago(run.at)}` : past ? 'Processed before this system' : 'Made when you process payroll', done],
+  ];
+  return (
+    <div className="grid items-start gap-5 lg:grid-cols-[1.15fr_1fr]">
+      <Card title={`Process ${monthName(month)}`} description={`${slips.length} people, ${lakh(sum(slips, 'net'))} net`}>
+        <ol>{steps.map(([title, detail, ok], i) => <li key={title} className="relative flex gap-4 pb-5 last:pb-0">{i < steps.length - 1 && <span className={cn('absolute bottom-0 left-[0.95rem] top-9 w-0.5 rounded', ok ? 'bg-ok' : 'bg-line-2')} aria-hidden />}<span className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-full transition-colors duration-500', ok ? 'bg-ok text-on-accent' : 'bg-well-2 text-ink-2')}>{ok ? <Check className="h-4 w-4 animate-scale-in" strokeWidth={3} aria-label="Done" /> : <CircleDashed className="h-4 w-4" aria-label="Waiting" />}</span><span className="pt-0.5"><span className="block font-semibold">{title}</span><span className="text-sm text-ink-2">{detail}</span></span></li>)}</ol>
+        <div className="mt-6">
+          {!allowed ? <p className="flex items-center gap-3 rounded-2xl bg-well p-4 text-sm text-ink-2"><Lock className="h-4 w-4 shrink-0" aria-hidden />Only the payroll team can process payroll.</p>
+            : running ? <p className="flex items-center gap-4 rounded-2xl bg-accent-soft p-4 font-medium text-accent-ink" role="status"><ThinkingOrb state="working" size={20} />Working out {monthName(month)} pay…</p>
+              : done ? <p className="flex items-center gap-3 rounded-2xl bg-ok-soft p-4 font-semibold text-ok-ink"><Check className="h-5 w-5" aria-hidden />{monthName(month)} is done</p>
+                : <button type="button" onClick={() => setAsking(true)} className="btn-primary min-h-13 w-full text-base"><Wallet className="h-5 w-5" aria-hidden />Process {monthName(month)} payroll</button>}
+        </div>
+      </Card>
+      <Card title="Look at these first" description="Found in this month’s figures. Nothing changes until you decide." flush>
+        {flags.length ? <ul className="divide-y divide-line">{flags.map((f) => { const ok = done || seen.includes(f.id); return <li key={f.id} className="flex items-center gap-4 px-5 py-4 sm:px-6"><button type="button" onClick={() => onOpen(f.who)} className="min-w-0 flex-1 text-left"><span className="flex flex-wrap items-center gap-2.5"><span className="font-semibold">{f.type}</span>{!ok && <Pill tone={f.tone} dot>Check</Pill>}</span><span className="mt-1 block text-sm">{f.who.name}, {f.who.department}</span><span className="block text-sm text-ink-2">{f.detail}</span></button>{ok ? <Check className="h-5 w-5 shrink-0 animate-scale-in text-ok-ink" aria-label="Reviewed" /> : allowed && <button type="button" className="btn-secondary btn-sm" onClick={() => setSeen((s) => [...s, f.id])}>Looks right</button>}</li>; })}</ul> : <EmptyState icon={ShieldCheck} title="Nothing unusual" />}
+      </Card>
+      {asking && <Modal open size="sm" onClose={() => setAsking(false)} icon={Wallet} title={`Process ${monthName(month)}?`} description={`${slips.length} payslips, ${rupees(sum(slips, 'net'))} in total. No money is moved.`} footer={<><button type="button" className="btn-secondary" onClick={() => setAsking(false)}>Go back</button><button type="button" className="btn-primary" onClick={go}>Process payroll</button></>} />}
+    </div>
+  );
+}
+
+function Payslips({ slips, onOpen }) {
+  const [q, setQ] = useState('');
+  const [dept, setDept] = useState('');
+  const { rows, pager } = usePager(slips.filter((s) => (!dept || s.department === dept) && `${s.name} ${s.id} ${s.designation}`.toLowerCase().includes(q.toLowerCase())), 12);
+  return (
+    <div className="surface overflow-hidden">
+      <div className="flex flex-wrap gap-3 p-4 sm:px-6"><SearchBox label="Search payslips" placeholder="Name, staff ID or job" value={q} onChange={setQ} /><Pick label="Department" value={dept} onChange={setDept} options={[['', 'All departments'], ...new Set(slips.map((s) => s.department))]} /></div>
+      <DataTable caption="Payslips" rows={rows} onRowClick={onOpen} empty={<EmptyState title="No one matches" />} columns={[
+        { key: 'name', label: 'Name', render: (s) => <span className="flex items-center gap-3"><Avatar name={s.name} size="sm" /><span><span className="block whitespace-nowrap font-semibold">{s.name}</span><span className="block text-xs text-ink-2">{s.designation}</span></span></span> },
+        { key: 'department', label: 'Department' },
+        { key: 'gross', label: 'Gross', className: 'text-right', render: (s) => <span className="tabular-nums">{rupees(s.pay.gross)}</span> },
+        { key: 'cut', label: 'Deductions', className: 'text-right', render: (s) => <span className="tabular-nums text-ink-2">{rupees(s.pay.deductions)}</span> },
+        { key: 'net', label: 'Net pay', className: 'text-right', render: (s) => <span className="text-base font-semibold tabular-nums">{rupees(s.pay.net)}</span> },
+        { key: 'open', label: '', render: (s) => <button type="button" className="btn-secondary btn-sm" onClick={(e) => { e.stopPropagation(); onOpen(s); }}>Payslip<span className="sr-only"> for {s.name}</span></button> },
+      ]} />
+      {pager}
     </div>
   );
 }
 
 export default function Payroll() {
-  const navigate = useNavigate();
   const { canProcessPayroll, hasPermission } = useAuth();
-  const [activeTab, setActiveTab]         = useRouteTab({ structure: '/payroll/structure', process: '/payroll/process', payslips: '/payroll/payslips', trends: '/payroll/reports' });
-  const [selectedMonth, setSelectedMonth] = useState('September 2026');
-  const [processing, setProcessing]       = useState(false);
-  const [processed, setProcessed]         = useState(false);
-  const [selectedEmp, setSelectedEmp]     = useState(null);
-  const [showPayslip, setShowPayslip]     = useState(false);
-
-  const totalGross = SALARY_STRUCTURES.reduce((s, r) => s + r.gross * r.staff, 0);
-  const totalNet   = SALARY_STRUCTURES.reduce((s, r) => s + r.net * r.staff, 0);
-  const totalStaff = SALARY_STRUCTURES.reduce((s, r) => s + r.staff, 0);
-
-  const handleProcess = async () => {
-    setProcessing(true);
-    await new Promise(r => setTimeout(r, 1400));
-    setProcessing(false);
-    setProcessed(true);
-    toast.success(`${selectedMonth} payroll processed & queued for NEFT transfer!`);
-  };
-
+  const [tab, setTab] = useRouteTab(PATHS);
+  const [month, setMonth] = useState(MONTHS[0]);
+  const [open, setOpen] = useState(null);
+  const slips = useMemo(() => slipsFor(getAllEmployees(), month), [month]);
+  const trend = useMemo(() => { const staff = getAllEmployees(); return [...MONTHS].reverse().map((m) => { const s = slipsFor(staff, m); return { month: monthName(m, { month: 'short' }), gross: +(sum(s, 'gross') / 1e5).toFixed(1), net: +(sum(s, 'net') / 1e5).toFixed(1) }; }); }, []);
+  const grades = useMemo(() => gradesFrom(slips), [slips]);
+  const gross = sum(slips, 'gross'); const net = sum(slips, 'net');
+  const save = () => { downloadFile(toXlsx(['Staff ID', 'Name', 'Department', 'Job', 'Basic', 'HRA', 'Allowance', 'Overtime', 'Gross', 'PF', 'ESI', 'Professional tax', 'Loss of pay', 'Net'], slips.map((s) => [s.id, s.name, s.department, s.designation, s.pay.basic, s.pay.hra, s.pay.allowance, s.pay.overtime, s.pay.gross, s.pay.pf, s.pay.esi, s.pay.pt, s.pay.lop, s.pay.net])), `payroll-${month}.xlsx`); toast.success(`${monthName(month)} payroll downloaded.`); };
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <PageBreadcrumb
-          pageTitle="Payroll & Compensation Accounting"
-          items={[{ label: 'Finance & Workforce', path: '/payroll' }, { label: 'Payroll' }]}
-        />
-        <div className="flex items-center gap-2.5">
-          <select
-            value={selectedMonth}
-            onChange={e => { setSelectedMonth(e.target.value); setProcessed(false); }}
-            className="tail-input text-xs w-auto border-line"
-          >
-            <option value="September 2026">September 2026</option>
-            {PAYROLL_MONTHS.map(m => (
-              <option key={m} value={m}>{m}</option>
-            ))}
-          </select>
-          {hasPermission('frs_device_attendance') && (
-            <Button
-              variant="teal"
-              size="sm"
-              startIcon={<Cpu className="w-4 h-4" />}
-              onClick={() => navigate('/attendance/frs-device')}
-            >
-              FRS Device Attendance
-            </Button>
-          )}
-          <Button variant="outline" size="sm" startIcon={<Download className="w-4 h-4" />}>
-            Export Reports
-          </Button>
-        </div>
-      </div>
-
-      {/* Summary Cards */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          { label: 'Gross Payroll', value: `₹${(totalGross / 100000).toFixed(1)}L`, color: 'text-accent-ink' },
-          { label: 'Net Disbursement', value: `₹${(totalNet / 100000).toFixed(1)}L`, color: 'text-ok-ink' },
-          { label: 'Statutory Deductions', value: `₹${((totalGross - totalNet) / 100000).toFixed(1)}L`, color: 'text-crit-ink' },
-          { label: 'Active Roster Staff', value: totalStaff, color: 'text-accent-ink' },
-        ].map(item => (
-          <div key={item.label} className="rounded-2xl border border-line bg-surface p-4 shadow-theme-xs">
-            <p className="text-[11px] font-semibold text-ink-2 uppercase tracking-wider mb-1">
-              {item.label}
-            </p>
-            <p className={`text-2xl sm:text-3xl font-bold font-mono tracking-tight ${item.color}`}>
-              {item.value}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      {/* Tab bar */}
-      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-surface p-1.5 w-fit">
-        {[
-          { id: 'structure', label: 'Salary Structure' },
-          { id: 'process', label: 'Batch Processing' },
-          { id: 'payslips', label: 'Employee Payslips' },
-          { id: 'trends', label: 'Historical Trends' },
-        ].map(tab => (
-          <button
-            key={tab.id}
-            className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition-all ${
-              activeTab === tab.id
-                ? 'bg-accent text-on-accent shadow-theme-xs'
-                : 'text-ink-2 hover:text-ink hover:bg-well'
-            }`}
-            onClick={() => setActiveTab(tab.id)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {/* SALARY STRUCTURE */}
-      {activeTab === 'structure' && (
-        <div className="rounded-2xl border border-line bg-surface shadow-theme-xs overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-sm">
-              <thead>
-                <tr className="border-b border-line bg-well text-ink-2 uppercase font-semibold text-xs tracking-wider">
-                  {['Grade / Designation', 'Staff', 'Basic', 'HRA', 'DA', 'Allowances', 'Gross', 'PF', 'ESI', 'Net Pay'].map(h => (
-                    <th key={h} className={`py-3 px-3 ${h === 'Grade / Designation' ? 'text-left' : 'text-right'}`}>
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {SALARY_STRUCTURES.map(s => (
-                  <tr key={s.grade} className="hover:bg-well transition-colors">
-                    <td className="py-3 px-3 font-semibold text-ink text-xs">{s.grade}</td>
-                    <td className="py-3 px-3 text-right font-mono text-xs font-semibold text-accent-ink">{s.staff}</td>
-                    {[s.basic, s.hra, s.da, s.allowances, s.gross, s.pf, s.esi, s.net].map((val, i) => (
-                      <td key={i} className="py-3 px-3 text-right font-mono text-xs">
-                        <span className={
-                          i === 7 ? 'font-bold text-ok-ink' :
-                          i >= 5 ? 'text-crit-ink' :
-                          i === 4 ? 'font-semibold text-warn-ink' :
-                          'text-accent-ink'
-                        }>
-                          {val > 0 ? `₹${val.toLocaleString('en-IN')}` : '—'}
-                        </span>
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className="border-t border-line bg-well font-bold">
-                  <td className="py-3 px-3 text-ink">Hospital Total</td>
-                  <td className="py-3 px-3 text-right font-mono text-accent-ink">{totalStaff}</td>
-                  <td colSpan={4} className="py-3 px-3" />
-                  <td className="py-3 px-3 text-right font-mono text-warn-ink font-bold">
-                    ₹{(totalGross / 100000).toFixed(2)}L
-                  </td>
-                  <td colSpan={2} className="py-3 px-3" />
-                  <td className="py-3 px-3 text-right font-mono text-ok-ink font-bold">
-                    ₹{(totalNet / 100000).toFixed(2)}L
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* PROCESS PAYROLL */}
-      {activeTab === 'process' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="rounded-2xl border border-line bg-surface p-6 shadow-theme-xs">
-            <h3 className="text-base font-bold text-ink mb-2">Process {selectedMonth} Payroll</h3>
-            <p className="text-xs text-ink-2 mb-6">Comprehensive automated validation checks</p>
-
-            <div className="space-y-3 mb-6">
-              {[
-                { label: 'Biometric muster & attendance locked', done: true },
-                { label: 'Leave deductions & loss of pay (LOP) computed', done: true },
-                { label: 'Overtime & emergency OT verified by supervisors', done: true },
-                { label: 'Statutory compliance (PF & ESI) verified against salary caps', done: true },
-                { label: 'AI salary anomaly scan executed', done: !processed, ai: true },
-                { label: 'Bank disbursement NEFT batch ready', done: processed },
-              ].map((item, i) => (
-                <div
-                  key={i}
-                  className={`flex items-center gap-3 rounded-xl border p-3 text-xs transition-all ${
-                    item.done
-                      ? 'border-ok/35 bg-ok-soft text-ok-ink'
-                      : 'border-line bg-well text-ink-2'
-                  }`}
-                >
-                  <CheckCircle className={`w-4 h-4 flex-shrink-0 ${item.done ? 'text-ok-ink' : 'text-ink-2'}`} />
-                  <span className="font-medium flex-1">{item.label}</span>
-                  {item.ai && <Sparkles className="w-3.5 h-3.5 text-accent-ink" />}
-                </div>
-              ))}
-            </div>
-
-            {canProcessPayroll() ? (
-              <Button
-                variant={processed ? "success" : "primary"}
-                className="w-full justify-center py-3"
-                disabled={processing || processed}
-                onClick={handleProcess}
-              >
-                {processing ? (
-                  <span className="flex items-center gap-2">
-                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-transparent" />
-                    Processing Roster Deductions...
-                  </span>
-                ) : processed ? (
-                  <span className="flex items-center gap-2">
-                    <CheckCircle className="w-4 h-4" />
-                    Payroll Finalized for {selectedMonth}
-                  </span>
-                ) : (
-                  <span className="flex items-center gap-2">
-                    <Wallet className="w-4 h-4" />
-                    Execute {selectedMonth} Payroll Batch
-                  </span>
-                )}
-              </Button>
-            ) : (
-              <div className="rounded-xl border border-warn/35 bg-warn-soft p-3 text-xs text-warn-ink text-center font-medium">
-                🔒 Payroll Execution Restricted — Finance Clearance Required
-              </div>
-            )}
-          </div>
-
-          <div className="rounded-2xl border border-line bg-surface p-6 shadow-theme-xs">
-            <div className="flex items-center gap-2 mb-4">
-              <Sparkles className="w-5 h-5 text-accent-ink" />
-              <h3 className="text-base font-bold text-ink">AI Payroll Anomaly Warnings</h3>
-            </div>
-            <div className="space-y-3">
-              {[
-                { type: 'Overtime Spike', emp: 'Nurse Kavitha Nair • ICU', detail: 'OT hours 340% above baseline this month', color: 'error', sev: 'Requires Review' },
-                { type: 'Duplicate Disbursement', emp: 'KD-EMP-0034 • Admin', detail: 'Two salary disbursement requests detected for same period', color: 'error', sev: 'Disbursement Blocked' },
-                { type: 'Grade Mismatch', emp: 'Kumar Swamy • ICU', detail: 'Salary grade does not match verified designation in HRMS', color: 'warning', sev: 'Audit Warning' },
-              ].map((anomaly, i) => (
-                <div
-                  key={i}
-                  className="rounded-xl border border-line bg-well p-4"
-                >
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs font-bold text-ink">{anomaly.type}</span>
-                    <Badge color={anomaly.color} size="sm">{anomaly.sev}</Badge>
-                  </div>
-                  <p className="text-xs font-semibold text-accent-ink">{anomaly.emp}</p>
-                  <p className="text-xs text-ink-2 mt-1">{anomaly.detail}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* PAYSLIPS TABLE */}
-      {activeTab === 'payslips' && (
-        <div className="rounded-2xl border border-line bg-surface shadow-theme-xs overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-sm">
-              <thead>
-                <tr className="border-b border-line bg-well text-ink-2 uppercase font-semibold text-xs tracking-wider">
-                  {['Hospital Personnel', 'Department', 'Designation', 'Gross Pay', 'Deductions', 'Net Disbursed', 'Payslip'].map(h => (
-                    <th key={h} className={`py-3 px-4 ${h === 'Payslip' ? 'text-center' : 'text-left'}`}>
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {employees.slice(0, 15).map((emp, i) => {
-                  const struct = SALARY_STRUCTURES[i % SALARY_STRUCTURES.length];
-                  return (
-                    <tr key={emp.id} className="hover:bg-well transition-colors">
-                      <td className="py-3 px-4">
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent text-on-accent font-bold text-xs flex-shrink-0">
-                            {emp.name.charAt(0)}
-                          </div>
-                          <div>
-                            <p className="font-semibold text-ink text-xs">{emp.name}</p>
-                            <p className="font-mono text-[10px] text-ink-2">{emp.id}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-3 px-4 text-xs text-accent-ink font-medium">{emp.department}</td>
-                      <td className="py-3 px-4 text-xs text-ink-2">{emp.designation}</td>
-                      <td className="py-3 px-4 font-mono text-xs text-warn-ink font-semibold">
-                        ₹{struct.gross.toLocaleString('en-IN')}
-                      </td>
-                      <td className="py-3 px-4 font-mono text-xs text-crit-ink">
-                        ₹{(struct.pf + struct.esi + 200).toLocaleString('en-IN')}
-                      </td>
-                      <td className="py-3 px-4 font-mono text-xs text-ok-ink font-bold">
-                        ₹{struct.net.toLocaleString('en-IN')}
-                      </td>
-                      <td className="py-3 px-4 text-center">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="px-2 py-1"
-                          onClick={() => { setSelectedEmp({ ...emp, struct }); setShowPayslip(true); }}
-                        >
-                          <Eye className="w-4 h-4" />
-                        </Button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* TRENDS */}
-      {activeTab === 'trends' && (
-        <div className="rounded-2xl border border-line bg-surface p-6 shadow-theme-xs">
-          <h3 className="text-base font-bold text-ink mb-1">6-Month Disbursement Trajectory</h3>
-          <p className="text-xs text-ink-2 mb-6">Gross vs Net salary expenditure (₹ in Lakhs)</p>
-          <div className="h-72 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={TREND_DATA}>
-                <XAxis dataKey="month" stroke="#97ABAE" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis stroke="#97ABAE" fontSize={12} tickLine={false} axisLine={false} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#14313A',
-                    border: 'none',
-                    borderRadius: '0.75rem',
-                    color: '#FFFFFF',
-                    fontSize: '12px',
-                  }}
-                />
-                <Line type="monotone" dataKey="gross" stroke="#4E686B" strokeWidth={2.5} dot={{ fill: '#4E686B', r: 4 }} name="Gross Expenditure" />
-                <Line type="monotone" dataKey="net" stroke="#10b981" strokeWidth={2.5} dot={{ fill: '#10b981', r: 4 }} name="Net Take Home" />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      )}
-
-      {showPayslip && <PayslipModal emp={selectedEmp} onClose={() => setShowPayslip(false)} />}
+    <div className="space-y-5">
+      <PageBreadcrumb pageTitle="Payroll" description="Seen only by people who handle pay" items={[{ label: 'Planning' }, { label: 'Payroll' }]} action={<div className="flex flex-wrap items-center gap-2.5"><Pick label="Month" value={month} onChange={setMonth} options={MONTHS.map((m) => [m, monthName(m)])} />{hasPermission('frs_device_attendance') && <Link to="/attendance/frs-device" className="btn-secondary"><Cpu className="h-4 w-4" aria-hidden />Device attendance</Link>}<button type="button" className="btn-secondary" onClick={save}><Download className="h-4 w-4" aria-hidden />Export</button></div>} />
+      <StatStrip items={[{ label: 'Gross pay', value: lakh(gross) }, { label: 'Net pay', value: lakh(net), tone: 'ok', meter: (net / gross) * 100 }, { label: 'Deductions', value: lakh(gross - net), note: 'PF, ESI, tax and loss of pay' }, { label: 'People paid', value: slips.length }]} />
+      <Tabs label="Payroll views" value={tab} onChange={setTab} tabs={[{ id: 'structure', label: 'Salary structure' }, { id: 'process', label: 'Batch processing' }, { id: 'payslips', label: 'Employee payslips' }, { id: 'trends', label: 'Trends' }]} />
+      <TabPanel value={tab}>
+        {tab === 'structure' && (
+          <Card title="Average monthly salary by grade" flush>
+            <DataTable caption="Salary structure" rows={grades} rowKey={(g) => g.grade} columns={[
+              { key: 'grade', label: 'Grade', render: (g) => <span><span className="block whitespace-nowrap font-semibold">{g.grade}</span><Meter value={(g.net / grades[0].net) * 100} label={`${g.grade} net pay compared with the highest grade`} className="mt-2 w-40" /></span> },
+              { key: 'staff', label: 'Staff', className: 'text-right', render: (g) => <span className="tabular-nums">{g.staff}</span> },
+              money('basic', 'Basic', 'text-ink-2'), money('hra', 'HRA', 'text-ink-2'), money('allowance', 'Allowances', 'text-ink-2'), money('overtime', 'Overtime', 'text-ink-2'), money('gross', 'Gross', 'font-semibold'), money('pf', 'PF', 'text-ink-2'), money('esi', 'ESI', 'text-ink-2'), money('net', 'Net', 'text-base font-semibold'),
+            ]} />
+            <p className="flex flex-wrap justify-between gap-3 border-t border-line px-5 py-4 font-semibold tabular-nums sm:px-6"><span>Whole hospital, {slips.length} people</span><span>{rupees(gross)} gross, {rupees(net)} net</span></p>
+          </Card>
+        )}
+        {tab === 'process' && <Process key={month} month={month} slips={slips} allowed={canProcessPayroll()} onOpen={setOpen} />}
+        {tab === 'payslips' && <Payslips slips={slips} onOpen={setOpen} />}
+        {tab === 'trends' && (
+          <Card title="Six months of pay" description="₹ lakh. Months before this one are sample figures." action={<Legend items={[{ label: 'Gross', color: 'var(--accent)' }, { label: 'Net', color: 'var(--info)' }]} />}>
+            <div className="h-80" role="img" aria-label={`Gross pay went from ${trend[0].gross} to ${trend.at(-1).gross} lakh over six months`}><ResponsiveContainer width="100%" height="100%"><AreaChart data={trend} margin={{ left: -8, right: 8, top: 10 }}><Fades /><CartesianGrid {...grid} /><XAxis {...axis} dataKey="month" /><YAxis {...axis} domain={[(min) => Math.floor(min - 4), (max) => Math.ceil(max + 2)]} /><Tooltip content={<ChartTip format={(v) => `₹${v}L`} />} /><Area type="monotone" dataKey="gross" name="Gross" stroke="var(--accent)" strokeWidth={3} fill="url(#fade-accent)" activeDot={{ r: 6 }} /><Area type="monotone" dataKey="net" name="Net" stroke="var(--info)" strokeWidth={3} fill="url(#fade-info)" activeDot={{ r: 6 }} /></AreaChart></ResponsiveContainer></div>
+          </Card>
+        )}
+      </TabPanel>
+      {open && <Payslip slip={open} month={month} onClose={() => setOpen(null)} />}
     </div>
   );
 }

@@ -1,269 +1,120 @@
-import { useState, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import {
-  Sparkles, AlertTriangle, CheckCircle, Download, TrendingUp,
-  Users, Calendar, Wallet, Clock, Activity, BarChart2
-} from 'lucide-react';
-import {
-  AreaChart, Area, BarChart, Bar, XAxis, YAxis, ResponsiveContainer,
-  Tooltip, PieChart, Pie, Cell, LineChart, Line
-} from 'recharts';
-import { payrollSummary, payrollRecords, monthlyPayrollTrend } from '../data/payroll';
-import { detectPayrollAnomalies } from '../services/aiService';
-import { departmentCoverage, todayStats } from '../data/employees';
+import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { ChevronRight, Download } from 'lucide-react';
+import { toast } from 'react-hot-toast';
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { getAllEmployees } from '../services/employeeService';
+import { leaves, OFF, payrollRuns, useShiftPatterns, useToday, useWeek } from '../data/live';
+import { monthId, monthName, payFlags, payMonths, rupees, slipsFor } from '../data/pay';
+import { chance } from '../data/cameraLife';
+import { useAuth } from '../context/AuthContext';
 import PageBreadcrumb from '../components/common/PageBreadcrumb';
-import Badge from '../components/ui/badge/Badge';
-import Button from '../components/ui/button/Button';
+import { axis, ChartTip, cursor, Fades, grid, Legend } from '../components/charts';
+import { Avatar, Card, DataTable, Meter, Pill, StatStrip, TabPanel, Tabs } from '../components/ui';
+import { AiNote, usePager, useRouteTab } from '../components/ui/extras';
+import { downloadCsv } from '../utils/download';
 
-const COLORS = ['#14313A', '#10B981', '#4E686B', '#B7DAD7', '#F59E0B', '#8B5CF6'];
+const PATHS = { hospital: '/analytics/hospital', departments: '/analytics/departments', attendance: '/analytics/attendance', leave: '/analytics/leave', payroll: '/analytics/payroll', shifts: '/analytics/shifts' };
+const lakh = (v) => `₹${(v / 1e5).toFixed(1)}L`;
+const sum = (slips, key) => slips.reduce((n, s) => n + s.pay[key], 0);
+const rate = (d) => (d.present + d.absent ? Math.round((d.present / (d.present + d.absent)) * 100) : 0);
+const Chart = ({ label, tall, children }) => <div className={tall ? 'h-80' : 'h-64'} role="img" aria-label={label}><ResponsiveContainer width="100%" height="100%">{children}</ResponsiveContainer></div>;
 
-const deptExpenseData = [
-  { dept: 'Nursing', amount: 2100000 },
-  { dept: 'ICU', amount: 1800000 },
-  { dept: 'Doctors', amount: 1400000 },
-  { dept: 'OT', amount: 900000 },
-  { dept: 'Housekeeping', amount: 620000 },
-  { dept: 'Security', amount: 480000 },
-  { dept: 'Others', amount: 732500 },
-];
-
-const attendanceTrend7 = [
-  { day: 'Mon', rate: 92 }, { day: 'Tue', rate: 94 }, { day: 'Wed', rate: 91 },
-  { day: 'Thu', rate: 95 }, { day: 'Fri', rate: 93 }, { day: 'Sat', rate: 88 }, { day: 'Sun', rate: 85 },
-];
-
-const leaveTrendData = [
-  { month: 'Apr', casual: 45, sick: 30, earned: 20 },
-  { month: 'May', casual: 52, sick: 25, earned: 18 },
-  { month: 'Jun', casual: 48, sick: 40, earned: 22 },
-  { month: 'Jul', casual: 55, sick: 35, earned: 30 },
-  { month: 'Aug', casual: 50, sick: 28, earned: 25 },
-  { month: 'Sep', casual: 58, sick: 32, earned: 28 },
-];
-
-function HospitalAnalytics() {
+function AttendanceWeek({ week, tall }) {
+  const best = week.reduce((a, b) => (rate(b) > rate(a) ? b : a), week[0] || { day: '', present: 0, absent: 0 });
   return (
-    <div className="space-y-6">
-      {/* Top Cards */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          { label: 'Total Enrolled', value: todayStats.total, icon: Users, color: 'text-accent-ink' },
-          { label: 'Avg Attendance', value: '87.2%', icon: Calendar, color: 'text-ok-ink' },
-          { label: 'Monthly Payroll', value: '₹79.6L', icon: Wallet, color: 'text-warn-ink' },
-          { label: 'Overtime (Sep)', value: '1,420h', icon: Clock, color: 'text-accent-ink' },
-        ].map(m => (
-          <div key={m.label} className="rounded-2xl border border-line bg-surface p-4 shadow-theme-xs">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-ink-2 uppercase tracking-wider">{m.label}</span>
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-well text-accent-ink">
-                <m.icon className="w-4 h-4" />
-              </div>
-            </div>
-            <p className={`text-2xl sm:text-3xl font-bold font-mono ${m.color}`}>{m.value}</p>
-          </div>
-        ))}
-      </div>
+    <Card title="Last seven days" description={week.length ? `Best on ${best.day}, when ${rate(best)}% of planned staff came in` : 'Loading'} action={<Legend items={[{ label: 'On time', color: 'var(--accent)' }, { label: 'Late', color: 'var(--warn)' }]} />}>
+      <Chart tall={tall} label={`People present each day: ${week.map((d) => `${d.day} ${d.present}`).join(', ')}`}><BarChart data={week.map((d) => ({ ...d, onTime: d.present - d.late }))} margin={{ left: -16, top: 14 }}><Fades /><CartesianGrid {...grid} /><XAxis {...axis} dataKey="day" /><YAxis {...axis} /><Tooltip cursor={cursor} content={<ChartTip />} /><Bar dataKey="onTime" stackId="a" name="On time" maxBarSize={52} fill="var(--accent)" /><Bar dataKey="late" stackId="a" name="Late" maxBarSize={52} radius={[10, 10, 0, 0]} fill="var(--warn)" /></BarChart></Chart>
+    </Card>
+  );
+}
 
-      {/* Primary Graphs */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="rounded-2xl border border-line bg-surface p-6 shadow-theme-xs">
-          <h3 className="text-base font-bold text-ink mb-1">Monthly Payroll Trend</h3>
-          <p className="text-xs text-ink-2 mb-4">Gross vs Net salary expenditure (in ₹ Lakhs)</p>
-          <div className="h-56 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={monthlyPayrollTrend}>
-                <defs>
-                  <linearGradient id="grossGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#14313A" stopOpacity={0.25} />
-                    <stop offset="95%" stopColor="#14313A" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient id="netGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.25} />
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <XAxis dataKey="month" stroke="#97ABAE" fontSize={11} tickLine={false} axisLine={false} />
-                <YAxis stroke="#97ABAE" fontSize={11} tickLine={false} axisLine={false} tickFormatter={v => `₹${(v / 100000).toFixed(0)}L`} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#14313A',
-                    border: 'none',
-                    borderRadius: '0.75rem',
-                    color: '#FFFFFF',
-                    fontSize: '12px',
-                  }}
-                  formatter={v => [`₹${(v / 100000).toFixed(1)}L`]}
-                />
-                <Area type="monotone" dataKey="gross" stroke="#14313A" strokeWidth={2} fill="url(#grossGrad)" name="Gross" />
-                <Area type="monotone" dataKey="net" stroke="#10b981" strokeWidth={2} fill="url(#netGrad)" name="Net" />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
+function LeaveTrend({ tall }) {
+  const rows = leaves.use();
+  const data = useMemo(() => payMonths().reverse().map((m) => {
+    const mine = rows.filter((l) => l.from?.startsWith(m) && l.status !== 'Rejected');
+    // Months from before this system hold a sample baseline; this month is only what is in the register.
+    const n = (type) => mine.filter((l) => l.leaveType === type).length + (m === monthId() ? 0 : 18 + Math.round(chance(`${type}:${m}`) * 26));
+    return { month: monthName(m, { month: 'short' }), casual: n('Casual Leave'), sick: n('Sick Leave'), earned: n('Earned Leave') };
+  }), [rows]);
+  return (
+    <Card title="Leave requests" description="By month. Earlier months are sample figures." action={<Legend items={[{ label: 'Casual', color: 'var(--accent)' }, { label: 'Sick', color: 'var(--crit)' }, { label: 'Earned', color: 'var(--info)' }]} />}><Chart tall={tall} label="Casual, sick and earned leave requests by month"><BarChart data={data} margin={{ left: -24, top: 14, right: 8 }}><CartesianGrid {...grid} /><XAxis {...axis} dataKey="month" /><YAxis {...axis} allowDecimals={false} /><Tooltip cursor={cursor} content={<ChartTip />} />{[['casual', 'Casual', 'accent'], ['sick', 'Sick', 'crit'], ['earned', 'Earned', 'info']].map(([k, n, c]) => <Bar key={k} dataKey={k} name={n} fill={`var(--${c})`} radius={[6, 6, 0, 0]} maxBarSize={16} />)}</BarChart></Chart></Card>
+  );
+}
 
-        <div className="rounded-2xl border border-line bg-surface p-6 shadow-theme-xs">
-          <h3 className="text-base font-bold text-ink mb-1">7-Day Attendance Trajectory</h3>
-          <p className="text-xs text-ink-2 mb-4">Overall hospital presence rate (%)</p>
-          <div className="h-56 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={attendanceTrend7}>
-                <XAxis dataKey="day" stroke="#97ABAE" fontSize={11} tickLine={false} axisLine={false} />
-                <YAxis stroke="#97ABAE" fontSize={11} tickLine={false} axisLine={false} domain={[70, 100]} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#14313A',
-                    border: 'none',
-                    borderRadius: '0.75rem',
-                    color: '#FFFFFF',
-                    fontSize: '12px',
-                  }}
-                  formatter={v => [`${v}%`, 'Attendance Rate']}
-                />
-                <Bar dataKey="rate" fill="#14313A" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </div>
+function LeaveView() {
+  const rows = leaves.use();
+  const count = (s) => rows.filter((l) => l.status === s).length;
+  return <div className="space-y-5"><StatStrip items={[{ label: 'Requests', value: rows.length }, { label: 'Waiting', value: count('Pending'), tone: 'warn' }, { label: 'Approved', value: count('Approved'), tone: 'ok' }, { label: 'Turned down', value: count('Rejected') }]} /><LeaveTrend tall /></div>;
+}
+
+function PayTrend() {
+  const data = useMemo(() => { const staff = getAllEmployees(); return payMonths().reverse().map((m) => { const s = slipsFor(staff, m); return { month: monthName(m, { month: 'short' }), gross: sum(s, 'gross'), net: sum(s, 'net') }; }); }, []);
+  return <Card title="Payroll" description="Gross and net, ₹ lakh. Earlier months are sample figures." action={<Legend items={[{ label: 'Gross', color: 'var(--accent)' }, { label: 'Net', color: 'var(--info)' }]} />}><Chart label="Gross and net pay over six months"><AreaChart data={data} margin={{ left: -8, top: 14, right: 8 }}><Fades /><CartesianGrid {...grid} /><XAxis {...axis} dataKey="month" /><YAxis {...axis} domain={['dataMin - 400000', 'dataMax + 200000']} tickFormatter={(v) => (v / 1e5).toFixed(0)} /><Tooltip content={<ChartTip format={lakh} />} /><Area type="monotone" dataKey="gross" name="Gross" stroke="var(--accent)" strokeWidth={3} fill="url(#fade-accent)" /><Area type="monotone" dataKey="net" name="Net" stroke="var(--info)" strokeWidth={3} fill="url(#fade-info)" /></AreaChart></Chart></Card>;
+}
+
+function Spend() {
+  const data = useMemo(() => { const by = {}; slipsFor(getAllEmployees(), monthId()).forEach((s) => { by[s.department] = (by[s.department] || 0) + s.pay.gross; }); return Object.entries(by).map(([dept, amount]) => ({ dept, amount })).sort((a, b) => b.amount - a.amount).slice(0, 8); }, []);
+  return <Card title="Where salaries go" description="By department, this month"><Chart label={`${data[0].dept} and ${data[1].dept} take the most`}><BarChart data={data} layout="vertical" margin={{ left: 32, right: 20 }}><Fades /><XAxis type="number" hide /><YAxis {...axis} type="category" dataKey="dept" width={104} /><Tooltip cursor={cursor} content={<ChartTip format={lakh} />} /><Bar dataKey="amount" name="Salaries" radius={10} maxBarSize={20}>{data.map((e, i) => <Cell key={e.dept} fill={i < 2 ? 'var(--accent)' : 'url(#hatch-accent)'} />)}</Bar></BarChart></Chart></Card>;
+}
+
+const DepartmentCover = ({ today }) => {
+  const rows = Object.entries(today?.byDept || {}).map(([dept, d]) => ({ dept, ...d, cover: rate(d) || 100 })).sort((a, b) => a.cover - b.cover);
+  return <Card title="Cover by department" description="People here against people due so far today" flush><DataTable caption="Department cover" rows={rows} rowKey={(d) => d.dept} columns={[{ key: 'dept', label: 'Department', render: (d) => <strong className="font-semibold">{d.dept}</strong> }, { key: 'bar', label: 'Cover', render: (d) => <span className="flex min-w-56 items-center gap-3"><Meter value={d.cover} tone={d.cover >= 90 ? 'ok' : d.cover >= 85 ? 'accent' : 'warn'} label={`${d.dept} cover`} className="h-2.5 flex-1" /><span className="w-12 text-right font-semibold tabular-nums">{d.cover}%</span></span> }, { key: 'present', label: 'Came in', className: 'text-right' }, { key: 'onDuty', label: 'Here now', className: 'text-right' }, { key: 'staff', label: 'Staff', className: 'text-right' }]} /></Card>;
+};
+
+function PayrollView() {
+  const slips = useMemo(() => slipsFor(getAllEmployees(), monthId()), []);
+  const run = payrollRuns.use().find((r) => r.id === monthId());
+  const flags = payFlags(slips);
+  const flagged = new Set(flags.map((f) => f.who.id));
+  const { rows, pager } = usePager(slips, 12);
+  const save = () => { downloadCsv(`payroll-${monthId()}.csv`, ['Staff ID', 'Name', 'Department', 'Basic', 'Gross', 'Deductions', 'Net'], slips.map((s) => [s.id, s.name, s.department, s.pay.basic, s.pay.gross, s.pay.deductions, s.pay.net])); toast.success('Payroll downloaded.'); };
+  return (
+    <div className="space-y-5">
+      <StatStrip items={[{ label: 'Gross', value: lakh(sum(slips, 'gross')) }, { label: 'Overtime', value: lakh(sum(slips, 'overtime')) }, { label: 'Deductions', value: lakh(sum(slips, 'deductions')) }, { label: 'Net', value: lakh(sum(slips, 'net')), tone: 'ok' }]} />
+      {flags.slice(0, 2).map((f) => <AiNote key={f.id}><strong className="font-semibold">{f.who.name}.</strong> {f.detail}</AiNote>)}
+      <Card title={`${monthName(monthId())} payroll`} description={`${slips.length} staff`} flush action={<div className="flex flex-wrap items-center gap-2.5"><Pill tone={run ? 'ok' : 'warn'} dot>{run ? 'Processed' : 'Not processed yet'}</Pill><button type="button" className="btn-secondary btn-sm" onClick={save}><Download className="h-4 w-4" aria-hidden />Export CSV</button><Link to="/payroll/process" className="btn-primary btn-sm">Open payroll</Link></div>}>
+        <DataTable caption="Payroll records" rows={rows} columns={[{ key: 'name', label: 'Name', render: (s) => <span className="flex items-center gap-3"><Avatar name={s.name} size="sm" /><span><span className="block whitespace-nowrap font-semibold">{s.name}</span><span className="text-xs text-ink-2">{s.department}</span></span></span> }, ...[['Basic', 'basic'], ['Gross', 'gross'], ['Deductions', 'deductions'], ['Net pay', 'net']].map(([label, k]) => ({ key: k, label, className: 'text-right', render: (s) => <span className={`tabular-nums ${k === 'net' ? 'text-base font-semibold' : ''}`}>{rupees(s.pay[k])}</span> })), { key: 'status', label: 'Status', render: (s) => <Pill tone={run ? 'ok' : flagged.has(s.id) ? 'warn' : 'info'} dot>{run ? 'Processed' : flagged.has(s.id) ? 'Check' : 'Calculated'}</Pill> }]} />
+        {pager}
+      </Card>
     </div>
   );
 }
 
-function PayrollPage() {
+function ShiftsView({ today }) {
+  const shifts = useShiftPatterns();
+  const plan = today?.byShift || {};
+  const total = Object.values(plan).reduce((n, v) => n + v, 0) || 1;
   return (
-    <div className="space-y-6">
-      <div className="rounded-2xl border border-line bg-surface shadow-theme-xs overflow-hidden">
-        <div className="p-4 border-b border-line">
-          <h3 className="text-base font-bold text-ink">Hospital Payroll Ledger</h3>
-          <p className="text-xs text-ink-2">Monthly breakdown for September 2026</p>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="border-b border-line bg-well text-ink-2 uppercase font-semibold text-xs tracking-wider">
-                <th className="py-3 px-4 text-left">Hospital Personnel</th>
-                <th className="py-3 px-3 text-left">Department</th>
-                <th className="py-3 px-3 text-right">Basic</th>
-                <th className="py-3 px-3 text-right">Gross</th>
-                <th className="py-3 px-3 text-right">Deductions</th>
-                <th className="py-3 px-3 text-right">Net Pay</th>
-                <th className="py-3 px-4 text-center">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {payrollRecords.map(r => (
-                <tr key={r.empId} className="hover:bg-well transition-colors">
-                  <td className="py-3 px-4">
-                    <p className="font-semibold text-ink text-xs">{r.name}</p>
-                    <p className="text-[10px] text-ink-2 font-mono">{r.empId}</p>
-                  </td>
-                  <td className="py-3 px-3 text-xs text-accent-ink font-medium">{r.dept}</td>
-                  <td className="py-3 px-3 text-right font-mono text-xs text-accent-ink">
-                    ₹{r.basic.toLocaleString('en-IN')}
-                  </td>
-                  <td className="py-3 px-3 text-right font-mono text-xs font-semibold text-warn-ink">
-                    ₹{r.gross.toLocaleString('en-IN')}
-                  </td>
-                  <td className="py-3 px-3 text-right font-mono text-xs text-crit-ink">
-                    -₹{(r.pf + r.esi + r.pt + r.lop).toLocaleString('en-IN')}
-                  </td>
-                  <td className="py-3 px-3 text-right font-mono text-xs font-bold text-ok-ink">
-                    ₹{r.netPay.toLocaleString('en-IN')}
-                  </td>
-                  <td className="py-3 px-4 text-center">
-                    <Badge color={r.status === 'Calculated' ? 'info' : 'warning'} size="sm">
-                      {r.status}
-                    </Badge>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+    <Card title="Today’s plan by shift" description={`${plan[OFF] || 0} people have the day off`} flush>
+      <ul className="divide-y divide-line">{shifts.map((s) => <li key={s.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4 sm:px-6"><span className="h-3 w-3 rounded-full" style={{ background: s.color }} aria-hidden /><span className="min-w-44"><span className="block font-semibold">{s.name}</span><span className="text-sm tabular-nums text-ink-2">{s.start} to {s.end}</span></span><span className="h-2.5 min-w-40 flex-1 overflow-hidden rounded-full bg-well-2" aria-hidden><span className="block h-full rounded-full transition-[width] duration-700" style={{ width: `${((plan[s.id] || 0) / total) * 100}%`, background: s.color }} /></span><span className="w-20 text-right font-semibold tabular-nums">{plan[s.id] || 0} staff</span></li>)}</ul>
+      <Link to="/shifts/coverage" className="flex items-center justify-between border-t border-line px-5 py-4 font-semibold text-accent-ink hover:bg-well sm:px-6">See how each hour is covered<ChevronRight className="h-4 w-4" aria-hidden /></Link>
+    </Card>
   );
 }
-
-function ShiftsPage() {
-  const shifts = [
-    { code: 'SHIFT-A', name: 'Morning Shift', start: '07:00', end: '14:00', duration: '7h', employees: 112, color: 'text-warn-ink', bar: 'bg-warn' },
-    { code: 'SHIFT-B', name: 'Evening Shift', start: '13:00', end: '20:00', duration: '7h', employees: 98, color: 'text-accent-ink', bar: 'bg-accent' },
-    { code: 'SHIFT-C', name: 'Night Shift', start: '19:00', end: '08:00+1', duration: '13h', employees: 86, color: 'text-accent-ink', bar: 'bg-accent' },
-    { code: 'GENERAL', name: 'General Shift', start: '09:00', end: '17:30', duration: '8.5h', employees: 30, color: 'text-ok-ink', bar: 'bg-ok' },
-  ];
-
-  return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {shifts.map(s => (
-          <div key={s.code} className="rounded-2xl border border-line bg-surface p-4 shadow-theme-xs">
-            <div className="flex items-center gap-2 mb-2">
-              <div className={`w-2.5 h-2.5 rounded-full ${s.bar}`} />
-              <p className="text-xs font-bold text-ink">{s.name}</p>
-            </div>
-            <p className={`font-mono text-xs font-semibold ${s.color}`}>{s.start} → {s.end}</p>
-            <p className="text-xs text-ink-2 mt-1">{s.employees} staff rostered</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-const PAGE_TABS = ['Hospital Analytics', 'Payroll', 'Shifts'];
 
 export default function Analytics() {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState(() => {
-    if (location.pathname.includes('/departments') || location.pathname.includes('/attendance')) return 'Shifts';
-    if (location.pathname.includes('/employee360') || location.pathname.includes('/leave')) return 'Payroll';
-    return 'Hospital Analytics';
-  });
-
-  useEffect(() => {
-    if (location.pathname.includes('/departments') || location.pathname.includes('/attendance')) setActiveTab('Shifts');
-    else if (location.pathname.includes('/employee360') || location.pathname.includes('/leave')) setActiveTab('Payroll');
-    else if (location.pathname.includes('/hospital') || location.pathname === '/analytics') setActiveTab('Hospital Analytics');
-  }, [location.pathname]);
-
-  const handleTabChange = (tab) => {
-    setActiveTab(tab);
-    if (tab === 'Hospital Analytics') navigate('/analytics/hospital');
-    else if (tab === 'Payroll') navigate('/analytics/leave');
-    else if (tab === 'Shifts') navigate('/analytics/departments');
-  };
-
+  const { canViewPayroll } = useAuth();
+  const [tab, setTab] = useRouteTab(PATHS);
+  const pay = canViewPayroll();
+  const today = useToday();
+  const week = useWeek();
+  const whole = week.slice(0, -1);
+  const average = whole.length ? Math.round(whole.reduce((n, d) => n + rate(d), 0) / whole.length) : 0;
+  const overtime = useMemo(() => getAllEmployees().reduce((n, e) => n + (Number(e.overtimeHours) || 0), 0), []);
   return (
-    <div className="space-y-6">
-      <PageBreadcrumb
-        pageTitle="Operational Analytics & Hospital Intelligence"
-        items={[
-          { label: 'Intelligence', path: '/analytics' },
-          { label: 'Analytics' }
-        ]}
-      />
-
-      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-surface p-1.5 w-fit">
-        {PAGE_TABS.map(tab => (
-          <button
-            key={tab}
-            onClick={() => handleTabChange(tab)}
-            className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition-all ${
-              activeTab === tab
-                ? 'bg-accent text-on-accent shadow-theme-xs'
-                : 'text-ink-2 hover:text-ink hover:bg-well'
-            }`}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
-
-      {activeTab === 'Hospital Analytics' && <HospitalAnalytics />}
-      {activeTab === 'Payroll' && <PayrollPage />}
-      {activeTab === 'Shifts' && <ShiftsPage />}
+    <div className="space-y-5">
+      <PageBreadcrumb pageTitle="Analytics" description="How the hospital is staffed, and what is changing" items={[{ label: 'Insight' }, { label: 'Analytics' }]} />
+      <Tabs label="Analytics views" value={tab} onChange={setTab} tabs={[{ id: 'hospital', label: 'Hospital' }, { id: 'departments', label: 'Departments' }, { id: 'attendance', label: 'Attendance' }, { id: 'leave', label: 'Leave' }, pay && { id: 'payroll', label: 'Payroll' }, { id: 'shifts', label: 'Shifts' }].filter(Boolean)} />
+      <TabPanel value={tab}>
+        {tab === 'hospital' && <div className="space-y-5"><StatStrip items={[{ label: 'Staff', value: today?.total ?? 0, note: `${today?.onDuty ?? 0} here now` }, { label: 'Average attendance', value: `${average}%`, tone: 'ok', meter: average, note: 'Last six full days' }, { label: 'Overtime this month', value: `${overtime.toLocaleString('en-IN')} h`, tone: 'warn' }, { label: 'On leave today', value: today?.onLeave ?? 0, tone: 'info' }]} /><div className="grid gap-5 xl:grid-cols-2"><AttendanceWeek week={week} /><LeaveTrend />{pay && <PayTrend />}{pay && <Spend />}</div>{!pay && <DepartmentCover today={today} />}</div>}
+        {tab === 'departments' && <div className="space-y-5"><DepartmentCover today={today} />{pay && <Spend />}</div>}
+        {tab === 'attendance' && <div className="space-y-5"><StatStrip items={[{ label: 'Came in today', value: today?.present ?? 0 }, { label: 'Late', value: today?.late ?? 0, tone: 'warn' }, { label: 'Absent so far', value: today?.absent ?? 0, tone: 'crit' }, { label: 'Not due yet', value: today?.notDue ?? 0 }]} /><AttendanceWeek week={week} tall /></div>}
+        {tab === 'leave' && <LeaveView />}
+        {tab === 'payroll' && pay && <PayrollView />}
+        {tab === 'shifts' && <ShiftsView today={today} />}
+      </TabPanel>
     </div>
   );
 }

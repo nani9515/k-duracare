@@ -1,3 +1,4 @@
+import { changed, onRemote } from './liveSync';
 /**
  * K-DuraCare Hospital Management System
  * Dynamic Configuration Service & Architecture
@@ -1374,6 +1375,8 @@ export function getHospitalConfig() {
   }
 }
 
+onRemote(STORAGE_KEY, () => window.dispatchEvent(new CustomEvent('kduracare:config_updated', { detail: getHospitalConfig() })));
+
 /**
  * Persist the entire hospital configuration and log audit event.
  */
@@ -1386,6 +1389,7 @@ export function saveHospitalConfig(newConfig, user = 'Administrator', summary = 
       updatedBy: user,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(configToSave));
+    changed(STORAGE_KEY, oldConfig);
 
     // Dispatch global custom event for live subscriber components
     window.dispatchEvent(new CustomEvent('kduracare:config_updated', { detail: configToSave }));
@@ -1436,7 +1440,9 @@ export function updateConfigSection(sectionKey, sectionData, user = 'Administrat
  * Reset hospital configuration to defaults.
  */
 export function resetHospitalConfigToDefaults(user = 'Administrator') {
+  const before = getHospitalConfig();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_HOSPITAL_CONFIG));
+  changed(STORAGE_KEY, before);
   window.dispatchEvent(new CustomEvent('kduracare:config_updated', { detail: DEFAULT_HOSPITAL_CONFIG }));
   logConfigAudit({
     user,

@@ -248,9 +248,13 @@ export default function FrsDeviceAttendance() {
     }
   };
 
-  const copyText = (txt, label) => {
-    navigator.clipboard?.writeText(txt);
-    toast.success(`${label} copied.`);
+  const copyText = async (txt, label) => {
+    try {
+      await navigator.clipboard.writeText(txt);
+      toast.success(`${label} copied.`);
+    } catch {
+      toast.error(`Could not copy. ${label}: ${txt}`);
+    }
   };
 
   const handleToggleOperationMode = async () => {
@@ -299,10 +303,10 @@ export default function FrsDeviceAttendance() {
               .
             </p>
             <div className="flex flex-wrap items-center gap-2 mt-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-well border border-line px-2.5 py-1 text-[11px] font-bold text-accent-ink">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-well border border-line px-2.5 py-1 text-xs font-bold text-accent-ink">
                 <ShieldCheck className="w-3.5 h-3.5 text-ok-ink" /> Active Role: {user?.role}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-well border border-warn/35 px-2.5 py-1 text-[11px] font-semibold text-warn-ink">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-well border border-warn/35 px-2.5 py-1 text-xs font-semibold text-warn-ink">
                 <Cpu className="w-3.5 h-3.5" /> External Hardware Push + Batch Sync Active
               </span>
             </div>
@@ -365,7 +369,7 @@ export default function FrsDeviceAttendance() {
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold border ${
                   frsOperationMode === 'MOBILE_TEST_DEVICE'
                     ? 'bg-warn-soft text-warn-ink border-warn/35'
                     : 'bg-ok-soft text-ok-ink border-ok/35'
@@ -415,13 +419,13 @@ export default function FrsDeviceAttendance() {
         {frsOperationMode === 'MOBILE_TEST_DEVICE' && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-line bg-surface p-3.5">
             <div className="min-w-0">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-accent-ink block">
+              <span className="text-xs font-bold text-accent-ink block">
                 Mobile Phone HTTPS Camera Terminal URL (Same Wi-Fi)
               </span>
               <code className="font-mono text-xs font-semibold text-ink break-all">
                 {mobileTerminalUrl || `${window.location.origin}${mobileLocalUrl}`}
               </code>
-              <span className="block text-[11px] text-accent-ink mt-0.5">
+              <span className="block text-xs text-accent-ink mt-0.5">
                 First visit on phone: tap &ldquo;Advanced → Proceed&rdquo; to accept the local dev HTTPS certificate for camera access.
               </span>
             </div>
@@ -450,12 +454,12 @@ export default function FrsDeviceAttendance() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-xl border border-line bg-surface p-5 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-ink-2">Registered FRS Devices</span>
+            <span className="text-xs font-bold text-ink-2">Registered FRS Devices</span>
             <div className="h-9 w-9 rounded-lg bg-well border border-line flex items-center justify-center text-accent-ink">
               <Cpu className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl font-extrabold text-ink mt-2">
+          <p className="text-2xl font-semibold text-ink mt-2">
             {kpis.onlineDevices} / {kpis.totalDevices}
           </p>
           <p className="text-xs text-ok-ink font-medium mt-1">Fixed biometric terminals online</p>
@@ -463,23 +467,23 @@ export default function FrsDeviceAttendance() {
 
         <div className="rounded-xl border border-line bg-surface p-5 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-ink-2">Device Punches Synced</span>
+            <span className="text-xs font-bold text-ink-2">Device Punches Synced</span>
             <div className="h-9 w-9 rounded-lg bg-info-soft border border-info/35 flex items-center justify-center text-info-ink">
               <Wifi className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl font-extrabold text-ink mt-2">{kpis.punchesSyncedToday}</p>
+          <p className="text-2xl font-semibold text-ink mt-2">{kpis.punchesSyncedToday}</p>
           <p className="text-xs text-ink-2 mt-1">Verified biometric punches ({dateFilter})</p>
         </div>
 
         <div className="rounded-xl border border-line bg-surface p-5 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-ink-2">Checked In / Completed</span>
+            <span className="text-xs font-bold text-ink-2">Checked In / Completed</span>
             <div className="h-9 w-9 rounded-lg bg-ok-soft border border-ok/35 flex items-center justify-center text-ok-ink">
               <Users className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl font-extrabold text-ink mt-2">
+          <p className="text-2xl font-semibold text-ink mt-2">
             {kpis.checkedInToday} / {kpis.checkedOutToday}
           </p>
           <p className="text-xs text-ink-2 mt-1">In shift vs checked-out for payroll</p>
@@ -487,12 +491,12 @@ export default function FrsDeviceAttendance() {
 
         <div className="rounded-xl border border-line bg-surface p-5 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-ink-2">Duplicate Punches Blocked</span>
+            <span className="text-xs font-bold text-ink-2">Duplicate Punches Blocked</span>
             <div className="h-9 w-9 rounded-lg bg-well border border-warn/35 flex items-center justify-center text-warn-ink">
               <AlertTriangle className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl font-extrabold text-ink mt-2">{kpis.duplicatesBlockedToday}</p>
+          <p className="text-2xl font-semibold text-ink mt-2">{kpis.duplicatesBlockedToday}</p>
           <p className="text-xs text-ink-2 mt-1">Idempotent hardware guard active</p>
         </div>
       </div>
@@ -606,7 +610,7 @@ export default function FrsDeviceAttendance() {
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[13px] border-collapse">
-              <thead className="bg-well text-accent-ink uppercase text-[11px] font-bold border-b border-line">
+              <thead className="bg-well text-accent-ink uppercase text-xs font-bold border-b border-line">
                 <tr>
                   <th className="py-3 px-4">Employee</th>
                   <th className="py-3 px-4">Department &amp; Shift</th>
@@ -638,17 +642,17 @@ export default function FrsDeviceAttendance() {
                     <tr key={rec.attendance_id} className="hover:bg-well transition-colors">
                       <td className="py-3.5 px-4">
                         <div className="font-bold text-ink">{rec.employee_name}</div>
-                        <div className="font-mono text-[11px] text-accent-ink">{rec.employee_id}</div>
+                        <div className="font-mono text-xs text-accent-ink">{rec.employee_id}</div>
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="font-medium text-ink">{rec.department}</div>
-                        <div className="text-[11px] text-ink-2">{rec.shift_name}</div>
+                        <div className="text-xs text-ink-2">{rec.shift_name}</div>
                       </td>
                       <td className="py-3.5 px-4">
-                        <span className="inline-flex items-center gap-1 rounded-md bg-well border border-line px-2 py-0.5 text-[11px] font-mono font-semibold text-accent-ink">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-well border border-line px-2 py-0.5 text-xs font-mono font-semibold text-accent-ink">
                           <Cpu className="w-3 h-3" /> {rec.camera_id || 'FRS-DEV'}
                         </span>
-                        <div className="text-[10px] text-ink-2 mt-0.5">{rec.check_in_method}</div>
+                        <div className="text-xs text-ink-2 mt-0.5">{rec.check_in_method}</div>
                       </td>
                       <td className="py-3.5 px-4 font-mono font-semibold text-ink">
                         {rec.check_in_ist_time || '—'}
@@ -658,7 +662,7 @@ export default function FrsDeviceAttendance() {
                       </td>
                       <td className="py-3.5 px-4 text-xs">
                         <div className="font-semibold text-ink">{rec.total_working_duration || 'In Shift'}</div>
-                        <div className="text-[11px] text-ink-2">
+                        <div className="text-xs text-ink-2">
                           {rec.late_minutes > 0 ? <span className="text-warn-ink font-semibold">Late {rec.late_minutes}m</span> : 'On Time'}
                           {rec.overtime_minutes > 0 ? <span className="ml-2 text-ok-ink font-semibold">OT +{rec.overtime_minutes}m</span> : null}
                         </div>
@@ -699,7 +703,7 @@ export default function FrsDeviceAttendance() {
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[13px] border-collapse">
-              <thead className="bg-well text-accent-ink uppercase text-[11px] font-bold border-b border-line">
+              <thead className="bg-well text-accent-ink uppercase text-xs font-bold border-b border-line">
                 <tr>
                   <th className="py-3 px-4">Punch Time</th>
                   <th className="py-3 px-4">FRS Hardware Terminal</th>
@@ -728,15 +732,15 @@ export default function FrsDeviceAttendance() {
                           minute: '2-digit',
                           hour12: true,
                         })}
-                        <div className="text-[10px] text-ink-2">{log.sync_source}</div>
+                        <div className="text-xs text-ink-2">{log.sync_source}</div>
                       </td>
                       <td className="py-3 px-4">
                         <div className="font-semibold text-ink">{log.device_name || log.device_id}</div>
-                        <div className="font-mono text-[10px] text-accent-ink">{log.device_id} • {log.device_vendor}</div>
+                        <div className="font-mono text-xs text-accent-ink">{log.device_id} • {log.device_vendor}</div>
                       </td>
                       <td className="py-3 px-4">
                         <div className="font-semibold text-ink">{log.employee_name}</div>
-                        <div className="font-mono text-[11px] text-ink-2">{log.employee_id} • {log.department}</div>
+                        <div className="font-mono text-xs text-ink-2">{log.employee_id} • {log.department}</div>
                       </td>
                       <td className="py-3 px-4">
                         <Badge color={log.punch_type === 'CHECK_OUT' ? 'warning' : 'info'} size="sm">
@@ -759,7 +763,7 @@ export default function FrsDeviceAttendance() {
                         >
                           {log.processing_status}
                         </Badge>
-                        <div className="text-[11px] text-ink-2 mt-0.5 max-w-xs truncate" title={log.message}>
+                        <div className="text-xs text-ink-2 mt-0.5 max-w-xs truncate" title={log.message}>
                           {log.message}
                         </div>
                       </td>
@@ -794,11 +798,11 @@ export default function FrsDeviceAttendance() {
 
               <div className="rounded-lg bg-well border border-warn/35 p-3 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold uppercase text-warn-ink">Webhook URL</span>
+                  <span className="text-xs font-bold uppercase text-warn-ink">Webhook URL</span>
                   <button
                     type="button"
                     onClick={() => copyText(webhookFullUrl, 'Webhook URL')}
-                    className="inline-flex items-center gap-1 text-[11px] font-bold text-accent-ink hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-accent-ink hover:underline"
                   >
                     <Copy className="w-3 h-3" /> Copy URL
                   </button>
@@ -808,7 +812,7 @@ export default function FrsDeviceAttendance() {
 
               <div className="rounded-lg bg-well border border-line p-3 text-xs space-y-1.5">
                 <div className="font-bold text-accent-ink">Sample Device JSON Payload (Headers: <code className="font-mono">X-Device-Key</code>)</div>
-                <pre className="font-mono text-[11px] text-ink overflow-x-auto leading-relaxed">
+                <pre className="font-mono text-xs text-ink overflow-x-auto leading-relaxed">
 {`{
   "deviceId": "FRS-DEV-REC-01",
   "employeeId": "KD-EMP-0001",
@@ -941,9 +945,9 @@ export default function FrsDeviceAttendance() {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className="font-mono text-[11px] font-bold text-accent-ink">{dev.device_id}</span>
+                      <span className="font-mono text-xs font-bold text-accent-ink">{dev.device_id}</span>
                       <h4 className="text-sm font-bold text-accent-ink mt-0.5">{dev.device_name}</h4>
-                      <p className="text-[11px] text-ink-2">{dev.location}</p>
+                      <p className="text-xs text-ink-2">{dev.location}</p>
                     </div>
                     <Badge
                       color={dev.status === 'Online' ? 'success' : dev.status === 'Standby' ? 'warning' : 'error'}
@@ -953,7 +957,7 @@ export default function FrsDeviceAttendance() {
                     </Badge>
                   </div>
 
-                  <div className="rounded-lg bg-surface border border-line p-2.5 text-[11px] space-y-1">
+                  <div className="rounded-lg bg-surface border border-line p-2.5 text-xs space-y-1">
                     <div className="flex justify-between">
                       <span className="text-ink-2">Vendor / Model:</span>
                       <span className="font-semibold text-ink">{dev.vendor}</span>
@@ -976,7 +980,7 @@ export default function FrsDeviceAttendance() {
                     <button
                       type="button"
                       onClick={() => copyText(dev.api_key, 'Device API Key')}
-                      className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11px] font-semibold text-accent-ink hover:bg-well"
+                      className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-semibold text-accent-ink hover:bg-well"
                     >
                       <Key className="w-3 h-3" /> Copy Key
                     </button>
@@ -986,7 +990,7 @@ export default function FrsDeviceAttendance() {
                         setDeviceForm({ ...dev, _isEdit: true });
                         setDeviceModalOpen(true);
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11px] font-semibold text-ink hover:bg-well"
+                      className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-well"
                     >
                       Configure
                     </button>
@@ -1000,7 +1004,7 @@ export default function FrsDeviceAttendance() {
 
       {/* Batch Device Log Import Modal */}
       {showImportModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="w-full max-w-lg rounded-xl border border-line bg-surface p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-line pb-3">
               <div>
@@ -1059,7 +1063,7 @@ export default function FrsDeviceAttendance() {
 
       {/* Add / Edit FRS Hardware Device Modal */}
       {deviceModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="w-full max-w-lg rounded-xl border border-line bg-surface p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-line pb-3">
               <h3 className="text-base font-bold text-accent-ink">

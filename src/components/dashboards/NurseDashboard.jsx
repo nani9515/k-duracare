@@ -1,372 +1,96 @@
-import { useState, useEffect } from 'react';
+import { useMemo, useState } from 'react';
+import { BedDouble, Check, FileText, HeartPulse, Pill as PillIcon, Undo2, UserCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { NURSING_TASKS } from '../../data/clinicalData';
-import {
-  Heart, Pill, Check, FileText
-} from 'lucide-react';
-import { toast } from 'react-hot-toast';
-import { getUnifiedClinicalPatients, clinicalReviewApi } from '../../services/clinicalReviewApi';
-import PatientClinicalReviewPanel from '../clinical/PatientClinicalReviewPanel';
-import PatientClinicalReviewModal from '../clinical/PatientClinicalReviewModal';
+import { useMyAttendance, useWorklist } from '../../data/live';
+import { Card, EmptyState, Pill, Ring, TabPanel, Tabs, toneFor } from '../ui';
+import { NotesTab, PatientChart, PatientList, useClinicalPatients } from '../clinical/patients';
+import DashboardHero from './DashboardHero';
+import { MyWork, PunchButton, heroShift } from './EmployeeSelfServiceDashboard';
+import { cn } from '@/utils';
+
+const minutes = (t) => { const [, h, m, p] = t.match(/(\d+):(\d+) (AM|PM)/); return ((h % 12) + (p === 'PM' ? 12 : 0)) * 60 + Number(m); };
 
 export default function NurseDashboard({ isIcu = false }) {
   const { user } = useAuth();
-  const [tasks, setTasks] = useState(NURSING_TASKS);
-  const [activeTab, setActiveTab] = useState('tasks'); // 'tasks' | 'patients' | 'clinical_notes' | 'hr'
-  const [allPatients, setAllPatients] = useState([]);
-  const [countsByPatient, setCountsByPatient] = useState({});
-  const [selectedChartPatientId, setSelectedChartPatientId] = useState('');
-  const [reviewModalPatient, setReviewModalPatient] = useState(null);
-  const [reviewModalMode, setReviewModalMode] = useState('VISIT_NOTE');
+  const { patients, counts, reload, write, modal } = useClinicalPatients();
+  const mine = useMyAttendance();
+  const [tab, setTab] = useState('tasks');
+  const [open, setOpen] = useState(null);
+  const base = useMemo(() => NURSING_TASKS.filter((t) => !isIcu || /ICU/.test(t.bed)).sort((a, b) => minutes(a.due) - minutes(b.due)), [isIcu]);
+  const [tasks, update] = useWorklist('ward', base);
+  const unit = isIcu ? 'Intensive Care Unit' : 'Ward B and step-down telemetry';
 
-  const loadPatientsAndCounts = async () => {
-    const unified = getUnifiedClinicalPatients();
-    setAllPatients(unified);
-    if (unified.length > 0 && !selectedChartPatientId) {
-      setSelectedChartPatientId(unified[0].id);
-    }
-    try {
-      const data = await clinicalReviewApi.list();
-      setCountsByPatient(data?.countsByPatient || {});
-    } catch {
-      // handled on child panel
-    }
-  };
-
-  useEffect(() => {
-    loadPatientsAndCounts();
-    window.addEventListener('kduracare:billing_data_updated', loadPatientsAndCounts);
-    return () => window.removeEventListener('kduracare:billing_data_updated', loadPatientsAndCounts);
-  }, []);
-
-  // Nurse sees unit/ward patients plus active IPD admissions
-  const wardPatients = allPatients.filter((p) => {
-    const w = String(p.ward || '').toLowerCase();
-    if (isIcu) return w.includes('icu');
-    return w.includes('ward') || w.includes('icu') || w.includes('deluxe') || w.includes('emergency') || w.includes('post-op');
-  });
-  const displayWardPatients = wardPatients.length > 0 ? wardPatients : allPatients;
-  const inlinePatient = allPatients.find((p) => p.id === selectedChartPatientId) || displayWardPatients[0] || null;
-
-  const toggleTaskStatus = (taskId) => {
-    setTasks(prev => prev.map(t => {
-      if (t.id === taskId) {
-        const nextStatus = t.status === 'Completed' ? 'Pending' : 'Completed';
-        toast.success(`Task ${t.id} marked as ${nextStatus}!`);
-        return { ...t, status: nextStatus };
-      }
-      return t;
-    }));
-  };
-
-  const completedCount = tasks.filter(t => t.status === 'Completed').length;
-  const pendingCount = tasks.length - completedCount;
+  const inWard = patients.filter((p) => (isIcu ? /icu/i : /ward|icu|deluxe|emergency|post-op/i).test(p.ward || ''));
+  const ward = inWard.length ? inWard : patients;
+  const done = tasks.filter((t) => t.status === 'Completed').length;
+  const left = tasks.length - done;
+  const next = tasks.find((t) => t.status !== 'Completed');
+  const patientOf = (t) => patients.find((p) => p.id === t.patientId) || { id: t.patientId, name: t.bed, wardBed: t.bed };
+  const doses = ward.flatMap((p) => p.medications || []);
 
   return (
-    <div className="space-y-6">
-      {/* Banner */}
-      <div className="glass-card p-6" style={{ background: 'transparent' }}>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-xs font-bold uppercase tracking-wider text-warn-ink bg-warn-soft border border-warn/35 px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
-                <Heart className="w-3.5 h-3.5" /> {isIcu ? 'ICU Clinical Care Unit' : 'Nursing Operations & Inpatient Care'}
-              </span>
-              <span className="text-xs font-mono text-ink-3">{user?.empId || 'KD-NUR-001'}</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-ink tracking-tight">
-              {user?.name || 'Mrs. Lakshmi Devi'}
-            </h1>
-            <p className="text-sm text-ink-2 mt-1">
-              Assigned Unit: <span className="text-warn-ink font-semibold">{isIcu ? 'Intensive Care Unit (ICU)' : 'Ward B & Step-down Telemetry'}</span>
-              <span className="mx-2 text-ink-2">•</span>
-              <span className="text-ink-3">Shift A (07:00 AM – 02:00 PM)</span>
-            </p>
-          </div>
+    <div className="space-y-5">
+      <DashboardHero title={unit} detail={`${user.title}, ${user.empId}`} shift={heroShift(mine.shift)} action={<PunchButton mine={mine} />}
+        stats={[
+          { label: 'Your patients', value: ward.length, note: isIcu ? 'Critical care beds' : 'Ward and step-down beds' },
+          { label: 'Doses to give', value: doses.filter((m) => m.status !== 'Completed').length, note: `${doses.length} on the charts` },
+          { label: 'Critical', value: ward.filter((p) => toneFor(p.condition) === 'crit').length, note: 'Watch closely', tone: 'crit' },
+          { label: 'Tasks left', value: left, note: `${done} of ${tasks.length} done`, tone: left ? 'warn' : 'ok' },
+        ]} />
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={() => setActiveTab('tasks')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                activeTab === 'tasks' ? 'bg-accent text-on-accent' : 'bg-well text-ink-2'
-              }`}
-            >
-              Today's Care Tasks
-            </button>
-            <button
-              onClick={() => setActiveTab('patients')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                activeTab === 'patients' ? 'bg-accent text-on-accent' : 'bg-well text-ink-2'
-              }`}
-            >
-              Assigned Patients ({displayWardPatients.length})
-            </button>
-            <button
-              onClick={() => setActiveTab('clinical_notes')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                activeTab === 'clinical_notes' ? 'bg-accent text-on-accent' : 'bg-well text-ink-2'
-              }`}
-            >
-              <FileText className="w-3.5 h-3.5" /> Visit Notes & Rx Docs
-            </button>
-            <button
-              onClick={() => setActiveTab('hr')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                activeTab === 'hr' ? 'bg-accent text-on-accent' : 'bg-well text-ink-2'
-              }`}
-            >
-              Nurse Self-Service
-            </button>
-          </div>
-        </div>
-
-        {/* 4 Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6 pt-5 border-t border-line">
-          <div className="bg-well rounded-xl p-3.5 border border-line">
-            <p className="text-xs text-ink-3">Assigned Inpatients</p>
-            <p className="text-2xl font-bold text-warn-ink mt-0.5">{displayWardPatients.length}</p>
-            <p className="text-[11px] text-ink-3 mt-0.5">{isIcu ? 'Critical Care Beds' : 'Ward B Beds'}</p>
-          </div>
-          <div className="bg-well rounded-xl p-3.5 border border-line">
-            <p className="text-xs text-ink-3">Medication Doses</p>
-            <p className="text-2xl font-bold text-ok-ink mt-0.5">8</p>
-            <p className="text-[11px] text-ink-3 mt-0.5">Scheduled on Shift A</p>
-          </div>
-          <div className="bg-well rounded-xl p-3.5 border border-line">
-            <p className="text-xs text-ink-3">Vitals Checks Due</p>
-            <p className="text-2xl font-bold text-info-ink mt-0.5">4</p>
-            <p className="text-[11px] text-info-ink mt-0.5">q4h telemetry logs</p>
-          </div>
-          <div className="bg-well rounded-xl p-3.5 border border-line">
-            <p className="text-xs text-ink-3">Pending Tasks</p>
-            <p className="text-2xl font-bold text-crit-ink mt-0.5">{pendingCount}</p>
-            <p className="text-[11px] text-crit-ink mt-0.5">Action required</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Tab: Tasks */}
-      {activeTab === 'tasks' && (
-        <div className="glass-card p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-ink flex items-center gap-2">
-              <Pill className="w-5 h-5 text-warn-ink" />
-              Medication & Nursing Care Tasks
-            </h2>
-            <span className="text-xs text-ink-3">
-              {completedCount} Completed / {tasks.length} Total
-            </span>
-          </div>
-
-          <div className="space-y-3">
-            {tasks.map(task => {
-              const isDone = task.status === 'Completed';
-              return (
-                <div
-                  key={task.id}
-                  className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${
-                    isDone ? 'bg-ok-soft border-ok/35 opacity-80' : 'bg-well border-line'
-                  }`}
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono font-bold text-warn-ink">{task.id}</span>
-                      <span className="text-xs font-semibold text-ink-2">{task.bed}</span>
-                      <span className="text-[10px] px-2 py-0.5 rounded bg-well text-ink-2">{task.type}</span>
-                    </div>
-                    <p className={`text-sm font-semibold ${isDone ? 'line-through text-ink-3' : 'text-ink'}`}>
-                      {task.task}
-                    </p>
-                    <p className="text-xs text-ink-3">Due at {task.due} • Nurse: {task.nurse}</p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const targetPt = allPatients.find((p) => p.id === task.patientId) || {
-                          id: task.patientId,
-                          name: task.bed,
-                          wardBed: task.bed,
-                        };
-                        setReviewModalMode('VISIT_NOTE');
-                        setReviewModalPatient(targetPt);
-                      }}
-                      className="px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 bg-well hover:bg-well text-accent-ink border border-line transition-all"
-                    >
-                      <FileText className="w-3.5 h-3.5" /> Visit Note / Rx Doc
-                    </button>
-                    <button
-                      onClick={() => toggleTaskStatus(task.id)}
-                      className={`px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
-                        isDone
-                          ? 'bg-ok-soft text-ok-ink border border-ok/35'
-                          : 'bg-accent hover:bg-accent text-on-accent'
-                      }`}
-                    >
-                      <Check className="w-4 h-4" />
-                      {isDone ? 'Completed' : 'Mark Administered'}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Tab: Patients in Ward */}
-      {activeTab === 'patients' && (
-        <div className="glass-card p-6 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h2 className="text-lg font-bold text-ink">Inpatients in {isIcu ? 'ICU Unit' : 'Ward B & Active IPD'}</h2>
-              <p className="text-xs text-ink-3">
-                Add Prescription / Medical Dose docs or images for patient review, or maintain Nurse bedside visit notes (Doc, Image & Text).
-              </p>
-            </div>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-well text-ink-2 font-semibold border-b border-line">
-                <tr>
-                  <th className="p-3">Ward / Bed</th>
-                  <th className="p-3">Patient</th>
-                  <th className="p-3">Diagnosis</th>
-                  <th className="p-3">Attending Doctor</th>
-                  <th className="p-3">Next Med Due</th>
-                  <th className="p-3">Vitals</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3">Notes & Rx Docs</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line text-ink-2">
-                {displayWardPatients.map(pt => {
-                  const stats = countsByPatient[pt.id];
+      <Tabs value={tab} onChange={setTab} label="Nursing workspace" tabs={[
+        { id: 'tasks', label: 'Care tasks', icon: PillIcon, count: left },
+        { id: 'patients', label: 'Assigned patients', icon: BedDouble, count: ward.length },
+        { id: 'clinical_notes', label: 'Visit notes and Rx', icon: FileText },
+        { id: 'hr', label: 'My work details', icon: UserCheck },
+      ]} />
+      <TabPanel value={tab}>
+        {tab === 'tasks' && (
+          <div className="grid items-start gap-5 lg:grid-cols-[1fr_21rem]">
+            <Card title="Medication and care" description="In the order they are due. Everyone on the ward sees what is done." flush>
+              <ol className="divide-y divide-line">
+                {tasks.map((t) => {
+                  const complete = t.status === 'Completed';
                   return (
-                  <tr key={pt.id} className="hover:bg-well-2">
-                    <td className="p-3 font-mono font-bold text-warn-ink">{pt.wardBed || pt.bed}</td>
-                    <td className="p-3 font-semibold text-ink">
-                      {pt.name} ({pt.age || '—'}/{pt.gender || '—'})
-                      {stats && stats.total > 0 && (
-                        <span className="ml-2 inline-block px-1.5 py-0.5 rounded bg-ok-soft text-ok-ink text-[10px] font-mono">
-                          {stats.total} Logs
-                        </span>
-                      )}
-                    </td>
-                    <td className="p-3 max-w-[200px] truncate">{pt.diagnosis}</td>
-                    <td className="p-3 text-info-ink">{pt.doctorName}</td>
-                    <td className="p-3 font-mono text-ok-ink">{pt.medications?.[0]?.time || 'Scheduled'}</td>
-                    <td className="p-3 font-mono text-ink">
-                      {pt.vitals ? `SpO2: ${pt.vitals.spo2} | BP: ${pt.vitals.bp}` : 'Record in Visit Note'}
-                    </td>
-                    <td className="p-3">
-                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                        pt.condition === 'Critical' ? 'bg-crit-soft text-crit-ink border-crit/35 animate-pulse' : 'bg-ok-soft text-ok-ink border-ok/35'
-                      }`}>
-                        {pt.condition}
+                    <li key={t.id} className={cn('flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-4 transition-colors sm:px-6', t === next && 'bg-accent-soft')}>
+                      <span className={cn('w-24 shrink-0 whitespace-nowrap text-lg font-semibold tabular-nums', complete && 'text-ink-2')}>{t.due.replace(/^0/, '')}</span>
+                      <span className="min-w-0 flex-1 basis-56">
+                        <span className={cn('block font-semibold', complete && 'text-ink-2 line-through decoration-ink-3')}>{t.task}</span>
+                        <span className="block text-sm text-ink-2">{patientOf(t).name}, {t.bed}</span>
+                        <span className="block text-xs text-ink-2">{t.type}, {t.id}. {complete && t.doneBy ? `Done by ${t.doneBy}` : t.nurse}</span>
                       </span>
-                    </td>
-                    <td className="p-3">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setReviewModalMode('PRESCRIPTION_DOSES');
-                            setReviewModalPatient(pt);
-                          }}
-                          className="px-2.5 py-1.5 rounded-lg bg-accent hover:bg-accent text-on-accent text-xs font-semibold flex items-center gap-1"
-                        >
-                          <Pill className="w-3.5 h-3.5" /> Rx / Doses
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setReviewModalMode('VISIT_NOTE');
-                            setReviewModalPatient(pt);
-                          }}
-                          className="px-2.5 py-1.5 rounded-lg bg-well hover:bg-well text-accent-ink border border-line text-xs font-semibold flex items-center gap-1"
-                        >
-                          <FileText className="w-3.5 h-3.5" /> Visit Note
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                      <button type="button" onClick={() => write(patientOf(t), 'VISIT_NOTE')} className="btn-ghost btn-sm"><FileText className="h-4 w-4" aria-hidden />Note or Rx</button>
+                      <button type="button" onClick={() => update(t, { status: complete ? 'Pending' : 'Completed' })} className={cn('min-w-36', complete ? 'btn-ghost' : t === next ? 'btn-primary' : 'btn-secondary')}>
+                        {complete ? <><Undo2 className="h-4 w-4" aria-hidden />Undo</> : <><Check className="h-4 w-4" aria-hidden />{t.type === 'Medication' ? 'Mark given' : 'Mark done'}</>}
+                      </button>
+                    </li>
                   );
                 })}
-              </tbody>
-            </table>
+              </ol>
+              {!tasks.length && <EmptyState icon={Check} title="No tasks right now" />}
+            </Card>
+            <Card title="This shift">
+              <div className="flex flex-col items-center gap-5 text-center">
+                <Ring size={168} stroke={13} value={tasks.length ? (done / tasks.length) * 100 : 0} tone={left ? 'accent' : 'ok'} label={`${done} of ${tasks.length} tasks done`}>
+                  <span className="text-4xl font-semibold leading-none tabular-nums">{done}</span><span className="mt-1.5 text-sm text-ink-2">of {tasks.length} done</span>
+                </Ring>
+                <p className="text-ink-2">{next ? <>Next at <strong className="font-semibold text-ink">{next.due.replace(/^0/, '')}</strong> for {patientOf(next).name}</> : 'Everything on your list is done.'}</p>
+              </div>
+              <ul className="mt-6 divide-y divide-line border-t border-line">
+                {ward.filter((p) => p.vitals).slice(0, 5).map((p) => (
+                  <li key={p.id}><button type="button" onClick={() => setOpen(p)} className="flex min-h-14 w-full items-center gap-3 py-2 text-left text-sm hover:text-accent-ink"><HeartPulse className="h-4 w-4 shrink-0 text-ink-3" aria-hidden /><span className="min-w-0 flex-1"><span className="block truncate font-medium">{p.name}</span><span className="block text-xs text-ink-2 tabular-nums">SpO₂ {p.vitals.spo2}, BP {p.vitals.bp}</span></span><Pill>{p.condition}</Pill></button></li>
+                ))}
+              </ul>
+            </Card>
           </div>
-        </div>
-      )}
-
-      {/* Tab: Inline Patient Visit Notes & Rx Documents */}
-      {activeTab === 'clinical_notes' && (
-        <div className="glass-card p-6 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line pb-3">
-            <div>
-              <h2 className="text-lg font-bold text-ink flex items-center gap-2">
-                <FileText className="w-5 h-5 text-warn-ink" />
-                Nurse Visit Notes, Prescriptions & Dose Documents
-              </h2>
-              <p className="text-xs text-ink-3">
-                Upload prescription or medical dose documents and images for patient review, and maintain nursing visit notes using Documents, Images, and Text.
-              </p>
-            </div>
-            <select
-              value={inlinePatient?.id || ''}
-              onChange={(e) => setSelectedChartPatientId(e.target.value)}
-              className="rounded-xl border border-line bg-surface px-3 py-2 text-xs font-bold text-ink-2"
-            >
-              {allPatients.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.id} — {p.name} ({p.wardBed || p.ward})
-                </option>
-              ))}
-            </select>
-          </div>
-          {inlinePatient && (
-            <PatientClinicalReviewPanel
-              patient={inlinePatient}
-              initialMode="VISIT_NOTE"
-              onSaved={loadPatientsAndCounts}
-            />
-          )}
-        </div>
-      )}
-
-      {/* Tab: Nurse HR */}
-      {activeTab === 'hr' && (
-        <div className="glass-card p-6 space-y-4">
-          <h2 className="text-lg font-bold text-ink">Nurse Personal Self-Service</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="p-4 rounded-xl bg-well border border-line">
-              <p className="text-xs text-ink-3">Attendance This Month</p>
-              <p className="text-xl font-bold text-ink mt-1">24 Days Worked</p>
-              <p className="text-xs text-ok-ink mt-1">Punch In: 06:54 AM</p>
-            </div>
-            <div className="p-4 rounded-xl bg-well border border-line">
-              <p className="text-xs text-ink-3">Leave Balance</p>
-              <p className="text-xl font-bold text-ink mt-1">9 Days Available</p>
-              <p className="text-xs text-ink-3 mt-1">CL: 4 | SL: 5</p>
-            </div>
-            <div className="p-4 rounded-xl bg-well border border-line">
-              <p className="text-xs text-ink-3">Next Shift</p>
-              <p className="text-xl font-bold text-warn-ink mt-1">Tomorrow 07:00 AM</p>
-              <p className="text-xs text-ink-3 mt-1">Shift A (Morning)</p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Patient Review / Visit Note / Rx Docs Modal */}
-      <PatientClinicalReviewModal
-        isOpen={Boolean(reviewModalPatient)}
-        onClose={() => setReviewModalPatient(null)}
-        patient={reviewModalPatient}
-        initialMode={reviewModalMode}
-        onSaved={loadPatientsAndCounts}
-      />
+        )}
+        {tab === 'patients' && <Card title={isIcu ? 'Patients in intensive care' : 'Patients on your wards'} description="Open a patient for vitals, medication and history." flush><PatientList patients={ward} counts={counts} onOpen={setOpen} onWrite={write} /></Card>}
+        {tab === 'clinical_notes' && <NotesTab patients={patients} first={ward[0]} mode="VISIT_NOTE" onSaved={reload} />}
+        {tab === 'hr' && <MyWork mine={mine} />}
+      </TabPanel>
+      {open && <PatientChart patient={open} onClose={() => setOpen(null)} onSaved={reload} />}
+      {modal}
     </div>
   );
 }

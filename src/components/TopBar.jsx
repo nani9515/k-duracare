@@ -54,8 +54,8 @@ function Personas({ close }) {
   const [query, setQuery] = useState('');
   const matches = DEMO_USERS.filter((u) => `${u.role} ${u.name} ${u.dept}`.toLowerCase().includes(query.toLowerCase()));
 
-  const choose = (demo) => {
-    switchRole(demo.role);
+  const choose = async (demo) => {
+    if (!(await switchRole(demo.role))) { toast.error('Could not switch role. Please try again.'); return; }
     close();
     navigate('/dashboard');
     toast.success(`Now viewing as ${demo.role}`);

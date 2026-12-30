@@ -180,8 +180,8 @@ export const HOSPITAL_ZONE_HEATMAP = [
 export const IDLE_EVENTS_LOG = [
   {
     id: 'IDL-001',
-    empId: 'KD-EMP-0015',
-    name: 'Suresh Yadav',
+    empId: 'KD-EMP-0014',
+    name: 'Mr. Krishna Murthy',
     dept: 'Housekeeping',
     role: 'Floor Sweeper',
     zone: '2nd Floor Service Corridor',
@@ -195,8 +195,8 @@ export const IDLE_EVENTS_LOG = [
   },
   {
     id: 'IDL-002',
-    empId: 'KD-EMP-0008',
-    name: 'Meena Yadav',
+    empId: 'KD-EMP-0013',
+    name: 'Mrs. Kamalamma',
     dept: 'Housekeeping',
     role: 'Ward Aayah',
     zone: 'Ward 2 Bedside 8',
@@ -210,8 +210,8 @@ export const IDLE_EVENTS_LOG = [
   },
   {
     id: 'IDL-003',
-    empId: 'KD-EMP-0022',
-    name: 'Arun Varma',
+    empId: 'KD-EMP-0134',
+    name: 'Kumar Nair',
     dept: 'OPD',
     role: 'OPD Assistant',
     zone: 'Registration Waiting Area',
@@ -240,7 +240,7 @@ export const POSSIBLE_GROUP_INTERACTIONS = [
     camera: 'CAM-OPD-02',
     zone: 'OPD Staff Corridor',
     count: 3,
-    participants: ['KD-EMP-0012 (Padma Pillai)', 'KD-EMP-0018 (Swathi Goud)', 'KD-EMP-0025 (Kiran Raju)'],
+    participants: ['KD-EMP-0012 (Dr. K. B. Chowdary)', 'KD-EMP-0018 (Dr. Rajesh Kumar)', 'KD-EMP-0025 (Sudha Prasad)'],
     startTime: '10:14 AM',
     duration: '8m 32s',
     orientation: 'Facing in triangle / stationary proximity',
@@ -253,7 +253,7 @@ export const POSSIBLE_GROUP_INTERACTIONS = [
     camera: 'CAM-RECEPT-01',
     zone: 'Front Desk Side Lobby',
     count: 2,
-    participants: ['KD-EMP-0004 (Priya Sharma)', 'KD-EMP-0019 (Prasad Swamy)'],
+    participants: ['KD-EMP-0004 (Mr. Venkat Kumar)', 'KD-EMP-0019 (Mrs. Subhashini Rao)'],
     startTime: '11:02 AM',
     duration: '4m 10s',
     orientation: 'Over-the-counter handover document review',
@@ -266,7 +266,7 @@ export const POSSIBLE_GROUP_INTERACTIONS = [
     camera: 'CAM-ICU-03',
     zone: 'ICU Transition Bay',
     count: 2,
-    participants: ['KD-EMP-0001 (Ramesh Reddy)', 'KD-EMP-0006 (Kavitha Nair)'],
+    participants: ['KD-EMP-0001 (Dr. Ramesh Babu)', 'KD-EMP-0006 (Mr. Ravi Teja)'],
     startTime: '08:45 AM',
     duration: '3m 50s',
     orientation: 'Handover report exchange',
@@ -277,8 +277,8 @@ export const POSSIBLE_GROUP_INTERACTIONS = [
 ];
 
 export const EMPLOYEE_ACTIVITY_360 = {
-  employeeId: 'KD-EMP-0001',
-  name: 'Ramesh Reddy',
+  employeeId: 'KD-EMP-0028',
+  name: 'Jyothi Chary',
   department: 'ICU',
   designation: 'Staff Nurse Grade-1',
   shift: 'Morning Shift (07:00 – 14:00)',

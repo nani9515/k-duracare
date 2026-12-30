@@ -1,588 +1,301 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useRouteTab } from '../components/ui/extras';
-import { createStore } from '../utils/store';
-import { Clock, Users, Plus, Edit3, Save, X, ChevronLeft, ChevronRight, Calendar, Search, Sliders, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, Clock, Moon, Pencil, Plus, Sliders, Sunrise, Trash2, Undo2, Users } from 'lucide-react';
 import { toast } from 'react-hot-toast';
-import { employees } from '../data/employees';
-import PageBreadcrumb from '../components/common/PageBreadcrumb';
-import Badge from '../components/ui/badge/Badge';
-import Button from '../components/ui/button/Button';
 import { useAuth } from '../context/AuthContext';
-import { useHospitalConfig } from '../context/HospitalConfigContext';
+import { getAllEmployees } from '../services/employeeService';
 import { faceAttendanceApi } from '../services/faceAttendanceApi';
+import { OFF, clockText, dayText, loadShifts, nowMinutes, plannedShift, roster, staffing, toMinutes, useMyAttendance, useShiftPatterns, useTick, weekDays } from '../data/live';
+import { isoDay } from '../utils/time';
+import PageBreadcrumb from '../components/common/PageBreadcrumb';
+import { MyShifts } from '../components/selfservice';
+import { AnimatedNumber, Avatar, Card, EmptyState, Field, Meter, Modal, Segmented, TabPanel, Tabs } from '../components/ui';
+import { Pick, SearchBox, ShiftChip, shiftShort, shiftSoft, usePager, useRouteTab } from '../components/ui/extras';
+import { cn } from '@/utils';
 
-const SHIFTS = [
-  { id: 'A', name: 'Morning Shift', code: 'Shift A', start: '06:00', end: '14:00', color: '#f59e0b', staff: 128 },
-  { id: 'B', name: 'Evening Shift', code: 'Shift B', start: '14:00', end: '22:00', color: '#4E686B', staff: 96 },
-  { id: 'C', name: 'Night Shift',   code: 'Shift C', start: '22:00', end: '06:00', color: '#14313A', staff: 64 },
-  { id: 'G', name: 'General Shift', code: 'General', start: '09:00', end: '17:00', color: '#10b981', staff: 42 },
-];
+const PATHS = { overview: '/shifts', roster: '/shifts/roster', coverage: '/shifts/coverage' };
+const spans = (s) => { const a = toMinutes(s.start); const b = toMinutes(s.end); return b > a ? [[a, b]] : [[a, 1440], [0, b]]; };
+const isOn = (s, m) => spans(s).some(([a, b]) => m >= a && m < b);
+const hours = (s) => { const n = (toMinutes(s.end) - toMinutes(s.start) + 1440) % 1440; return n % 60 ? (n / 60).toFixed(1) : n / 60; };
+const atText = (m) => clockText(`${Math.floor(m / 60) % 24}:${m % 60}`);
+const people = (n) => `${n} ${n === 1 ? 'person' : 'people'}`;
 
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const DEPT_COVERAGE = [
-  { dept: 'ICU',          A: 14, B: 12, C: 10, G: 0  },
-  { dept: 'OPD',          A: 20, B: 16, C: 4,  G: 8  },
-  { dept: 'OT',           A: 8,  B: 6,  C: 4,  G: 2  },
-  { dept: 'Nursing Wards',A: 22, B: 18, C: 14, G: 0  },
-  { dept: 'Laboratory',   A: 6,  B: 4,  C: 2,  G: 4  },
-  { dept: 'Reception',    A: 4,  B: 3,  C: 0,  G: 4  },
-  { dept: 'Housekeeping', A: 10, B: 8,  C: 6,  G: 4  },
-  { dept: 'Security',     A: 8,  B: 8,  C: 8,  G: 4  },
-];
+/** Who is planned on each shift for a day: { shiftId: [employees] }. */
+function planFor(staff, day, changes) {
+  const plan = {};
+  staff.forEach((e) => { (plan[plannedShift(e.id, e.shift, day, changes)] ??= []).push(e); });
+  return plan;
+}
 
-const generateRoster = () => {
-  return employees.slice(0, 40).map(emp => ({
-    ...emp,
-    schedule: DAYS.map(() => {
-      const roll = Math.random();
-      if (roll < 0.1) return 'Off';
-      const s = SHIFTS[Math.floor(Math.random() * SHIFTS.length)];
-      return s.id;
-    }),
-  }));
-};
-const ROSTER = generateRoster();
-
-// Head count per shift. The server has no columns for it yet, so it is kept in this browser.
-const staffing = createStore('kd_shift_staffing', {});
-const TAB_PATHS = { overview: '/shifts', roster: '/shifts/roster', coverage: '/shifts/coverage' };
-
-function ShiftCard({ shift, plan, onClick, onDelete }) {
-  const assigned = shift.staff + (plan?.members?.length || 0);
+function ShiftForm({ shift, plan, onClose, onSave }) {
+  const [members, setMembers] = useState([]);
+  const [q, setQ] = useState('');
+  const [color, setColor] = useState(shift.color);
+  const [times, setTimes] = useState({ start: shift.start, end: shift.end });
+  const [busy, setBusy] = useState(false);
+  const staff = getAllEmployees();
+  const matches = staff.filter((e) => `${e.name} ${e.department} ${e.id}`.toLowerCase().includes(q.toLowerCase())).slice(0, 40);
+  const toggle = (id) => setMembers((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]));
+  const overnight = toMinutes(times.end) <= toMinutes(times.start);
+  const submit = async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.currentTarget));
+    setBusy(true);
+    await onSave({
+      shift_id: shift.shift_id, code: f.code.trim() || f.name.trim(), name: f.name.trim(), start_time: times.start, end_time: times.end, crosses_midnight: overnight,
+      grace_minutes: Number(f.grace), overtime_threshold_minutes: Number(f.overtime), color,
+    }, Number(f.needed) || 0, members);
+    setBusy(false);
+  };
+  const time = (key) => ({ type: 'time', required: true, value: times[key], onChange: (e) => setTimes((t) => ({ ...t, [key]: e.target.value })), className: 'input-field' });
   return (
-    <div
-      className="group relative cursor-pointer rounded-2xl border border-line bg-surface p-5 shadow-theme-xs transition-all hover:border-accent hover:shadow-theme-md"
-      onClick={() => onClick(shift)}
-    >
-      <div
-        className="absolute top-0 left-0 right-0 h-1 rounded-t-2xl"
-        style={{ backgroundColor: shift.color }}
-      />
-      <div className="flex items-center justify-between mb-3">
-        <div
-          className="flex h-11 w-11 items-center justify-center rounded-xl"
-          style={{ backgroundColor: `${shift.color}15`, color: shift.color }}
-        >
-          <Clock className="w-5 h-5" />
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="font-mono text-2xl font-bold tracking-tight" style={{ color: `color-mix(in oklch, ${shift.color} 45%, var(--ink))` }}>
-            {assigned}
-          </span>
-          {onDelete && (
-            <button type="button" aria-label={`Delete ${shift.name}`} title="Delete shift" className="icon-btn text-crit-ink" onClick={(e) => { e.stopPropagation(); onDelete(shift); }}>
-              <Trash2 className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-      </div>
-      <h3 className="text-base font-bold text-ink mb-0.5">{shift.name}</h3>
-      <p className="font-mono text-xs text-ink-2">
-        {shift.start} — {shift.end}
-      </p>
-      {plan?.needed > 0 && <p className="mt-1 text-xs font-semibold">{assigned} of {plan.needed} employees needed</p>}
-
-      <div className="mt-4 h-1.5 w-full rounded-full bg-well-2 overflow-hidden">
-        <div
-          className="h-full rounded-full"
-          style={{ width: `${Math.min(100, (assigned / 330) * 100)}%`, backgroundColor: shift.color }}
-        />
-      </div>
-      <div className="mt-2 flex items-center justify-between text-[11px] text-ink-2">
-        <span>Workforce Share</span>
-        <span className="font-mono font-semibold text-ink">{Math.round((assigned / 330) * 100)}%</span>
-      </div>
-    </div>
+    <Modal open onClose={onClose} icon={Clock} title={shift.shift_id ? `Edit ${shift.name}` : 'Add a shift'} description="Check-in, late marks and overtime follow these times."
+      footer={<><button type="button" className="btn-secondary" onClick={onClose}>Cancel</button><button type="submit" form="shift-form" disabled={busy} className="btn-primary">{busy ? 'Saving' : 'Save shift'}</button></>}>
+      <form id="shift-form" className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
+        <Field label="Name" required><input name="name" required defaultValue={shift.name} placeholder="Weekend Shift" className="input-field" /></Field>
+        <Field label="Short code" hint={shift.shift_id ? 'Fixed, because rosters use it.' : 'Shown on the roster.'}><input name="code" maxLength={12} readOnly={Boolean(shift.shift_id)} defaultValue={shift.code} placeholder="WKND" className="input-field" /></Field>
+        <Field label="Starts"><input {...time('start')} /></Field>
+        <Field label="Ends" hint={overnight ? 'Ends the next morning. Check-out counts for the day it started.' : undefined}><input {...time('end')} /></Field>
+        <Field label="Grace time, minutes"><input type="number" name="grace" min="0" max="120" required defaultValue={shift.grace_minutes} className="input-field" /></Field>
+        <Field label="Overtime starts after, minutes"><input type="number" name="overtime" min="0" max="240" required defaultValue={shift.overtime_threshold_minutes} className="input-field" /></Field>
+        <Field label="Employees needed"><input type="number" name="needed" min="0" max="500" defaultValue={plan?.needed || ''} className="input-field" /></Field>
+        <Field label="Colour"><span className="flex items-center gap-3"><input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-11 w-16 cursor-pointer rounded-xl border border-line bg-raised p-1" /><span className="rounded-xl px-3 py-2 text-sm font-semibold" style={shiftSoft({ color })}>How it looks</span></span></Field>
+        <fieldset className="sm:col-span-2">
+          <legend className="input-label">Put employees on this shift ({members.length} chosen)</legend>
+          <SearchBox label="Find an employee" placeholder="Name, department or ID" value={q} onChange={setQ} />
+          <ul className="custom-scrollbar mt-2 max-h-52 divide-y divide-line overflow-y-auto rounded-2xl border border-line">
+            {matches.map((e) => <li key={e.id}><label className="flex min-h-11 cursor-pointer items-center gap-3 px-3.5 py-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-[var(--accent)]" checked={members.includes(e.id)} onChange={() => toggle(e.id)} /><span className="min-w-0 flex-1"><span className="block truncate font-medium">{e.name}</span><span className="block text-xs text-ink-2">{e.department}, {e.id}. Usually {e.shift.toLowerCase()}</span></span></label></li>)}
+            {!matches.length && <li className="px-3.5 py-4 text-sm text-ink-2">No one matches.</li>}
+          </ul>
+          <p className="mt-2 text-sm text-ink-2">Their working days for the next two weeks move to this shift, starting tomorrow.</p>
+        </fieldset>
+      </form>
+    </Modal>
   );
 }
 
-function EditShiftModal({ shift, plan, onClose, onSave }) {
-  const [needed, setNeeded] = useState(plan?.needed || '');
-  const [members, setMembers] = useState(plan?.members || []);
-  const [who, setWho] = useState('');
-  const matches = employees.filter((e) => `${e.name} ${e.department} ${e.id}`.toLowerCase().includes(who.toLowerCase())).slice(0, 40);
-  const [form, setForm] = useState({
-    shift_id: shift?.shift_id || '',
-    code: shift?.code || '',
-    name: shift?.name || '',
-    start: shift?.start || '09:00',
-    end: shift?.end || '17:00',
-    crosses_midnight: Boolean(shift?.crosses_midnight),
-    grace_minutes: Number(shift?.grace_minutes ?? 15),
-    overtime_threshold_minutes: Number(shift?.overtime_threshold_minutes ?? 30),
-    color: shift?.color || '#14313A',
-  });
+function Overview({ shifts, today, needs, onEdit, onDelete }) {
+  useTick(30000);
+  const [scrub, setScrub] = useState(null);
+  const now = nowMinutes();
+  const at = scrub ?? now;
+  const on = shifts.filter((s) => isOn(s, at));
+  const planned = (s) => today[s.id]?.length || 0;
+  const total = shifts.reduce((n, s) => n + planned(s), 0) || 1;
+  const x = (m) => `calc(7rem + (100% - 8rem) * ${m / 1440})`;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-xs">
-      <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-line bg-surface p-6 shadow-theme-xl" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between pb-4 mb-4 border-b border-line">
-          <h3 className="text-base font-bold text-ink">
-            {shift?.shift_id ? `Edit ${shift.name}` : 'Create New Hospital Shift'}
-          </h3>
-          <button onClick={onClose} className="text-ink-3 hover:text-ink-2">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-        <div className="space-y-3.5">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-ink mb-1">Shift Code</label>
-              <input
-                className="tail-input text-xs"
-                placeholder="e.g. Shift D"
-                value={form.code}
-                onChange={e => setForm(p => ({ ...p, code: e.target.value }))}
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-ink mb-1">Display Color</label>
-              <input
-                type="color"
-                className="h-9 w-full rounded-lg border border-line p-1"
-                value={form.color}
-                onChange={e => setForm(p => ({ ...p, color: e.target.value }))}
-              />
-            </div>
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-ink mb-1">Shift Display Name</label>
-            <input
-              className="tail-input text-xs"
-              value={form.name}
-              onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-ink mb-1">Start Time</label>
-              <input
-                type="time"
-                className="tail-input text-xs"
-                value={form.start}
-                onChange={e => setForm(p => ({ ...p, start: e.target.value }))}
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-ink mb-1">End Time</label>
-              <input
-                type="time"
-                className="tail-input text-xs"
-                value={form.end}
-                onChange={e => setForm(p => ({ ...p, end: e.target.value }))}
-              />
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-ink mb-1">Grace Period (mins)</label>
-              <input
-                type="number"
-                className="tail-input text-xs"
-                value={form.grace_minutes}
-                onChange={e => setForm(p => ({ ...p, grace_minutes: Number(e.target.value) }))}
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-ink mb-1">OT Threshold (mins)</label>
-              <input
-                type="number"
-                className="tail-input text-xs"
-                value={form.overtime_threshold_minutes}
-                onChange={e => setForm(p => ({ ...p, overtime_threshold_minutes: Number(e.target.value) }))}
-              />
-            </div>
-          </div>
-          <label className="flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer">
-            <input
-              type="checkbox"
-              checked={form.crosses_midnight}
-              onChange={e => setForm(p => ({ ...p, crosses_midnight: e.target.checked }))}
-              className="h-4 w-4 accent-[#14313A]"
-            />
-            Cross-Midnight Night Shift (anchors check-out to start date)
-          </label>
-          <label className="block text-xs font-semibold">
-            Employees needed per shift
-            <input type="number" min="0" max="500" className="tail-input mt-1 text-xs" value={needed} onChange={(e) => setNeeded(e.target.value)} />
-          </label>
-          <fieldset>
-            <legend className="mb-1 text-xs font-semibold">Add employees to this shift ({members.length} added)</legend>
-            <input type="search" aria-label="Find an employee" placeholder="Name, department or ID" className="tail-input text-xs" value={who} onChange={(e) => setWho(e.target.value)} />
-            <ul className="custom-scrollbar mt-2 max-h-36 divide-y divide-line overflow-y-auto rounded-xl border border-line">
-              {matches.map((e) => (
-                <li key={e.id}><label className="flex cursor-pointer items-center gap-2.5 px-3 py-2 text-xs"><input type="checkbox" checked={members.includes(e.id)} onChange={() => setMembers((m) => (m.includes(e.id) ? m.filter((x) => x !== e.id) : [...m, e.id]))} /><span>{e.name}, {e.department}</span></label></li>
+    <div className="space-y-5">
+      <Card title="Around the clock" description="Drag across the day to see who is planned at any hour"
+        action={scrub !== null && <button type="button" className="btn-ghost btn-sm" onClick={() => setScrub(null)}><Undo2 className="h-4 w-4" aria-hidden />Back to now</button>}>
+        <p className="mb-5 flex flex-wrap items-baseline gap-x-3" aria-live="polite">
+          <span className="text-3xl font-semibold tracking-tight tabular-nums">{atText(at)}</span>
+          <span className="text-ink-2">{on.length ? `${people(on.reduce((n, s) => n + planned(s), 0))} planned on ${on.map((s) => s.name).join(', ')}` : 'No shift is running at this hour'}</span>
+        </p>
+        <div className="custom-scrollbar overflow-x-auto pb-1">
+          <div className="relative min-w-[42rem] pb-7 pt-3">
+            {[0, 3, 6, 9, 12, 15, 18, 21, 24].map((h) => <span key={h} className="absolute bottom-0 top-0 border-l border-line" style={{ left: x(h * 60) }} aria-hidden><span className="absolute bottom-0 -translate-x-1/2 text-xs tabular-nums text-ink-2">{String(h).padStart(2, '0')}</span></span>)}
+            <ul className="space-y-2.5">
+              {shifts.map((s) => (
+                <li key={s.id} className="flex items-center">
+                  <span className="w-28 shrink-0 truncate pr-3 text-sm font-semibold">{s.name}</span>
+                  <span className="relative mr-4 h-11 flex-1">
+                    {spans(s).map(([a, b]) => <span key={a} className={cn('absolute inset-y-0 flex items-center overflow-hidden rounded-2xl px-3.5 text-sm font-semibold tabular-nums transition-opacity duration-300', !isOn(s, at) && 'opacity-45')} style={{ ...shiftSoft(s), left: `${(a / 1440) * 100}%`, width: `${((b - a) / 1440) * 100}%`, boxShadow: `inset 0 0 0 1px color-mix(in oklch, ${s.color} 40%, transparent)` }}>{(a > 0 || spans(s).length === 1) && <span className="truncate">{s.start} to {s.end}</span>}</span>)}
+                  </span>
+                </li>
               ))}
-              {!matches.length && <li className="px-3 py-3 text-xs">No one matches.</li>}
             </ul>
-          </fieldset>
-          <div className="flex justify-end gap-2 pt-2 border-t border-line">
-            <Button variant="outline" size="sm" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              startIcon={<Save className="w-3.5 h-3.5" />}
-              onClick={async () => {
-                await onSave({ ...shift, ...form }, { needed: Number(needed) || 0, members });
-                onClose();
-              }}
-            >
-              Save Shift to FRS DB
-            </Button>
+            <span className="pointer-events-none absolute bottom-6 top-0 w-0.5 rounded-full bg-ink" style={{ left: x(at) }} aria-hidden><span className="absolute -top-1 left-1/2 h-3.5 w-3.5 -translate-x-1/2 rounded-full border-2 border-raised bg-ink" /></span>
+            <input type="range" min="0" max="1439" step="15" value={at} onChange={(e) => setScrub(Number(e.target.value))} aria-label="Time of day" aria-valuetext={atText(at)} className="absolute inset-y-0 cursor-ew-resize opacity-0" style={{ left: '7rem', width: 'calc(100% - 8rem)' }} />
           </div>
         </div>
-      </div>
+      </Card>
+      <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {shifts.map((s) => {
+          const need = needs[s.id]?.needed; const n = planned(s); const active = isOn(s, now); const Icon = spans(s).length > 1 ? Moon : toMinutes(s.start) < 600 ? Sunrise : Clock;
+          return (
+            <li key={s.id} className="surface flex flex-col p-5 sm:p-6">
+              <div className="flex items-start gap-4">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl" style={shiftSoft(s)}><Icon className="h-6 w-6" aria-hidden /></span>
+                <div className="min-w-0 flex-1"><h3 className="text-lg font-semibold leading-snug">{s.name}</h3><p className="text-sm tabular-nums text-ink-2">{clockText(s.start)} to {clockText(s.end)}, {hours(s)} hours</p></div>
+                {active && <span className="flex items-center gap-1.5 text-sm font-semibold text-ok-ink"><span className="h-2 w-2 rounded-full bg-ok" aria-hidden />On now</span>}
+              </div>
+              <p className="mt-5 tabular-nums"><span className="text-4xl font-semibold tracking-tight"><AnimatedNumber value={n} /></span> <span className="text-sm text-ink-2">{need ? `of ${need} needed today` : 'planned today'}</span></p>
+              <Meter value={need ? (n / need) * 100 : (n / total) * 100} tone={need && n < need ? 'warn' : 'ok'} label={`${s.name} staffing`} className="mt-2.5 h-2.5" />
+              <p className="mt-2 text-sm text-ink-2">{Math.round((n / total) * 100)}% of the day’s workforce. {s.grace_minutes} min grace.</p>
+              {onEdit && <span className="mt-auto flex gap-2 pt-5"><button type="button" className="btn-secondary btn-sm" onClick={() => onEdit(s)}><Pencil className="h-4 w-4" aria-hidden />Edit<span className="sr-only"> {s.name}</span></button><button type="button" className="btn-ghost btn-sm text-crit-ink" onClick={() => onDelete(s)}><Trash2 className="h-4 w-4" aria-hidden />Delete<span className="sr-only"> {s.name}</span></button></span>}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
+
+function Roster({ shifts, staff, manage }) {
+  const changes = roster.use();
+  const [week, setWeek] = useState(0);
+  const [q, setQ] = useState('');
+  const [dept, setDept] = useState('');
+  const [brush, setBrush] = useState(null);
+  const [draft, setDraft] = useState({});
+  const [undo, setUndo] = useState([]);
+  const painting = useRef(null);
+  const days = weekDays(week);
+  const today = isoDay();
+  const byId = useMemo(() => new Map(shifts.map((s) => [s.id, s])), [shifts]);
+  const depts = [...new Set(staff.map((e) => e.department))].sort();
+  const found = staff.filter((e) => (!dept || e.department === dept) && `${e.name} ${e.department} ${e.id}`.toLowerCase().includes(q.toLowerCase()));
+  const { rows, pager } = usePager(found, 12);
+  const value = (e, day) => draft[`${e.id}|${day}`] ?? plannedShift(e.id, e.shift, day, changes);
+
+  const save = (cells) => {
+    const real = Object.entries(cells);
+    if (!real.length) return;
+    const before = roster.get();
+    setUndo((u) => [...u.slice(-9), real.map(([k]) => [k, before[k]])]);
+    roster.set((r) => ({ ...r, ...cells }));
+  };
+  const paint = (e, day) => {
+    const key = `${e.id}|${day}`;
+    if (day < today || plannedShift(e.id, e.shift, day, changes) === brush) return;
+    painting.current[key] = brush;
+    setDraft({ ...painting.current });
+  };
+  useEffect(() => {
+    const stop = () => { if (!painting.current) return; save(painting.current); painting.current = null; setDraft({}); };
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
+    return () => { window.removeEventListener('pointerup', stop); window.removeEventListener('pointercancel', stop); };
+  }, []);
+  const back = () => {
+    const last = undo.at(-1);
+    roster.set((r) => { const next = { ...r }; last.forEach(([k, v]) => { if (v === undefined) delete next[k]; else next[k] = v; }); return next; });
+    setUndo((u) => u.slice(0, -1));
+    toast.success('Last change undone.');
+  };
+
+  return (
+    <div className="surface overflow-hidden">
+      <div className="flex flex-wrap items-center gap-3 p-4 sm:px-6">
+        <div className="flex items-center"><button type="button" className="icon-btn" aria-label="Previous week" onClick={() => setWeek(week - 1)}><ChevronLeft className="h-5 w-5" /></button><p className="min-w-40 text-center font-semibold tabular-nums" aria-live="polite">{dayText(days[0])} to {dayText(days[6])}</p><button type="button" className="icon-btn" aria-label="Next week" onClick={() => setWeek(week + 1)}><ChevronRight className="h-5 w-5" /></button>{week !== 0 && <button type="button" className="btn-ghost btn-sm" onClick={() => setWeek(0)}>This week</button>}</div>
+        <span className="flex flex-1 flex-wrap justify-end gap-3">{depts.length > 1 && <Pick label="Department" value={dept} onChange={setDept} options={[['', 'All departments'], ...depts.map((d) => [d, d])]} />}<SearchBox label="Search the roster" placeholder="Name, department or ID" value={q} onChange={setQ} className="sm:max-w-72" /></span>
+      </div>
+      {manage && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-line bg-well px-4 py-3 sm:px-6">
+          <span className="mr-1 text-sm text-ink-2">{brush ? 'Click or drag across days' : 'Pick a shift, then fill in days'}</span>
+          {[...shifts, { id: OFF, name: 'Off', color: '#8b9698' }].map((s) => <button key={s.id} type="button" aria-pressed={brush === s.id} onClick={() => setBrush(brush === s.id ? null : s.id)} style={shiftSoft(s)} className={cn('min-h-10 rounded-xl px-3.5 text-sm font-semibold transition-[scale,box-shadow] active:scale-95', brush === s.id && 'shadow-[0_0_0_2px_var(--raised),0_0_0_4px_var(--accent)]')}>{s.id === OFF ? 'Off' : s.name.replace(/ shift$/i, '')}</button>)}
+          <button type="button" className="btn-ghost btn-sm ml-auto" disabled={!undo.length} onClick={back}><Undo2 className="h-4 w-4" aria-hidden />Undo</button>
+        </div>
+      )}
+      {rows.length ? (
+        <div className="custom-scrollbar overflow-x-auto" tabIndex={0} role="region" aria-label="Weekly roster">
+          <table className="data-table min-w-[50rem] select-none">
+            <caption className="sr-only">Weekly roster</caption>
+            <thead><tr><th scope="col">Name</th>{days.map((d) => <th key={d} scope="col" className={cn('text-center', d === today && 'text-accent-ink')}>{dayText(d, { weekday: 'short' })}<span className="block font-normal tabular-nums">{d === today ? 'Today' : dayText(d)}</span></th>)}</tr></thead>
+            <tbody>
+              {rows.map((e) => (
+                <tr key={e.id}>
+                  <td><span className="flex items-center gap-3"><Avatar name={e.name} size="sm" /><span><span className="block whitespace-nowrap font-semibold">{e.name}</span><span className="block text-xs text-ink-2">{e.department}, {e.id}</span></span></span></td>
+                  {days.map((d) => {
+                    const id = value(e, d); const s = byId.get(id); const edited = changes[`${e.id}|${d}`] !== undefined;
+                    const chip = <span className="relative inline-grid"><ShiftChip shift={s} />{edited && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-accent" title="Changed on the roster" />}</span>;
+                    const label = `${e.name}, ${dayText(d, { weekday: 'long' })}: ${s ? s.name : 'Off'}`;
+                    return <td key={d} className={cn('px-1 text-center', d === today && 'bg-accent-soft/50')}>{manage && brush && d >= today
+                      ? <button type="button" aria-label={`${label}. Change to ${brush}`} className="rounded-xl transition-[scale] hover:scale-110 active:scale-95"
+                        onPointerDown={(ev) => { if (ev.pointerType !== 'mouse' || ev.button) return; painting.current = {}; paint(e, d); }}
+                        onPointerEnter={() => { if (painting.current) paint(e, d); }}
+                        onClick={(ev) => { if (ev.nativeEvent.pointerType === 'mouse' && ev.detail) return; if (id !== brush) save({ [`${e.id}|${d}`]: brush }); }}>{chip}</button>
+                      : <span className={cn(d < today && 'opacity-60')} title={label}>{chip}</span>}</td>;
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : <EmptyState icon={Users} title="No one matches" />}
+      {pager}
+      <p className="flex flex-wrap gap-x-5 gap-y-1 border-t border-line px-5 py-3 text-sm text-ink-2 sm:px-6">{shifts.map((s) => <span key={s.id}><strong className="font-semibold text-ink">{shiftShort(s)}</strong> {s.name}, {s.start} to {s.end}</span>)}<span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-accent" aria-hidden />Changed from the usual</span></p>
+    </div>
+  );
+}
+
+function Coverage({ shifts, staff }) {
+  const changes = roster.use();
+  const needs = staffing.use();
+  const days = weekDays(0);
+  const [day, setDay] = useState(isoDay());
+  const [open, setOpen] = useState(null);
+  const plan = planFor(staff, day, changes);
+  const depts = [...new Set(staff.map((e) => e.department))].sort();
+  const cell = (dept, s) => (plan[s.id] || []).filter((e) => e.department === dept);
+  const used = shifts.filter((s) => plan[s.id]?.length || needs[s.id]?.needed);
+  const most = Math.max(1, ...depts.flatMap((d) => used.map((s) => cell(d, s).length)));
+  return (
+    <>
+      <Card title="Staff by department and shift" description="Bigger circles mean more people. Select one to see who they are." flush action={<Segmented label="Day" value={day} onChange={setDay} options={days.map((d) => ({ id: d, label: d === isoDay() ? 'Today' : dayText(d, { weekday: 'short' }) }))} />}>
+        <div className="custom-scrollbar overflow-x-auto" tabIndex={0} role="region" aria-label="Coverage">
+          <table className="data-table min-w-[44rem]">
+            <thead><tr><th scope="col">Department</th>{used.map((s) => <th key={s.id} scope="col" className="text-center"><span className="text-sm text-ink">{s.name}</span><span className="block font-normal tabular-nums">{s.start} to {s.end}</span></th>)}<th scope="col" className="text-right">Staff that day</th></tr></thead>
+            <tbody>
+              {depts.map((d) => <tr key={d}><th scope="row" className="px-4 text-left text-base font-semibold">{d}</th>{used.map((s) => { const list = cell(d, s); const size = 30 + (list.length / most) * 28; return <td key={s.id}><span className="grid h-14 place-items-center">{list.length ? <button type="button" onClick={() => setOpen({ dept: d, shift: s, list })} aria-label={`${d}, ${s.name}: ${people(list.length)}`} className="grid place-items-center rounded-full font-semibold tabular-nums transition-[width,height,scale] duration-300 hover:scale-110" style={{ ...shiftSoft(s), width: size, height: size }}>{list.length}</button> : <span className="text-ink-3">0</span>}</span></td>; })}<td className="text-right text-xl font-semibold tabular-nums">{used.reduce((n, s) => n + cell(d, s).length, 0)}</td></tr>)}
+              <tr><th scope="row" className="px-4 text-left text-base font-semibold">Planned{used.some((s) => needs[s.id]?.needed) ? ' against needed' : ' in total'}</th>{used.map((s) => { const n = plan[s.id]?.length || 0; const need = needs[s.id]?.needed; return <td key={s.id} className={cn('text-center font-semibold tabular-nums', need && n < need && 'text-warn-ink')}>{n}{need ? ` of ${need}` : ''}</td>; })}<td className="text-right text-xl font-semibold tabular-nums">{used.reduce((n, s) => n + (plan[s.id]?.length || 0), 0)}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </Card>
+      {open && <Modal open size="sm" onClose={() => setOpen(null)} icon={Users} title={`${open.dept}, ${open.shift.name}`} description={`${people(open.list.length)} on ${dayText(day, { weekday: 'long', day: 'numeric', month: 'long' })}`}><ul className="-mx-2 divide-y divide-line">{open.list.map((e) => <li key={e.id} className="flex items-center gap-3 px-2 py-2.5"><Avatar name={e.name} size="sm" /><span><span className="block font-semibold">{e.name}</span><span className="block text-sm text-ink-2">{e.designation}</span></span></li>)}</ul></Modal>}
+    </>
+  );
+}
+
+function MyWeek() { const mine = useMyAttendance(); return <MyShifts usual={mine.shift?.code} />; }
 
 export default function Shifts() {
-  const navigate = useNavigate();
-  const { canManageShifts } = useAuth();
-  const { config } = useHospitalConfig();
+  const { user, canManageShifts, hasPermission } = useAuth();
+  const [tab, setTab] = useRouteTab(PATHS);
+  const shifts = useShiftPatterns();
+  const changes = roster.use();
+  const needs = staffing.use();
+  const [editing, setEditing] = useState(null);
+  const [removing, setRemoving] = useState(null);
+  const manage = canManageShifts();
+  const everyone = getAllEmployees().filter((e) => e.status !== 'On Leave');
+  // A head of department plans their own department. Shift times stay with HR and administration.
+  const staff = user.deptScope ? everyone.filter((e) => e.department === user.deptScope) : everyone;
+  const setsTimes = manage && !user.deptScope;
+  const today = planFor(everyone, isoDay(), changes);
 
-  const dynamicShifts = (config?.shifts || []).map((s, idx) => ({
-    id: s.code || String.fromCharCode(65 + idx),
-    name: s.name,
-    code: s.code || `Shift ${String.fromCharCode(65 + idx)}`,
-    start: s.startTime,
-    end: s.endTime,
-    color: s.color || '#14313A',
-    staff: 40 + (idx * 28) % 90,
-  }));
-
-  const [shifts, setShifts] = useState(dynamicShifts.length ? dynamicShifts : SHIFTS);
-  const [activeTab, setActiveTab] = useRouteTab(TAB_PATHS);
-  const plans = staffing.use();
-
-  const removeShift = async (shift) => {
-    if (!window.confirm(`Delete ${shift.name}? This cannot be undone.`)) return;
+  const save = async (form, needed, members) => {
     try {
-      if (shift.shift_id) await faceAttendanceApi.deleteShift(shift.shift_id);
-      setShifts((list) => list.filter((s) => s.id !== shift.id));
-      staffing.set((all) => Object.fromEntries(Object.entries(all).filter(([id]) => id !== shift.id)));
-      toast.success(`${shift.name} deleted.`);
-    } catch (err) {
-      toast.error(err.message || 'Could not delete the shift.');
-    }
-  };
-  const [editingShift, setEditingShift] = useState(null);
-  const [weekOffset, setWeekOffset] = useState(0);
-  const [rosterSearch, setRosterSearch] = useState('');
-
-  useEffect(() => {
-    faceAttendanceApi.getShifts().then((dbShifts) => {
-      if (Array.isArray(dbShifts) && dbShifts.length > 0) {
-        setShifts(dbShifts.map((s, idx) => ({
-          id: s.code || s.shift_id,
-          shift_id: s.shift_id,
-          name: s.name,
-          code: s.code,
-          start: s.start_time,
-          end: s.end_time,
-          crosses_midnight: Boolean(s.crosses_midnight),
-          grace_minutes: s.grace_minutes,
-          overtime_threshold_minutes: s.overtime_threshold_minutes,
-          color: s.color || '#14313A',
-          staff: String(s.shift_id).startsWith('SHIFT-') && s.shift_id.length === 10 ? 0 : 42 + ((idx * 23) % 85),
-        })));
+      const { shift } = await faceAttendanceApi.saveShift(form);
+      await loadShifts();
+      if ((needs[shift.code]?.needed || 0) !== needed) staffing.set((all) => ({ ...all, [shift.code]: { ...all[shift.code], needed } }));
+      if (members.length) {
+        const cells = {};
+        const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i + 1); return isoDay(d); });
+        everyone.filter((e) => members.includes(e.id)).forEach((e) => days.forEach((d) => { if (plannedShift(e.id, e.shift, d, changes) !== OFF) cells[`${e.id}|${d}`] = shift.code; }));
+        roster.set((r) => ({ ...r, ...cells }));
       }
-    }).catch(() => {});
-  }, []);
-
-  const weekStart = new Date();
-  weekStart.setDate(weekStart.getDate() - weekStart.getDay() + 1 + weekOffset * 7);
-  const weekLabel = `${weekStart.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} – ${new Date(
-    weekStart.getTime() + 6 * 86400000
-  ).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`;
-
-  const filteredRoster = ROSTER.filter(
-    r =>
-      r.name.toLowerCase().includes(rosterSearch.toLowerCase()) ||
-      r.department.toLowerCase().includes(rosterSearch.toLowerCase())
-  );
+      toast.success(`${form.name} saved.`);
+      setEditing(null);
+    } catch (err) { toast.error(err.message || 'Could not save the shift.'); }
+  };
+  const remove = async () => {
+    try { await faceAttendanceApi.deleteShift(removing.shift_id); await loadShifts(); toast.success(`${removing.name} deleted.`); setRemoving(null); } catch (err) { toast.error(err.message || 'Could not delete the shift.'); }
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <PageBreadcrumb
-          pageTitle="Workforce Shift & Roster Management"
-          items={[{ label: 'Workforce', path: '/employees' }, { label: 'Shifts & Rosters' }]}
-        />
-        <div className="flex items-center gap-2.5">
-          <Button
-            variant="outline"
-            size="sm"
-            startIcon={<Sliders className="w-4 h-4 text-accent-ink" />}
-            onClick={() => navigate('/hospital-config')}
-            className="border-line text-accent-ink hover:bg-well"
-          >
-            Shift Config Studio
-          </Button>
-          {canManageShifts() && (
-            <Button
-              variant="primary"
-              size="sm"
-              startIcon={<Plus className="w-4 h-4" />}
-              onClick={() => setEditingShift({ code: '', name: '', start: '09:00', end: '17:00', crosses_midnight: false, grace_minutes: 15, overtime_threshold_minutes: 30, color: '#14313A' })}
-              className="bg-accent hover:bg-accent"
-            >
-              Add Shift
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-surface p-1.5 w-fit">
-        {[
-          { id: 'overview', label: 'Shift Master' },
-          { id: 'roster', label: 'Weekly Roster' },
-          { id: 'coverage', label: 'Coverage Analysis' },
-        ].map(tab => (
-          <button
-            key={tab.id}
-            className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition-all ${
-              activeTab === tab.id
-                ? 'bg-accent text-on-accent shadow-theme-xs'
-                : 'text-ink-2 hover:text-ink hover:bg-well'
-            }`}
-            onClick={() => setActiveTab(tab.id)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {/* SHIFT MASTER */}
-      {activeTab === 'overview' && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {shifts.map(shift => (
-              <ShiftCard key={shift.id} shift={shift} plan={plans[shift.id]} onClick={canManageShifts() ? setEditingShift : () => {}} onDelete={canManageShifts() ? removeShift : null} />
-            ))}
-          </div>
-
-          {/* 24-Hour Timeline */}
-          <div className="rounded-2xl border border-line bg-surface p-6 shadow-theme-xs">
-            <h3 className="text-base font-bold text-ink mb-2">24-Hour Operational Timeline</h3>
-            <p className="text-xs text-ink-2 mb-6">Continuous round-the-clock hospital shift progression</p>
-            <div className="relative h-24 pt-4">
-              {/* Hour markers */}
-              {[0, 3, 6, 9, 12, 15, 18, 21, 24].map(h => (
-                <div
-                  key={h}
-                  className="absolute top-0 h-full border-l border-line"
-                  style={{ left: `${(h / 24) * 100}%` }}
-                >
-                  <span className="absolute -top-3.5 -translate-x-1/2 font-mono text-[10px] text-ink-2">
-                    {String(h).padStart(2, '0')}:00
-                  </span>
-                </div>
-              ))}
-              {/* Shift bars */}
-              {shifts.map((shift, i) => {
-                const [sh, sm] = shift.start.split(':').map(Number);
-                const [eh, em] = shift.end.split(':').map(Number);
-                let startPct = ((sh * 60 + sm) / (24 * 60)) * 100;
-                let endPct = ((eh * 60 + em) / (24 * 60)) * 100;
-                if (shift.id === 'C') endPct = 100;
-                const top = [0, 24, 48, 72][i % 4];
-                return (
-                  <div
-                    key={shift.id}
-                    className="absolute h-5 rounded-md flex items-center px-2 shadow-xs transition-transform hover:scale-y-110"
-                    style={{
-                      left: `${startPct}%`,
-                      width: `${endPct - startPct}%`,
-                      top: `${top}%`,
-                      backgroundColor: `${shift.color}25`,
-                      border: `1px solid ${shift.color}60`,
-                    }}
-                  >
-                    <span className="font-mono text-[10px] font-bold truncate" style={{ color: `color-mix(in oklch, ${shift.color} 45%, var(--ink))` }}>
-                      {shift.code} ({shift.start}–{shift.end})
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* WEEKLY ROSTER */}
-      {activeTab === 'roster' && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => setWeekOffset(w => w - 1)}>
-                <ChevronLeft className="w-4 h-4" />
-              </Button>
-              <span className="text-xs sm:text-sm font-bold text-ink px-2 font-mono">
-                {weekLabel}
-              </span>
-              <Button variant="outline" size="sm" onClick={() => setWeekOffset(w => w + 1)}>
-                <ChevronRight className="w-4 h-4" />
-              </Button>
-              {weekOffset !== 0 && (
-                <Button variant="ghost" size="sm" onClick={() => setWeekOffset(0)}>
-                  Current Week
-                </Button>
-              )}
-            </div>
-            <div className="relative min-w-[220px]">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-2" />
-              <input
-                className="tail-input pl-9 text-xs border-line"
-                placeholder="Search staff or department..."
-                value={rosterSearch}
-                onChange={e => setRosterSearch(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div className="overflow-x-auto rounded-2xl border border-line bg-surface shadow-theme-xs">
-            <table className="w-full border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-line bg-well text-ink-2 uppercase font-semibold tracking-wider">
-                  <th className="py-3 px-4 text-left w-52">Personnel</th>
-                  <th className="py-3 px-3 text-left">Wing</th>
-                  {DAYS.map(day => (
-                    <th key={day} className="py-3 px-2 text-center">
-                      {day}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {filteredRoster.map(row => (
-                  <tr key={row.id} className="hover:bg-well transition-colors">
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-2.5">
-                        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent text-on-accent font-bold text-xs">
-                          {row.name.charAt(0)}
-                        </div>
-                        <div>
-                          <p className="font-semibold text-ink truncate max-w-[130px]">{row.name}</p>
-                          <p className="text-[10px] text-ink-2 font-mono">{row.id}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-3 px-3 text-accent-ink font-medium">{row.department}</td>
-                    {row.schedule.map((shiftId, di) => {
-                      const shift = shifts.find(s => s.id === shiftId);
-                      return (
-                        <td key={di} className="py-3 px-2 text-center">
-                          {shiftId === 'Off' ? (
-                            <span className="font-mono text-[11px] text-ink-2 font-medium">Off</span>
-                          ) : (
-                            <span
-                              className="inline-flex items-center justify-center rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold"
-                              style={{
-                                backgroundColor: shift ? `${shift.color}15` : 'transparent',
-                                color: shift?.color || '#14313A',
-                                border: `1px solid ${shift ? `${shift.color}35` : 'transparent'}`,
-                              }}
-                            >
-                              {shiftId}
-                            </span>
-                          )}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* COVERAGE ANALYSIS */}
-      {activeTab === 'coverage' && (
-        <div className="space-y-4">
-          <div className="overflow-x-auto rounded-2xl border border-line bg-surface shadow-theme-xs">
-            <table className="w-full border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-line bg-well text-ink-2 uppercase font-semibold tracking-wider">
-                  <th className="py-3 px-4 text-left">Clinical Department</th>
-                  <th className="py-3 px-3 text-center">Shift A (Morning)</th>
-                  <th className="py-3 px-3 text-center">Shift B (Evening)</th>
-                  <th className="py-3 px-3 text-center">Shift C (Night)</th>
-                  <th className="py-3 px-3 text-center">General Shift</th>
-                  <th className="py-3 px-4 text-right">Daily Requirement</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {DEPT_COVERAGE.map(row => {
-                  const total = row.A + row.B + row.C + row.G;
-                  return (
-                    <tr key={row.dept} className="hover:bg-well transition-colors">
-                      <td className="py-3 px-4 font-semibold text-ink">{row.dept}</td>
-                      <td className="py-3 px-3 text-center font-mono font-medium text-warn-ink">{row.A}</td>
-                      <td className="py-3 px-3 text-center font-mono font-medium text-accent-ink">{row.B}</td>
-                      <td className="py-3 px-3 text-center font-mono font-medium text-accent-ink">{row.C}</td>
-                      <td className="py-3 px-3 text-center font-mono font-medium text-ok-ink">{row.G}</td>
-                      <td className="py-3 px-4 text-right font-mono font-bold text-ink">{total} staff/day</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {editingShift && (
-        <EditShiftModal
-          shift={editingShift}
-          plan={plans[editingShift.id]}
-          onClose={() => setEditingShift(null)}
-          onSave={async (updated, plan) => {
-            try {
-              const savedRes = await faceAttendanceApi.saveShift({
-                shift_id: updated.shift_id || undefined,
-                code: updated.code || updated.name,
-                name: updated.name,
-                start_time: updated.start,
-                end_time: updated.end,
-                crosses_midnight: Boolean(updated.crosses_midnight),
-                grace_minutes: updated.grace_minutes,
-                overtime_threshold_minutes: updated.overtime_threshold_minutes,
-                color: updated.color,
-              });
-              const s = savedRes.shift;
-              const mapped = {
-                id: s.code || s.shift_id,
-                shift_id: s.shift_id,
-                name: s.name,
-                code: s.code,
-                start: s.start_time,
-                end: s.end_time,
-                crosses_midnight: Boolean(s.crosses_midnight),
-                grace_minutes: s.grace_minutes,
-                overtime_threshold_minutes: s.overtime_threshold_minutes,
-                color: s.color,
-                staff: updated.staff ?? 0,
-              };
-              staffing.set((all) => ({ ...all, [mapped.id]: plan }));
-              setShifts(prev => {
-                const exists = prev.some(item => item.shift_id === mapped.shift_id || item.id === updated.id);
-                return exists
-                  ? prev.map(item => (item.shift_id === mapped.shift_id || item.id === updated.id ? mapped : item))
-                  : [...prev, mapped];
-              });
-              toast.success(`Shift "${s.name}" saved to FRS database.`);
-            } catch (err) {
-              toast.error(err.message || 'Could not save shift.');
-            }
-          }}
-        />
-      )}
+    <div className="space-y-5">
+      <PageBreadcrumb pageTitle="Shifts and rosters" description="Who works when, and how each hour is covered" items={[{ label: 'Workforce' }, { label: 'Shifts' }]}
+        action={(hasPermission('hospital_config') || setsTimes) && <span className="flex flex-wrap gap-2">{hasPermission('hospital_config') && <Link to="/hospital-config" className="btn-secondary"><Sliders className="h-4 w-4" aria-hidden />Shift Config Studio</Link>}{setsTimes && <button type="button" className="btn-primary" onClick={() => setEditing({ code: '', name: '', start: '09:00', end: '17:00', grace_minutes: 15, overtime_threshold_minutes: 30, color: '#0d9488' })}><Plus className="h-4 w-4" aria-hidden />Add a shift</button>}</span>} />
+      <Tabs label="Shift views" value={tab} onChange={setTab} tabs={[{ id: 'overview', label: 'Shift master' }, { id: 'roster', label: 'Weekly roster' }, { id: 'coverage', label: 'Coverage analysis' }]} />
+      <TabPanel value={tab}>
+        {tab === 'overview' && <Overview shifts={shifts} today={today} needs={needs} onEdit={setsTimes && setEditing} onDelete={setRemoving} />}
+        {tab === 'roster' && <div className="space-y-5">{!manage && <MyWeek />}<Roster shifts={shifts} staff={staff} manage={manage} /></div>}
+        {tab === 'coverage' && <Coverage shifts={shifts} staff={staff} />}
+      </TabPanel>
+      {editing && <ShiftForm shift={editing} plan={needs[editing.id]} onClose={() => setEditing(null)} onSave={save} />}
+      {removing && <Modal open size="sm" onClose={() => setRemoving(null)} icon={Trash2} title={`Delete ${removing.name}?`} description={today[removing.id]?.length ? `${people(today[removing.id].length)} planned on it today will show as off until you give them another shift. Past attendance keeps its record.` : 'Nobody is planned on it today. Past attendance keeps its record.'} footer={<><button type="button" className="btn-secondary" onClick={() => setRemoving(null)}>Keep it</button><button type="button" className="btn-danger" onClick={remove}>Delete shift</button></>} />}
     </div>
   );
 }

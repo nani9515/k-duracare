@@ -80,17 +80,17 @@ export default function Documentation() {
               <div className="p-4 rounded-xl border border-line bg-well">
                 <div className="text-2xl font-bold text-accent-ink font-mono">326</div>
                 <div className="text-xs font-semibold text-ink mt-1">Enrolled Staff</div>
-                <div className="text-[11px] text-ink-2 mt-1">Across 12 hospital departments & clinical wards.</div>
+                <div className="text-xs text-ink-2 mt-1">Across 12 hospital departments & clinical wards.</div>
               </div>
               <div className="p-4 rounded-xl border border-line bg-well">
                 <div className="text-2xl font-bold text-ok-ink font-mono">22</div>
                 <div className="text-xs font-semibold text-ink mt-1">Role Tiers</div>
-                <div className="text-[11px] text-ink-2 mt-1">Granular access clearance levels Level 1–5.</div>
+                <div className="text-xs text-ink-2 mt-1">Granular access clearance levels Level 1–5.</div>
               </div>
               <div className="p-4 rounded-xl border border-line bg-well">
                 <div className="text-2xl font-bold text-accent-ink font-mono">12</div>
                 <div className="text-xs font-semibold text-ink mt-1">Surveillance Cameras</div>
-                <div className="text-[11px] text-ink-2 mt-1">Real-time CCTV posture & fall detection.</div>
+                <div className="text-xs text-ink-2 mt-1">Real-time CCTV posture & fall detection.</div>
               </div>
             </div>
           </div>

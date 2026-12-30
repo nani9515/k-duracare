@@ -113,7 +113,7 @@ export default function AddEditEmployeeModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs overflow-y-auto animate-in fade-in">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-xs overflow-y-auto animate-in fade-in">
       <div
         className="w-full max-w-4xl max-h-[92vh] overflow-y-auto bg-surface rounded-3xl border border-line shadow-2xl animate-in zoom-in-95 flex flex-col"
         onClick={(e) => e.stopPropagation()}
@@ -254,7 +254,7 @@ export default function AddEditEmployeeModal({
           <div className="p-5 rounded-2xl bg-surface border border-line space-y-4">
             <div className="flex items-center gap-2 pb-2 border-b border-line">
               <Phone className="w-4 h-4 text-accent-ink" />
-              <h4 className="text-xs font-bold text-ink uppercase tracking-wider">
+              <h4 className="text-xs font-bold text-ink ">
                 Contact & Residential Details
               </h4>
             </div>
@@ -320,7 +320,7 @@ export default function AddEditEmployeeModal({
           <div className="p-5 rounded-2xl bg-surface border border-line space-y-4">
             <div className="flex items-center gap-2 pb-2 border-b border-line">
               <Briefcase className="w-4 h-4 text-accent-ink" />
-              <h4 className="text-xs font-bold text-ink uppercase tracking-wider">
+              <h4 className="text-xs font-bold text-ink ">
                 Hospital Department, Category & Role
               </h4>
             </div>
@@ -501,7 +501,7 @@ export default function AddEditEmployeeModal({
           <div className="p-5 rounded-2xl bg-surface border border-line space-y-4">
             <div className="flex items-center gap-2 pb-2 border-b border-line">
               <Calendar className="w-4 h-4 text-accent-ink" />
-              <h4 className="text-xs font-bold text-ink uppercase tracking-wider">
+              <h4 className="text-xs font-bold text-ink ">
                 Shift Assignment & Working Schedule
               </h4>
             </div>
@@ -563,11 +563,11 @@ export default function AddEditEmployeeModal({
               <div className="flex items-center justify-between pb-2 border-b border-line">
                 <div className="flex items-center gap-2">
                   <Sliders className="w-4 h-4 text-accent-ink" />
-                  <h4 className="text-xs font-bold text-ink uppercase tracking-wider">
+                  <h4 className="text-xs font-bold text-ink ">
                     Hospital Custom Profile Attributes ({activeCustomFields.length})
                   </h4>
                 </div>
-                <span className="text-[10px] text-ink-2 font-mono">
+                <span className="text-xs text-ink-2 font-mono">
                   Category: {form.category}
                 </span>
               </div>
@@ -703,7 +703,7 @@ export default function AddEditEmployeeModal({
                       )}
 
                       {field.helperText && field.type !== 'checkbox' && (
-                        <p className="text-[10px] text-ink-3 mt-1 italic">
+                        <p className="text-xs text-ink-3 mt-1 italic">
                           ℹ️ {field.helperText}
                         </p>
                       )}
@@ -716,7 +716,7 @@ export default function AddEditEmployeeModal({
 
           {/* Footer Controls */}
           <div className="sticky bottom-0 z-10 flex items-center justify-between pt-4 pb-2 border-t border-line bg-surface">
-            <span className="text-[11px] text-ink-2">
+            <span className="text-xs text-ink-2">
               * Required fields. All profile modifications sync instantly across K-DuraCare.
             </span>
 

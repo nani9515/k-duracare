@@ -109,7 +109,7 @@ export default function ProfilePhotoUpload({
 
       {/* Webcam Viewfinder Modal Overlay */}
       {showWebcam && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
           <div className="w-full max-w-md rounded-2xl bg-surface p-5 border border-line shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-line">
               <h4 className="text-sm font-bold text-ink">Capture Live Employee Photograph</h4>
@@ -166,7 +166,7 @@ export default function ProfilePhotoUpload({
             <span className="text-2xl font-bold font-mono text-accent-ink">
               {initials}
             </span>
-            <span className="mt-1 text-[10px] font-semibold text-ink-2 uppercase tracking-wider">
+            <span className="mt-1 text-xs font-semibold text-ink-2 ">
               No Photo
             </span>
           </div>
@@ -179,10 +179,10 @@ export default function ProfilePhotoUpload({
           }`}
         >
           <Camera className="h-5 w-5 text-white" />
-          <span className="text-[11px] font-bold">
+          <span className="text-xs font-bold">
             {preview ? 'Change Photo' : 'Upload Photo'}
           </span>
-          <span className="text-[9px] text-white/85">Click to browse</span>
+          <span className="text-xs text-white/85">Click to browse</span>
         </div>
 
         {/* Permanent Camera Pill Badge */}
@@ -223,7 +223,7 @@ export default function ProfilePhotoUpload({
         )}
       </div>
 
-      <p className="text-[10px] text-accent-ink text-center">
+      <p className="text-xs text-accent-ink text-center">
         JPG, PNG, or WebP. Max 5MB. Portrait 3:4 recommended.
       </p>
     </div>

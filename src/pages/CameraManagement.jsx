@@ -21,10 +21,7 @@ import { useAuth } from '../context/AuthContext';
 
 export default function CameraManagement() {
   const { user, hasPermission } = useAuth();
-  const canEditSettings =
-    hasPermission('settings') ||
-    hasPermission('monitor') ||
-    hasPermission('camera_management');
+  const canEditSettings = hasPermission('settings') || hasPermission('manage_cameras');
 
   const testVideoRef = useRef(null);
   const [devices, setDevices] = useState([]);
@@ -140,32 +137,32 @@ export default function CameraManagement() {
       {/* Top KPI Summary */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <div className="rounded-2xl border border-line bg-surface p-4 shadow-sm">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-ink-2">
+          <p className="text-xs font-bold text-ink-2">
             Detected Laptop / USB Cams
           </p>
           <p className="mt-2 text-2xl font-bold text-accent-ink">{detectedWebcams.length}</p>
-          <p className="mt-1 text-[11px] text-ink-2">Via navigator.mediaDevices</p>
+          <p className="mt-1 text-xs text-ink-2">Via navigator.mediaDevices</p>
         </div>
         <div className="rounded-2xl border border-line bg-surface p-4 shadow-sm">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-ink-2">
+          <p className="text-xs font-bold text-ink-2">
             Registered Attendance Nodes
           </p>
           <p className="mt-2 text-2xl font-bold text-ink">{devices.length}</p>
-          <p className="mt-1 text-[11px] text-ink-2">{activeCount} enabled for punches</p>
+          <p className="mt-1 text-xs text-ink-2">{activeCount} enabled for punches</p>
         </div>
         <div className="rounded-2xl border border-line bg-surface p-4 shadow-sm">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-ink-2">
+          <p className="text-xs font-bold text-ink-2">
             Match Threshold
           </p>
           <p className="mt-2 text-2xl font-bold text-ok-ink">
             {settings.recognitionThreshold}%
           </p>
-          <p className="mt-1 text-[11px] text-ink-2">
+          <p className="mt-1 text-xs text-ink-2">
             Uncertain band: {settings.recognitionThreshold - settings.uncertainMargin}%–{settings.recognitionThreshold}%
           </p>
         </div>
         <div className="rounded-2xl border border-line bg-surface p-4 shadow-sm">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-ink-2">
+          <p className="text-xs font-bold text-ink-2">
             Anti-Spoofing Liveness
           </p>
           <div className="mt-2 flex items-center gap-2">
@@ -178,7 +175,7 @@ export default function CameraManagement() {
                 : 'Disabled'}
             </span>
           </div>
-          <p className="mt-1 text-[11px] text-ink-2">
+          <p className="mt-1 text-xs text-ink-2">
             No continuous video stored
           </p>
         </div>
@@ -222,7 +219,7 @@ export default function CameraManagement() {
 
           {/* Detected Browser Webcams List */}
           <div className="space-y-2 pt-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-ink-2">
+            <h3 className="text-xs font-bold text-ink-2">
               Connected Video Input Hardware ({detectedWebcams.length})
             </h3>
             {detectedWebcams.length === 0 ? (
@@ -244,7 +241,7 @@ export default function CameraManagement() {
                       )}
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-ink truncate">{cam.label}</p>
-                        <p className="text-[10px] font-mono text-ink-2">
+                        <p className="text-xs font-mono text-ink-2">
                           Type: {cam.cameraType}
                         </p>
                       </div>
@@ -258,7 +255,7 @@ export default function CameraManagement() {
                             cam.isExternalUsb ? 'USB-WEBCAM-01' : 'LAPTOP-CAM-01'
                           )
                         }
-                        className="rounded-lg bg-accent px-3 py-1.5 text-[11px] font-bold text-on-accent hover:bg-accent"
+                        className="rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-on-accent hover:bg-accent"
                       >
                         Assign as {cam.isExternalUsb ? 'USB-WEBCAM-01' : 'LAPTOP-CAM-01'}
                       </button>
@@ -313,7 +310,7 @@ export default function CameraManagement() {
                 }
                 className="w-full accent-[#14313A]"
               />
-              <p className="text-[11px] text-ink-2">
+              <p className="text-xs text-ink-2">
                 Higher threshold reduces false matches; scores within {settings.uncertainMargin}% below trigger Manual Verification.
               </p>
             </div>
@@ -453,7 +450,7 @@ export default function CameraManagement() {
           <ShieldCheck className="h-4 w-4 text-accent-ink" />
           Hospital Biometric Security & Privacy Policy
         </div>
-        <p className="mt-1 text-[11px] text-accent-ink">
+        <p className="mt-1 text-xs text-accent-ink">
           Only approved reception webcams, USB kiosks, and staff gate checkpoints are authorized for biometric recognition. Patient bedside and ICU ward cameras remain excluded. No continuous video recording is stored by default; 128-D templates are AES-256-GCM encrypted in SQLite.
         </p>
       </div>
@@ -481,10 +478,10 @@ export default function CameraManagement() {
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-sm font-bold text-ink">{cam.name}</h3>
-                      <span className="rounded-md bg-well px-2 py-0.5 font-mono text-[10px] font-bold text-accent-ink">
+                      <span className="rounded-md bg-well px-2 py-0.5 font-mono text-xs font-bold text-accent-ink">
                         {id}
                       </span>
-                      <span className="rounded-md bg-well-2 px-2 py-0.5 text-[10px] font-semibold text-ink-2">
+                      <span className="rounded-md bg-well-2 px-2 py-0.5 text-xs font-semibold text-ink-2">
                         {cam.camera_type}
                       </span>
                     </div>
@@ -494,7 +491,7 @@ export default function CameraManagement() {
                   </div>
                 </div>
                 <span
-                  className={`rounded-full px-3 py-1 text-[10px] font-bold ${
+                  className={`rounded-full px-3 py-1 text-xs font-bold ${
                     cam.attendance_enabled
                       ? 'bg-ok-soft text-ok-ink border border-ok/35'
                       : 'bg-well-2 text-ink-2'
@@ -539,7 +536,7 @@ export default function CameraManagement() {
                 </label>
 
                 <div className="flex items-center justify-end gap-2">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-ok-ink">
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-ok-ink">
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     {cam.status || 'Online'}
                   </span>

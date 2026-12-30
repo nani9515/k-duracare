@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { 
+  getAllOpdVisits,
   getAllPatients, 
   registerPatient, 
   updatePatient, 
@@ -10,6 +11,10 @@ import {
 import InvoiceDocumentModal from '../components/billing/InvoiceDocumentModal';
 import PatientClinicalReviewModal from '../components/clinical/PatientClinicalReviewModal';
 import { useAuth } from '../context/AuthContext';
+import { isoDay } from '../utils/time';
+
+// Admissions write "Admitted (IPD)"; discharge changes it back.
+const isInpatient = (p) => /admitted/i.test(p.status || '');
 
 export default function PatientRegistration() {
   const { hasPermission } = useAuth();
@@ -99,8 +104,8 @@ export default function PatientRegistration() {
 
   // Calculate quick summary metrics
   const totalCount = patients.length;
-  const ipdAdmittedCount = patients.filter(p => p.status === 'Inpatient (Admitted)').length;
-  const opdTodayCount = patients.filter(p => p.status === 'OPD Active').length;
+  const ipdAdmittedCount = patients.filter(p => isInpatient(p)).length;
+  const opdTodayCount = getAllOpdVisits().filter((v) => v.visitDate === isoDay()).length;
   const insuredCount = patients.filter(p => p.billingCategory && p.billingCategory !== 'General / Cash').length;
 
   const handleRegisterSubmit = (e) => {
@@ -142,7 +147,7 @@ export default function PatientRegistration() {
     setAdmissionForm(prev => ({
       ...prev,
       bedId: available ? available.id : '',
-      provisionalDiagnosis: patient.chronicConditions || 'Acute medical observation required',
+      provisionalDiagnosis: patient.chronicConditions.join(', ') || 'Acute medical observation required',
     }));
     setIsAdmitModalOpen(true);
   };
@@ -240,7 +245,7 @@ export default function PatientRegistration() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-ink-3 uppercase tracking-wider">Total Patients</p>
+            <p className="text-xs font-medium text-ink-3 ">Total Patients</p>
             <p className="text-2xl font-bold text-ink mt-1">{totalCount}</p>
             <span className="text-xs text-accent-ink font-medium">Permanent Master Directory</span>
           </div>
@@ -253,7 +258,7 @@ export default function PatientRegistration() {
 
         <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-ink-3 uppercase tracking-wider">IPD Inpatients</p>
+            <p className="text-xs font-medium text-ink-3 ">IPD Inpatients</p>
             <p className="text-2xl font-bold text-crit-ink mt-1">{ipdAdmittedCount}</p>
             <span className="text-xs text-ink-2 font-medium">Occupying Beds</span>
           </div>
@@ -266,7 +271,7 @@ export default function PatientRegistration() {
 
         <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-ink-3 uppercase tracking-wider">OPD Today</p>
+            <p className="text-xs font-medium text-ink-3 ">OPD Today</p>
             <p className="text-2xl font-bold text-warn-ink mt-1">{opdTodayCount}</p>
             <span className="text-xs text-warn-ink font-medium">Consultations Active</span>
           </div>
@@ -279,7 +284,7 @@ export default function PatientRegistration() {
 
         <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-ink-3 uppercase tracking-wider">Aarogyasri / Insured</p>
+            <p className="text-xs font-medium text-ink-3 ">Aarogyasri / Insured</p>
             <p className="text-2xl font-bold text-ok-ink mt-1">{insuredCount}</p>
             <span className="text-xs text-ok-ink font-medium">Govt / TPA Scheme</span>
           </div>
@@ -327,7 +332,7 @@ export default function PatientRegistration() {
       <div className="bg-surface rounded-2xl border border-line shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-well text-ink-2 uppercase tracking-wider text-[11px] border-b border-line">
+            <thead className="bg-well text-ink-2 text-xs border-b border-line">
               <tr>
                 <th className="py-3.5 px-4 font-semibold">UHID / Patient</th>
                 <th className="py-3.5 px-4 font-semibold">Demographics</th>
@@ -349,23 +354,23 @@ export default function PatientRegistration() {
                   <tr key={patient.id} className="hover:bg-well transition-colors">
                     <td className="py-3.5 px-4">
                       <div className="font-bold text-accent-ink text-sm">{patient.name}</div>
-                      <div className="font-mono text-accent-ink text-[11px] font-semibold">{patient.id}</div>
+                      <div className="font-mono text-accent-ink text-xs font-semibold">{patient.id}</div>
                       {patient.aadhaar && (
-                        <div className="text-[10px] text-ink-3 font-mono">UID: {patient.aadhaar}</div>
+                        <div className="text-xs text-ink-3 font-mono">UID: {patient.aadhaar}</div>
                       )}
                     </td>
                     <td className="py-3.5 px-4 text-ink-2">
                       <div>{patient.age} Yrs • {patient.gender}</div>
-                      <span className="inline-block px-1.5 py-0.5 rounded bg-crit-soft text-crit-ink font-bold text-[10px] border border-crit/35 mt-0.5">
+                      <span className="inline-block px-1.5 py-0.5 rounded bg-crit-soft text-crit-ink font-bold text-xs border border-crit/35 mt-0.5">
                         {patient.bloodGroup}
                       </span>
                     </td>
                     <td className="py-3.5 px-4 text-ink-2">
                       <div className="font-medium text-ink">{patient.phone}</div>
-                      <div className="text-ink-3 text-[11px]">{patient.city || 'Guntur'}</div>
+                      <div className="text-ink-3 text-xs">{patient.city || 'Guntur'}</div>
                     </td>
                     <td className="py-3.5 px-4">
-                      <span className={`inline-block px-2.5 py-1 rounded-md text-[11px] font-semibold ${
+                      <span className={`inline-block px-2.5 py-1 rounded-md text-xs font-semibold ${
                         patient.billingCategory?.includes('Aarogyasri')
                           ? 'bg-ok-soft text-ok-ink border border-ok/35'
                           : patient.billingCategory?.includes('Insurance')
@@ -375,21 +380,21 @@ export default function PatientRegistration() {
                         {patient.billingCategory}
                       </span>
                       {patient.policyNumber && (
-                        <div className="text-[10px] text-ink-3 font-mono mt-0.5">
+                        <div className="text-xs text-ink-3 font-mono mt-0.5">
                           Pol: {patient.policyNumber}
                         </div>
                       )}
                     </td>
                     <td className="py-3.5 px-4">
-                      <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold ${
-                        patient.status === 'Inpatient (Admitted)'
+                      <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold ${
+                        isInpatient(patient)
                           ? 'bg-crit-soft text-crit-ink'
                           : patient.status === 'OPD Active'
                           ? 'bg-warn-soft text-warn-ink'
                           : 'bg-well-2 text-ink-2'
                       }`}>
                         <span className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
-                          patient.status === 'Inpatient (Admitted)' ? 'bg-crit' :
+                          isInpatient(patient) ? 'bg-crit' :
                           patient.status === 'OPD Active' ? 'bg-warn' : 'bg-slate-400'
                         }`}></span>
                         {patient.status}
@@ -406,7 +411,7 @@ export default function PatientRegistration() {
                                 age: patient.age,
                                 gender: patient.gender,
                                 wardBed: patient.status,
-                                diagnosis: patient.chronicConditions,
+                                diagnosis: patient.chronicConditions.join(', '),
                               })
                             }
                             className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-info-soft text-info-ink hover:bg-info-soft border border-info/35 transition-colors"
@@ -424,15 +429,15 @@ export default function PatientRegistration() {
                         </button>
                         <button
                           onClick={() => handleOpenAdmit(patient)}
-                          disabled={patient.status === 'Inpatient (Admitted)'}
+                          disabled={isInpatient(patient)}
                           className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors ${
-                            patient.status === 'Inpatient (Admitted)'
+                            isInpatient(patient)
                               ? 'bg-well-2 text-ink-3 cursor-not-allowed'
                               : 'bg-crit text-white hover:bg-crit shadow-sm'
                           }`}
                           title="Direct Admission to Inpatient Bed"
                         >
-                          {patient.status === 'Inpatient (Admitted)' ? 'Admitted' : 'Admit to IPD'}
+                          {isInpatient(patient) ? 'Admitted' : 'Admit to IPD'}
                         </button>
                       </div>
                     </td>
@@ -446,7 +451,7 @@ export default function PatientRegistration() {
 
       {/* Modal: Register Patient */}
       {isRegisterModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
           <div className="relative w-full max-w-2xl bg-surface rounded-2xl shadow-2xl overflow-hidden my-8 p-6 md:p-8">
             <div className="flex items-center justify-between pb-4 border-b border-line">
               <div>
@@ -636,7 +641,7 @@ export default function PatientRegistration() {
 
       {/* Modal: Admit to IPD */}
       {isAdmitModalOpen && selectedPatient && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
           <div className="relative w-full max-w-xl bg-surface rounded-2xl shadow-2xl overflow-hidden p-6 text-xs">
             <div className="flex items-center justify-between pb-3 border-b border-line">
               <div>
@@ -727,7 +732,7 @@ export default function PatientRegistration() {
 
       {/* Modal: Book OPD Consultation */}
       {isOpdModalOpen && selectedPatient && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
           <div className="relative w-full max-w-lg bg-surface rounded-2xl shadow-2xl overflow-hidden p-6 text-xs">
             <div className="flex items-center justify-between pb-3 border-b border-line">
               <div>
@@ -769,7 +774,7 @@ export default function PatientRegistration() {
 
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="block text-[11px] font-medium text-ink-2">BP (mmHg)</label>
+                  <label className="block text-xs font-medium text-ink-2">BP (mmHg)</label>
                   <input
                     type="text"
                     value={opdForm.bp}
@@ -778,7 +783,7 @@ export default function PatientRegistration() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-ink-2">Pulse (bpm)</label>
+                  <label className="block text-xs font-medium text-ink-2">Pulse (bpm)</label>
                   <input
                     type="text"
                     value={opdForm.pulse}
@@ -787,7 +792,7 @@ export default function PatientRegistration() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-ink-2">SpO2 (%)</label>
+                  <label className="block text-xs font-medium text-ink-2">SpO2 (%)</label>
                   <input
                     type="text"
                     value={opdForm.spo2}

@@ -1,34 +1,13 @@
-import { DEMO_USERS } from '../data/demoUsers';
+import { API_BASE, sessionEnded } from './session';
 import * as XLSX from 'xlsx';
 import { jsPDF } from 'jspdf';
 
-const API_BASE = import.meta.env.VITE_API_URL || '';
 const OFFLINE_QUEUE_KEY = 'kduracare_frs_offline_queue';
-
-function getAuthHeaders() {
-  try {
-    const raw = localStorage.getItem('kduracare_user');
-    if (raw) {
-      // Only the account id is stored, so the name and role come from the account list.
-      const u = DEMO_USERS.find((a) => a.id === JSON.parse(raw).id);
-      if (!u) return {};
-      return {
-        'X-User-Name': u.name || 'Hospital Staff',
-        'X-User-Role': u.role || 'Staff Employee',
-        'X-Employee-Id': u.empId || '',
-      };
-    }
-  } catch {
-    // ignore storage errors
-  }
-  return {};
-}
 
 async function apiRequest(path, options = {}) {
   const url = `${API_BASE}${path}`;
   const headers = {
     'Content-Type': 'application/json',
-    ...getAuthHeaders(),
     ...(options.headers || {}),
   };
 
@@ -37,6 +16,7 @@ async function apiRequest(path, options = {}) {
     res = await fetch(url, {
       ...options,
       headers,
+      credentials: 'include',
     });
   } catch {
     const netErr = new Error('Attendance backend is unavailable. No attendance transaction was recorded.');
@@ -45,6 +25,7 @@ async function apiRequest(path, options = {}) {
   }
 
   const payload = await res.json().catch(() => ({}));
+  if (res.status === 401) sessionEnded();
   if (!res.ok) {
     const err = new Error(payload.statusMessage || payload.detail || payload.message || `API Error (${res.status})`);
     err.status = res.status;
@@ -258,6 +239,10 @@ export const faceAttendanceApi = {
       method: 'POST',
       body: JSON.stringify({ items }),
     });
+  },
+
+  async getAuditSummary() {
+    return apiRequest('/api/v1/frs/audit-logs/summary');
   },
 
   async getAuditLogs() {

@@ -135,7 +135,7 @@ export default function BillingDashboard() {
   };
 
   const handlePreviewStoredInvoice = (inv) => {
-    setDocModalType(inv.invoiceType === 'Final' ? 'IPD_FINAL_BILL' : 'IPD_INTERIM_BILL');
+    setDocModalType(/final/i.test(inv.invoiceType) ? 'IPD_FINAL_BILL' : 'IPD_INTERIM_BILL');
     setDocModalData(inv);
     setDocumentModalOpen(true);
   };
@@ -166,7 +166,7 @@ export default function BillingDashboard() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-ink-3 uppercase tracking-wider">Gross Billed Revenue</p>
+            <p className="text-xs font-medium text-ink-3 ">Gross Billed Revenue</p>
             <p className="text-2xl font-bold font-mono text-accent-ink mt-1">₹{(totalHospitalGross || 0).toLocaleString('en-IN')}</p>
             <span className="text-xs text-accent-ink font-medium">Accumulated Inpatient Debits</span>
           </div>
@@ -179,7 +179,7 @@ export default function BillingDashboard() {
 
         <div className="bg-surface p-5 rounded-2xl border border-ok/35 bg-ok-soft shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-ok-ink uppercase tracking-wider">Collections Received</p>
+            <p className="text-xs font-medium text-ok-ink ">Collections Received</p>
             <p className="text-2xl font-bold font-mono text-ok-ink mt-1">₹{(totalHospitalAdvances || 0).toLocaleString('en-IN')}</p>
             <span className="text-xs text-ok-ink font-medium">Cash / UPI / Bank Receipts</span>
           </div>
@@ -192,7 +192,7 @@ export default function BillingDashboard() {
 
         <div className="bg-surface p-5 rounded-2xl border border-crit/35 bg-crit-soft shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-crit-ink uppercase tracking-wider">Outstanding Dues</p>
+            <p className="text-xs font-medium text-crit-ink ">Outstanding Dues</p>
             <p className="text-2xl font-bold font-mono text-crit-ink mt-1">₹{(totalHospitalDues || 0).toLocaleString('en-IN')}</p>
             <span className="text-xs text-crit-ink font-medium">Pending Final Clearance</span>
           </div>
@@ -205,7 +205,7 @@ export default function BillingDashboard() {
 
         <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-ink-3 uppercase tracking-wider">Aarogyasri Claims</p>
+            <p className="text-xs font-medium text-ink-3 ">Aarogyasri Claims</p>
             <p className="text-2xl font-bold font-mono text-accent-ink mt-1">₹{(aarogyasriPendingClaims || 0).toLocaleString('en-IN')}</p>
             <span className="text-xs text-ink-2 font-medium">AP Govt Pre-Auth Claims</span>
           </div>
@@ -271,7 +271,7 @@ export default function BillingDashboard() {
         <div className="bg-surface rounded-2xl border border-line shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-well text-ink-2 uppercase tracking-wider text-[11px] border-b border-line">
+              <thead className="bg-well text-ink-2 text-xs border-b border-line">
                 <tr>
                   <th className="py-3.5 px-4 font-semibold">Patient / Admission</th>
                   <th className="py-3.5 px-4 font-semibold">Ward & Bed</th>
@@ -292,17 +292,17 @@ export default function BillingDashboard() {
                     <tr key={adm.id} className="hover:bg-well transition-colors">
                       <td className="py-3.5 px-4">
                         <div className="font-bold text-accent-ink text-sm">{adm.patientName || patient.name}</div>
-                        <div className="text-ink-2 text-[11px]">
+                        <div className="text-ink-2 text-xs">
                           UHID: <span className="font-mono text-accent-ink font-semibold">{adm.patientId}</span>
                         </div>
-                        <div className="text-[10px] font-mono text-ink-3">IPD: {adm.admissionNumber}</div>
+                        <div className="text-xs font-mono text-ink-3">IPD: {adm.admissionNumber}</div>
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="font-semibold text-ink">{adm.ward}</div>
-                        <div className="text-ink-2 text-[11px]">Bed #{adm.bedNumber}</div>
+                        <div className="text-ink-2 text-xs">Bed #{adm.bedNumber}</div>
                       </td>
                       <td className="py-3.5 px-4">
-                        <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold ${
+                        <span className={`inline-block px-2 py-0.5 rounded text-xs font-semibold ${
                           adm.billingCategory?.includes('Aarogyasri')
                             ? 'bg-ok-soft text-ok-ink'
                             : adm.billingCategory?.includes('Insurance')
@@ -318,13 +318,13 @@ export default function BillingDashboard() {
                       <td className="py-3.5 px-4 text-right font-mono font-bold text-ok-ink text-xs">
                         ₹{(fin?.totalAdvancePaid ?? fin?.totalAdvances ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-mono font-black text-xs">
+                      <td className="py-3.5 px-4 text-right font-mono font-semibold text-xs">
                         <span className={(fin?.balanceDue || 0) > 0 ? 'text-crit-ink' : 'text-ok-ink'}>
                           ₹{(fin?.balanceDue ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                         </span>
                       </td>
                       <td className="py-3.5 px-4 text-center">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold ${
                           fin.balanceDue === 0
                             ? 'bg-ok-soft text-ok-ink'
                             : fin.balanceDue > 20000
@@ -380,7 +380,7 @@ export default function BillingDashboard() {
         <div className="bg-surface rounded-2xl border border-line shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-well text-ink-2 uppercase tracking-wider text-[11px] border-b border-line">
+              <thead className="bg-well text-ink-2 text-xs border-b border-line">
                 <tr>
                   <th className="py-3.5 px-4 font-semibold">Invoice No</th>
                   <th className="py-3.5 px-4 font-semibold">Patient Name / UHID</th>
@@ -407,15 +407,15 @@ export default function BillingDashboard() {
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="font-bold text-accent-ink">{inv.patientName}</div>
-                        <div className="text-[10px] font-mono text-ink-3">{inv.patientId}</div>
+                        <div className="text-xs font-mono text-ink-3">{inv.patientId}</div>
                       </td>
                       <td className="py-3.5 px-4">
-                        <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${
-                          inv.invoiceType === 'Final'
+                        <span className={`inline-block px-2 py-0.5 rounded text-xs font-bold ${
+                          /final/i.test(inv.invoiceType)
                             ? 'bg-crit-soft text-crit-ink'
                             : 'bg-info-soft text-info-ink'
                         }`}>
-                          {inv.invoiceType} Bill
+                          {/bill/i.test(inv.invoiceType) ? inv.invoiceType : `${inv.invoiceType} Bill`}
                         </span>
                       </td>
                       <td className="py-3.5 px-4 text-ink-2">
@@ -427,7 +427,7 @@ export default function BillingDashboard() {
                       <td className="py-3.5 px-4 text-right font-mono font-bold text-accent-ink">
                         ₹{(inv.financials?.grandTotal || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-mono font-black text-crit-ink">
+                      <td className="py-3.5 px-4 text-right font-mono font-semibold text-crit-ink">
                         ₹{(inv.financials?.balanceDue || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                       </td>
                       <td className="py-3.5 px-4 text-right">
@@ -452,7 +452,7 @@ export default function BillingDashboard() {
         <div className="bg-surface rounded-2xl border border-line shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-well text-ink-2 uppercase tracking-wider text-[11px] border-b border-line">
+              <thead className="bg-well text-ink-2 text-xs border-b border-line">
                 <tr>
                   <th className="py-3.5 px-4 font-semibold">Receipt No</th>
                   <th className="py-3.5 px-4 font-semibold">Patient / Admission</th>
@@ -473,7 +473,7 @@ export default function BillingDashboard() {
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="font-bold text-accent-ink">{patient.name || pmt.patientId}</div>
-                        <div className="text-[10px] font-mono text-ink-3">IPD: {pmt.admissionId}</div>
+                        <div className="text-xs font-mono text-ink-3">IPD: {pmt.admissionId}</div>
                       </td>
                       <td className="py-3.5 px-4 text-ink-2">
                         {new Date(pmt.date).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
@@ -481,15 +481,15 @@ export default function BillingDashboard() {
                       <td className="py-3.5 px-4">
                         <span className="font-bold uppercase text-ink">{pmt.mode}</span>
                         {pmt.referenceNumber && (
-                          <div className="text-[10px] text-ink-3 font-mono">Ref: {pmt.referenceNumber}</div>
+                          <div className="text-xs text-ink-3 font-mono">Ref: {pmt.referenceNumber}</div>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 text-right font-mono font-black text-ok-ink text-sm">
+                      <td className="py-3.5 px-4 text-right font-mono font-semibold text-ok-ink text-sm">
                         ₹{pmt.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                       </td>
                       <td className="py-3.5 px-4 text-ink-2">
                         <div>{pmt.type}</div>
-                        {pmt.notes && <div className="text-[10px] text-ink-3 italic">{pmt.notes}</div>}
+                        {pmt.notes && <div className="text-xs text-ink-3 italic">{pmt.notes}</div>}
                       </td>
                       <td className="py-3.5 px-4 text-right">
                         <button
@@ -517,7 +517,7 @@ export default function BillingDashboard() {
 
       {/* Modal: Collect Advance / Payment */}
       {isCollectModalOpen && selectedAdmission && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
           <div className="relative w-full max-w-lg bg-surface rounded-2xl shadow-2xl overflow-hidden p-6 text-xs">
             <div className="flex items-center justify-between pb-3 border-b border-line">
               <div>
@@ -541,7 +541,7 @@ export default function BillingDashboard() {
                   required
                   value={paymentForm.amount}
                   onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })}
-                  className="w-full p-2.5 bg-well border border-line rounded-lg font-mono font-black text-xl text-ok-ink focus:outline-none focus:border-accent/35"
+                  className="w-full p-2.5 bg-well border border-line rounded-lg font-mono font-semibold text-xl text-ok-ink focus:outline-none focus:border-accent/35"
                 />
               </div>
 
@@ -620,7 +620,7 @@ export default function BillingDashboard() {
 
       {/* Modal: Full Chronological Inpatient Ledger */}
       {isLedgerModalOpen && selectedAdmission && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
           <div className="relative w-full max-w-3xl bg-surface rounded-2xl shadow-2xl overflow-hidden my-6 p-6 md:p-8 text-xs max-h-[90vh] flex flex-col">
             <div className="flex items-center justify-between pb-3 border-b border-line shrink-0">
               <div>
@@ -640,7 +640,7 @@ export default function BillingDashboard() {
 
             <div className="overflow-y-auto py-4 space-y-4">
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-well-2 text-ink-2 text-[10px]">
+                <thead className="bg-well-2 text-ink-2 text-xs">
                   <tr>
                     <th className="p-2">Date / Time</th>
                     <th className="p-2">Description</th>
@@ -653,14 +653,14 @@ export default function BillingDashboard() {
                 <tbody className="divide-y divide-line">
                   {ledgerItems.map((item, idx) => (
                     <tr key={item.id || idx}>
-                      <td className="p-2 text-ink-2 font-mono text-[10px]">
+                      <td className="p-2 text-ink-2 font-mono text-xs">
                         {new Date(item?.date || Date.now()).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' })}
                       </td>
                       <td className="p-2 font-medium text-ink">
                         {item.serviceName}
-                        {item.notes && <div className="text-[10px] text-ink-3 italic">{item.notes}</div>}
+                        {item.notes && <div className="text-xs text-ink-3 italic">{item.notes}</div>}
                       </td>
-                      <td className="p-2 text-[10px] text-ink-2">{item.category}</td>
+                      <td className="p-2 text-xs text-ink-2">{item.category}</td>
                       <td className="p-2 text-right font-mono text-ink-2">₹{(item?.unitPrice ?? item?.unitRate ?? 0).toLocaleString('en-IN')}</td>
                       <td className="p-2 text-center text-ink-2">{item.quantity || 1}</td>
                       <td className="p-2 text-right font-mono font-bold text-accent-ink">

@@ -1,3 +1,4 @@
+import RoleAccess from '../components/RoleAccess';
 import { useState, useMemo } from 'react';
 import {
   Building2, Users, Shield, Clock, Calendar, Bell, Sliders,
@@ -23,7 +24,7 @@ const CONFIG_TABS = [
   { id: 'shifts', label: 'Shift Masters', icon: Clock, desc: 'Timings, break rules & overnight shifts' },
   { id: 'attendance', label: 'Attendance & Biometrics', icon: CheckSquare, desc: 'Face recognition %, grace & cooldown' },
   { id: 'leaves', label: 'Leave Policies', icon: Calendar, desc: 'Leave types, annual allowances & rules' },
-  { id: 'roles', label: 'Roles & Clearances', icon: Shield, desc: 'RBAC granular module permissions (1-5)' },
+  { id: 'roles', label: 'Roles & Clearances', icon: Shield, desc: 'What each role can open, enforced everywhere' },
   { id: 'workflows', label: 'Approval Workflows', icon: CheckCircle2, desc: 'Multi-stage leave & punch approvals' },
   { id: 'notifications', label: 'Notification Rules', icon: Bell, desc: 'Alert triggers, SMS/Email/In-App' },
   { id: 'branding', label: 'UI & Theme', icon: Palette, desc: 'Theme colors, date/time formats' },
@@ -49,7 +50,6 @@ export default function HospitalConfigCenter() {
     updateShifts,
     updateAttendancePolicy,
     updateLeavePolicies,
-    updateRolesPermissions,
     updateWorkflows,
     updateNotificationRules,
     updateBrandingTheme,
@@ -147,7 +147,7 @@ export default function HospitalConfigCenter() {
 
       {/* Reset Confirmation Modal */}
       {showResetConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
           <div className="w-full max-w-md rounded-3xl bg-surface p-6 shadow-2xl border border-crit/35">
             <div className="flex items-center gap-3 text-crit-ink mb-4">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-crit-soft">
@@ -225,8 +225,8 @@ export default function HospitalConfigCenter() {
                       {tab.label}
                     </p>
                     <p
-                      className={`text-[10px] truncate mt-0.5 ${
-                        isActive ? 'text-on-accent/85' : 'text-ink-3'
+                      className={`text-xs truncate mt-0.5 ${
+                        isActive ? 'text-on-accent' : 'text-ink-3'
                       }`}
                     >
                       {tab.desc}
@@ -239,7 +239,7 @@ export default function HospitalConfigCenter() {
 
           {/* Quick Config Stats Card */}
           <div className="mt-6 p-3.5 rounded-2xl bg-well border border-line">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-ink-3">
+            <span className="text-xs font-bold text-ink-3">
               Live System Status
             </span>
             <div className="mt-2 space-y-1.5 text-xs text-ink-2">
@@ -327,10 +327,7 @@ export default function HospitalConfigCenter() {
             />
           )}
           {activeTab === 'roles' && (
-            <TabRolesPermissions
-              rolesConfig={config.rolesPermissions}
-              onUpdate={updateRolesPermissions}
-            />
+            <TabRolesPermissions />
           )}
           {activeTab === 'workflows' && (
             <TabWorkflows
@@ -436,14 +433,14 @@ function TabHospitalProfile({ config, onUpdate }) {
                 className="h-full w-full object-cover"
               />
             </div>
-            <label className="absolute inset-0 flex items-center justify-center bg-black/50 text-white rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer text-[10px] font-bold">
+            <label className="absolute inset-0 flex items-center justify-center bg-black/50 text-white rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer text-xs font-bold">
               <span>Change Logo</span>
               <input type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
             </label>
           </div>
 
           <div className="flex-1 space-y-1 text-center sm:text-left">
-            <h4 className="text-lg font-extrabold text-ink">
+            <h4 className="text-lg font-semibold text-ink">
               {form.name}
             </h4>
             <p className="text-xs text-accent-ink font-semibold">
@@ -456,7 +453,7 @@ function TabHospitalProfile({ config, onUpdate }) {
               {(form.accreditations || []).map((acc, idx) => (
                 <span
                   key={idx}
-                  className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-well text-accent-ink border border-line"
+                  className="px-2 py-0.5 rounded-full text-xs font-bold bg-well text-accent-ink border border-line"
                 >
                   ✓ {acc}
                 </span>
@@ -544,7 +541,7 @@ function TabHospitalProfile({ config, onUpdate }) {
 
         {/* Contact & Helpline Info */}
         <div className="mt-6 pt-6 border-t border-line">
-          <h4 className="text-xs font-bold text-ink-2 uppercase tracking-wider mb-4">
+          <h4 className="text-xs font-bold text-ink-2 mb-4">
             Direct Helpline & Emergency Contacts
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -619,7 +616,7 @@ function TabHospitalProfile({ config, onUpdate }) {
 
         {/* Physical Address */}
         <div className="mt-6 pt-6 border-t border-line">
-          <h4 className="text-xs font-bold text-ink-2 uppercase tracking-wider mb-4">
+          <h4 className="text-xs font-bold text-ink-2 mb-4">
             Hospital Physical Address & Location
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -758,7 +755,7 @@ function TabDepartments({ departments = [], onUpdate, onAdd, onDelete }) {
                       <h4 className="text-sm font-bold text-ink">
                         {dept.name}
                       </h4>
-                      <p className="text-[11px] text-ink-2">
+                      <p className="text-xs text-ink-2">
                         {dept.floor} • Ext: {dept.contactExt || 'N/A'}
                       </p>
                     </div>
@@ -767,7 +764,7 @@ function TabDepartments({ departments = [], onUpdate, onAdd, onDelete }) {
                   <div className="flex items-center gap-1.5">
                     <button
                       onClick={() => handleToggleStatus(dept)}
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      className={`px-2 py-0.5 rounded-full text-xs font-bold ${
                         isActive
                           ? 'bg-ok-soft text-ok-ink'
                           : 'bg-well-2 text-ink-2'
@@ -864,7 +861,7 @@ function DepartmentFormModal({ isOpen, onClose, onSave, initialData = null }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
       <div className="w-full max-w-lg rounded-3xl bg-surface p-6 shadow-2xl border border-line">
         <div className="flex items-center justify-between pb-3 mb-4 border-b border-line">
           <h3 className="text-sm font-bold text-ink">
@@ -1078,7 +1075,7 @@ function TabCategories({ categories = [], onUpdate, onAdd, onDelete }) {
                   <p className="text-xs font-bold text-ink truncate">
                     {cat.name}
                   </p>
-                  <p className="text-[10px] text-ink-3 flex items-center gap-1.5">
+                  <p className="text-xs text-ink-3 flex items-center gap-1.5">
                     {cat.isClinical ? (
                       <span className="text-ok-ink font-semibold">Clinical Staff</span>
                     ) : (
@@ -1115,7 +1112,7 @@ function TabCategories({ categories = [], onUpdate, onAdd, onDelete }) {
 
       {/* Add Category Modal */}
       {showAddCat && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
           <div className="w-full max-w-md rounded-3xl bg-surface p-6 shadow-2xl border border-line">
             <h3 className="text-sm font-bold text-ink mb-3">
               Add New Staff Category
@@ -1242,7 +1239,7 @@ function TabDesignations({ designations = [], categories = [], departments = [],
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-well text-ink-2 uppercase tracking-wider text-[10px]">
+            <thead className="bg-well text-ink-2 text-xs">
               <tr>
                 <th className="p-3">Designation Title</th>
                 <th className="p-3">Category Code</th>
@@ -1258,7 +1255,7 @@ function TabDesignations({ designations = [], categories = [], departments = [],
                     {item.title}
                   </td>
                   <td className="p-3">
-                    <span className="px-2 py-0.5 rounded-full font-mono font-bold text-[10px] bg-well-2 text-ink-2">
+                    <span className="px-2 py-0.5 rounded-full font-mono font-bold text-xs bg-well-2 text-ink-2">
                       {item.categoryCode}
                     </span>
                   </td>
@@ -1284,7 +1281,7 @@ function TabDesignations({ designations = [], categories = [], departments = [],
       </div>
 
       {showAdd && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
           <div className="w-full max-w-md rounded-3xl bg-surface p-6 shadow-2xl border border-line">
             <h3 className="text-sm font-bold text-ink mb-3">
               Add New Designation
@@ -1418,7 +1415,7 @@ function TabCustomFields({ fields = [], categories = [], onUpdate, onAdd, onDele
           <div>
             <h3 className="text-base font-bold text-ink flex items-center gap-2">
               <span>Visual Custom Field Builder</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-well text-accent-ink">
+              <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-well text-accent-ink">
                 12 Field Types Supported
               </span>
             </h3>
@@ -1462,7 +1459,7 @@ function TabCustomFields({ fields = [], categories = [], onUpdate, onAdd, onDele
                         <h4 className="text-xs font-bold text-ink">
                           {field.label}
                         </h4>
-                        <p className="text-[10px] text-ink-3 font-mono">
+                        <p className="text-xs text-ink-3 font-mono">
                           key: {field.key} • {typeMeta.label}
                         </p>
                       </div>
@@ -1470,13 +1467,13 @@ function TabCustomFields({ fields = [], categories = [], onUpdate, onAdd, onDele
 
                     <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                       {field.mandatory && (
-                        <span className="text-[10px] font-bold text-crit-ink bg-crit-soft px-2 py-0.5 rounded-full">
+                        <span className="text-xs font-bold text-crit-ink bg-crit-soft px-2 py-0.5 rounded-full">
                           Required
                         </span>
                       )}
                       <button
                         onClick={() => handleToggleActive(field.id)}
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        className={`text-xs font-bold px-2 py-0.5 rounded-full ${
                           field.active
                             ? 'bg-ok-soft text-ok-ink'
                             : 'bg-well-2 text-ink-2'
@@ -1493,7 +1490,7 @@ function TabCustomFields({ fields = [], categories = [], onUpdate, onAdd, onDele
                     </div>
                   </div>
 
-                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[10px] text-ink-2">
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs text-ink-2">
                     <span>Applies to:</span>
                     {(field.appliesToCategories || ['ALL']).map((cat, i) => (
                       <span
@@ -1516,7 +1513,7 @@ function TabCustomFields({ fields = [], categories = [], onUpdate, onAdd, onDele
                 <Eye className="w-3.5 h-3.5" />
                 Live Form Input Preview
               </span>
-              <span className="text-[10px] font-mono text-ink-3">Add/Edit Modal</span>
+              <span className="text-xs font-mono text-ink-3">Add/Edit Modal</span>
             </div>
 
             {selectedFieldForPreview ? (
@@ -1615,13 +1612,13 @@ function TabCustomFields({ fields = [], categories = [], onUpdate, onAdd, onDele
                   )}
 
                   {selectedFieldForPreview.helperText && (
-                    <p className="mt-1.5 text-[11px] text-ink-3 italic">
+                    <p className="mt-1.5 text-xs text-ink-3 italic">
                       ℹ️ {selectedFieldForPreview.helperText}
                     </p>
                   )}
                 </div>
 
-                <div className="text-[11px] text-ink-2 space-y-1 bg-surface p-3.5 rounded-xl border border-line">
+                <div className="text-xs text-ink-2 space-y-1 bg-surface p-3.5 rounded-xl border border-line">
                   <p><strong>Database Key:</strong> <code>{selectedFieldForPreview.key}</code></p>
                   <p><strong>Validation:</strong> {selectedFieldForPreview.mandatory ? 'Strict Mandatory' : 'Optional'}</p>
                   <p><strong>Target Visibility:</strong> {selectedFieldForPreview.appliesToCategories?.join(', ')}</p>
@@ -1693,7 +1690,7 @@ function CustomFieldFormModal({ isOpen, onClose, onSave, categories = [] }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
       <div className="w-full max-w-lg rounded-3xl bg-surface p-6 shadow-2xl border border-line">
         <h3 className="text-sm font-bold text-ink mb-3">
           Create Custom Employee Profile Field
@@ -1917,11 +1914,11 @@ function TabDashboardBuilder({ dashboardConfig, onUpdate }) {
                 <div>
                   <h4 className="text-xs font-bold text-ink flex items-center gap-2">
                     <span>{widget.title}</span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-well-2 text-ink-2 font-normal">
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-well-2 text-ink-2 font-normal">
                       {widget.category}
                     </span>
                   </h4>
-                  <p className="text-[11px] text-ink-2 mt-0.5">
+                  <p className="text-xs text-ink-2 mt-0.5">
                     {widget.description}
                   </p>
                 </div>
@@ -2025,7 +2022,7 @@ function TabShifts({ shifts = [], onUpdate }) {
                 <div>
                   <h4 className="text-sm font-bold text-ink flex items-center gap-2">
                     <span>{shift.name}</span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-well-2 text-ink-2">
+                    <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-well-2 text-ink-2">
                       {shift.code}
                     </span>
                   </h4>
@@ -2037,7 +2034,7 @@ function TabShifts({ shifts = [], onUpdate }) {
 
                 <button
                   onClick={() => handleToggle(shift.id)}
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                  className={`text-xs font-bold px-2 py-0.5 rounded-full ${
                     shift.active
                       ? 'bg-ok-soft text-ok-ink'
                       : 'bg-well-2 text-ink-2'
@@ -2051,7 +2048,7 @@ function TabShifts({ shifts = [], onUpdate }) {
                 {shift.description}
               </p>
 
-              <div className="mt-3 pt-3 border-t border-line text-[11px] text-ink-2 flex justify-between">
+              <div className="mt-3 pt-3 border-t border-line text-xs text-ink-2 flex justify-between">
                 <span>Break: {shift.breakDurationMinutes} mins</span>
                 <span>Grace In: {shift.gracePeriodMinutes} mins</span>
               </div>
@@ -2061,7 +2058,7 @@ function TabShifts({ shifts = [], onUpdate }) {
       </div>
 
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
           <div className="w-full max-w-md rounded-3xl bg-surface p-6 shadow-2xl border border-line">
             <h3 className="text-sm font-bold text-ink mb-3">
               Add New Shift Schedule
@@ -2175,7 +2172,7 @@ function TabAttendancePolicy({ policy = {}, onUpdate }) {
               <label className="text-xs font-bold text-ink">
                 Biometric Face Match Threshold
               </label>
-              <span className="font-mono text-xs font-extrabold text-accent-ink">
+              <span className="font-mono text-xs font-semibold text-accent-ink">
                 {form.biometricConfidenceThreshold}%
               </span>
             </div>
@@ -2187,7 +2184,7 @@ function TabAttendancePolicy({ policy = {}, onUpdate }) {
               onChange={(e) => handleChange('biometricConfidenceThreshold', Number(e.target.value))}
               className="w-full accent-[#14313A]"
             />
-            <p className="text-[10px] text-ink-2">
+            <p className="text-xs text-ink-2">
               Scans with optical cosine match confidence below this number are flagged for supervisor verification.
             </p>
           </div>
@@ -2198,7 +2195,7 @@ function TabAttendancePolicy({ policy = {}, onUpdate }) {
               <label className="text-xs font-bold text-ink">
                 Terminal Scan Cooldown (Anti-Duplicate)
               </label>
-              <span className="font-mono text-xs font-extrabold text-accent-ink">
+              <span className="font-mono text-xs font-semibold text-accent-ink">
                 {form.biometricCooldownSeconds}s ({Math.round(form.biometricCooldownSeconds / 60)} mins)
               </span>
             </div>
@@ -2211,7 +2208,7 @@ function TabAttendancePolicy({ policy = {}, onUpdate }) {
               onChange={(e) => handleChange('biometricCooldownSeconds', Number(e.target.value))}
               className="w-full accent-[#14313A]"
             />
-            <p className="text-[10px] text-ink-2">
+            <p className="text-xs text-ink-2">
               Prevents duplicate punches if an employee lingers near the reception kiosk camera.
             </p>
           </div>
@@ -2229,7 +2226,7 @@ function TabAttendancePolicy({ policy = {}, onUpdate }) {
               onChange={(e) => handleChange('graceMinutesIn', Number(e.target.value))}
               className="w-full px-3 py-1.5 text-xs rounded-xl border border-line"
             />
-            <p className="text-[10px] text-ink-2">
+            <p className="text-xs text-ink-2">
               Punches within this window after shift start will not trigger late marks.
             </p>
           </div>
@@ -2248,7 +2245,7 @@ function TabAttendancePolicy({ policy = {}, onUpdate }) {
               onChange={(e) => handleChange('halfDayThresholdHours', Number(e.target.value))}
               className="w-full px-3 py-1.5 text-xs rounded-xl border border-line"
             />
-            <p className="text-[10px] text-ink-2">
+            <p className="text-xs text-ink-2">
               Working less than this duration counts as an absence for payroll calculations.
             </p>
           </div>
@@ -2320,16 +2317,16 @@ function TabLeavePolicies({ policies = [], onUpdate }) {
               <div>
                 <h4 className="text-xs font-bold text-ink flex items-center gap-2">
                   <span>{policy.name}</span>
-                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-well-2 text-ink-2">
+                  <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-well-2 text-ink-2">
                     {policy.code}
                   </span>
                   {policy.isPaid && (
-                    <span className="text-[10px] text-ok-ink bg-ok-soft px-2 py-0.5 rounded-full">
+                    <span className="text-xs text-ok-ink bg-ok-soft px-2 py-0.5 rounded-full">
                       Paid
                     </span>
                   )}
                 </h4>
-                <p className="text-[11px] text-ink-2 mt-0.5">
+                <p className="text-xs text-ink-2 mt-0.5">
                   {policy.description} • Requires {policy.minDaysInAdvance} days notice
                 </p>
               </div>
@@ -2358,112 +2355,8 @@ function TabLeavePolicies({ policies = [], onUpdate }) {
 /* =========================================================================
    TAB 10: ROLES & RBAC PERMISSIONS MATRIX
 ========================================================================= */
-function TabRolesPermissions({ rolesConfig = {}, onUpdate }) {
-  const roles = rolesConfig.roles || [];
-  const modules = rolesConfig.modules || [];
-  const [selectedRole, setSelectedRole] = useState(roles[0]?.id || 'ROLE-SUPER-ADMIN');
-  const [perms, setPerms] = useState(rolesConfig.permissions || {});
-
-  const currentRolePerms = perms[selectedRole] || {};
-
-  const handleToggleAction = (moduleId, action) => {
-    // Protect Super Admin from losing rights
-    if (selectedRole === 'ROLE-SUPER-ADMIN') {
-      toast.error('Super Administrator permissions are immutable for system security');
-      return;
-    }
-
-    const currentModuleActions = currentRolePerms[moduleId] || [];
-    let updatedModuleActions;
-    if (currentModuleActions.includes(action)) {
-      updatedModuleActions = currentModuleActions.filter((a) => a !== action);
-    } else {
-      updatedModuleActions = [...currentModuleActions, action];
-    }
-
-    const updatedRolePerms = {
-      ...perms,
-      [selectedRole]: {
-        ...currentRolePerms,
-        [moduleId]: updatedModuleActions,
-      },
-    };
-
-    setPerms(updatedRolePerms);
-    onUpdate({ ...rolesConfig, permissions: updatedRolePerms });
-  };
-
-  return (
-    <div className="space-y-6">
-      <div className="rounded-3xl bg-surface p-6 border border-line shadow-xs">
-        <div className="pb-4 mb-4 border-b border-line">
-          <h3 className="text-base font-bold text-ink">
-            Role-Based Access Control (RBAC) & Clearances
-          </h3>
-          <p className="text-xs text-ink-2">
-            Granular View, Create, Edit, Delete, Approve and Export privileges across hospital modules
-          </p>
-        </div>
-
-        {/* Role Selector Tabs */}
-        <div className="flex flex-wrap gap-2 mb-6">
-          {roles.map((role) => (
-            <button
-              key={role.id}
-              onClick={() => setSelectedRole(role.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                selectedRole === role.id
-                  ? 'bg-accent text-on-accent shadow-xs'
-                  : 'bg-well-2 text-ink-2 hover:bg-well-2'
-              }`}
-            >
-              {role.name} (Lvl {role.clearanceLevel})
-            </button>
-          ))}
-        </div>
-
-        {/* Permissions Table for Selected Role */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-well text-ink-2 uppercase tracking-wider text-[10px]">
-              <tr>
-                <th className="p-3">Hospital Module</th>
-                <th className="p-3 text-center">View</th>
-                <th className="p-3 text-center">Create</th>
-                <th className="p-3 text-center">Edit</th>
-                <th className="p-3 text-center">Delete</th>
-                <th className="p-3 text-center">Approve</th>
-                <th className="p-3 text-center">Export</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {modules.map((mod) => {
-                const granted = currentRolePerms[mod.id] || [];
-                return (
-                  <tr key={mod.id} className="hover:bg-well">
-                    <td className="p-3 font-bold text-ink">
-                      {mod.name}
-                    </td>
-                    {['view', 'create', 'edit', 'delete', 'approve', 'export'].map((act) => (
-                      <td key={act} className="p-3 text-center">
-                        <input
-                          type="checkbox"
-                          checked={granted.includes(act)}
-                          onChange={() => handleToggleAction(mod.id, act)}
-                          disabled={selectedRole === 'ROLE-SUPER-ADMIN'}
-                          className="rounded text-accent-ink focus:ring-0 cursor-pointer disabled:opacity-60"
-                        />
-                      </td>
-                    ))}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  );
+function TabRolesPermissions() {
+  return <RoleAccess />;
 }
 
 /* =========================================================================
@@ -2491,7 +2384,7 @@ function TabWorkflows({ workflows = [], onUpdate }) {
               <div className="flex items-center justify-between mb-3">
                 <h4 className="text-xs font-bold text-ink flex items-center gap-2">
                   <span>{wf.name}</span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-well text-accent-ink">
+                  <span className="px-2 py-0.5 rounded-full text-xs font-mono bg-well text-accent-ink">
                     {wf.module}
                   </span>
                 </h4>
@@ -2504,19 +2397,19 @@ function TabWorkflows({ workflows = [], onUpdate }) {
                     key={idx}
                     className="flex items-center gap-3 p-2.5 rounded-xl bg-surface border border-line text-xs"
                   >
-                    <div className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-on-accent font-bold text-[10px]">
+                    <div className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-on-accent font-bold text-xs">
                       {stage.stageNumber}
                     </div>
                     <div className="flex-1">
                       <p className="font-semibold text-ink">
                         {stage.name}
                       </p>
-                      <p className="text-[10px] text-ink-3">
+                      <p className="text-xs text-ink-3">
                         Approver: <strong>{stage.approverRole}</strong> • SLA Timeout: {stage.timeoutHours || 24} hrs
                       </p>
                     </div>
                     {stage.autoEscalate && (
-                      <span className="text-[10px] text-warn-ink bg-warn-soft px-2 py-0.5 rounded-full font-bold">
+                      <span className="text-xs text-warn-ink bg-warn-soft px-2 py-0.5 rounded-full font-bold">
                         Auto-escalate
                       </span>
                     )}
@@ -2565,7 +2458,7 @@ function TabNotifications({ rules = [], onUpdate }) {
                 <h4 className="text-xs font-bold text-ink flex items-center gap-2">
                   <span>{rule.name}</span>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                    className={`px-2 py-0.5 rounded-full text-xs font-bold ${
                       rule.severity === 'critical'
                         ? 'bg-crit-soft text-crit-ink'
                         : rule.severity === 'warning'
@@ -2576,10 +2469,10 @@ function TabNotifications({ rules = [], onUpdate }) {
                     {rule.severity}
                   </span>
                 </h4>
-                <p className="text-[11px] text-ink-2 mt-0.5">
+                <p className="text-xs text-ink-2 mt-0.5">
                   Trigger: {rule.trigger}
                 </p>
-                <div className="flex items-center gap-2 mt-1.5 text-[10px] text-ink-3">
+                <div className="flex items-center gap-2 mt-1.5 text-xs text-ink-3">
                   <span>Channels:</span>
                   {Object.entries(rule.channels || {})
                     .filter(([_, v]) => v)
@@ -2703,7 +2596,7 @@ function TabBranding({ branding = {}, hospitalInfo = {}, onUpdate }) {
 
           {/* Live Preview Card */}
           <div className="rounded-2xl p-5 border border-line space-y-3 bg-well">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-ink-3">
+            <span className="text-xs font-bold text-ink-3">
               Live Theme Preview
             </span>
             <div
@@ -2711,11 +2604,11 @@ function TabBranding({ branding = {}, hospitalInfo = {}, onUpdate }) {
               style={{ backgroundColor: theme.primaryColor || '#14313A' }}
             >
               <div>
-                <p className="text-xs font-extrabold">{hospitalInfo.name || 'Kanaka Durga Hospital'}</p>
-                <p className="text-[10px] opacity-80">{hospitalInfo.unitOf}</p>
+                <p className="text-xs font-semibold">{hospitalInfo.name || 'Kanaka Durga Hospital'}</p>
+                <p className="text-xs opacity-80">{hospitalInfo.unitOf}</p>
               </div>
               <span
-                className="px-2.5 py-1 rounded-full text-[10px] font-bold"
+                className="px-2.5 py-1 rounded-full text-xs font-bold"
                 style={{ backgroundColor: theme.softTeal || '#B7DAD7', color: '#14313A' }}
               >
                 Accent Pill
@@ -2767,11 +2660,11 @@ function TabAuditBackup({ auditLogs = [], onClearAudit, onExport, onReset }) {
                   <p className="font-bold text-ink">
                     {log.summary}
                   </p>
-                  <p className="text-[10px] text-ink-3 mt-0.5">
+                  <p className="text-xs text-ink-3 mt-0.5">
                     User: <strong className="text-ink-2">{log.user}</strong> • Action: {log.action}
                   </p>
                 </div>
-                <span className="font-mono text-[10px] text-ink-3">
+                <span className="font-mono text-xs text-ink-3">
                   {new Date(log.timestamp).toLocaleString()}
                 </span>
               </div>

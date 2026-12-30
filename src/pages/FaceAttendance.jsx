@@ -700,7 +700,7 @@ export default function FaceAttendance() {
         {/* AI Engine & Enrolled Count Pills */}
         <div className="flex items-center gap-2">
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold border ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border ${
               modelsReady
                 ? 'bg-ok-soft text-ok-ink border-ok/35'
                 : 'bg-info-soft text-info-ink border-info/35'
@@ -722,7 +722,7 @@ export default function FaceAttendance() {
           <button
             type="button"
             onClick={loadSettingsAndDashboard}
-            className="rounded-lg bg-crit px-3 py-1.5 text-[11px] font-bold text-white hover:bg-crit cursor-pointer"
+            className="rounded-lg bg-crit px-3 py-1.5 text-xs font-bold text-white hover:bg-crit cursor-pointer"
           >
             Retry Connection
           </button>
@@ -736,7 +736,7 @@ export default function FaceAttendance() {
             <AlertCircle className="h-5 w-5 text-warn-ink shrink-0" />
             <div>
               <p className="font-bold">No Employee Faces Registered Yet in Biometric Vault</p>
-              <p className="text-[11px] text-warn-ink">
+              <p className="text-xs text-warn-ink">
                 To verify live laptop camera recognition, register at least one employee face first using your webcam. Unregistered faces will accurately return &quot;Face Not Recognized&quot;.
               </p>
             </div>
@@ -757,33 +757,33 @@ export default function FaceAttendance() {
       {activeTab === 'group' && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-2xl border border-line bg-surface p-4 shadow-sm">
-            <p className="text-[10px] font-bold uppercase text-ink-2">Faces In Current Frame</p>
-            <p className="mt-1 text-2xl font-extrabold font-mono text-accent-ink">
+            <p className="text-xs font-bold uppercase text-ink-2">Faces In Current Frame</p>
+            <p className="mt-1 text-2xl font-semibold font-mono text-accent-ink">
               {liveFrameCount}
             </p>
           </div>
           <div className="rounded-2xl border border-line bg-surface p-4 shadow-sm">
-            <p className="text-[10px] font-bold uppercase text-ink-2">
+            <p className="text-xs font-bold uppercase text-ink-2">
               Recognized Employees (Session)
             </p>
-            <p className="mt-1 text-2xl font-extrabold font-mono text-ok-ink">
+            <p className="mt-1 text-2xl font-semibold font-mono text-ok-ink">
               {groupRecognized.length}
             </p>
           </div>
           <div className="rounded-2xl border border-line bg-surface p-4 shadow-sm">
-            <p className="text-[10px] font-bold uppercase text-ink-2">
+            <p className="text-xs font-bold uppercase text-ink-2">
               Unrecognized / Review Faces
             </p>
-            <p className="mt-1 text-2xl font-extrabold font-mono text-crit-ink">
+            <p className="mt-1 text-2xl font-semibold font-mono text-crit-ink">
               {groupUnrecognized.length}
             </p>
           </div>
           <div className="rounded-2xl border border-line bg-surface p-4 shadow-sm">
-            <p className="text-[10px] font-bold uppercase text-ink-2">Processing Cadence</p>
-            <p className="mt-1 text-lg font-extrabold font-mono text-ink">
+            <p className="text-xs font-bold uppercase text-ink-2">Processing Cadence</p>
+            <p className="mt-1 text-lg font-semibold font-mono text-ink">
               {settings.frameIntervalMs} ms
             </p>
-            <p className="text-[10px] text-ink-2">
+            <p className="text-xs text-ink-2">
               Max {settings.maxFacesPerFrame} faces/frame
             </p>
           </div>
@@ -830,7 +830,7 @@ export default function FaceAttendance() {
                   key={s.id}
                   type="button"
                   onClick={() => handleSwitchSessionType(s.id)}
-                  className={`rounded-lg px-3 py-1.5 text-[11px] font-extrabold transition-all cursor-pointer ${
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
                     sessionType === s.id
                       ? s.activeBg
                       : 'text-ink-2 hover:text-ink'
@@ -881,7 +881,7 @@ export default function FaceAttendance() {
                 </button>
               </div>
 
-              <span className="text-[11px] font-semibold text-accent-ink">
+              <span className="text-xs font-semibold text-accent-ink">
                 Threshold: {settings.recognitionThreshold}% · Liveness:{' '}
                 {settings.livenessMode === 'strict_active' ? 'Blink Required' : 'Active'}
               </span>
@@ -919,7 +919,7 @@ export default function FaceAttendance() {
                 <h3 className="text-sm font-bold text-ink">
                   Verification &amp; Shift Result
                 </h3>
-                <span className="font-mono text-[10px] text-ink-2">
+                <span className="font-mono text-xs text-ink-2">
                   {activeCameraMeta.cameraId}
                 </span>
               </div>
@@ -964,10 +964,10 @@ export default function FaceAttendance() {
                     />
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h4 className="text-base font-extrabold text-ink">
+                        <h4 className="text-base font-semibold text-ink">
                           {individualResult.employee?.employee_name}
                         </h4>
-                        <span className="rounded-md bg-well px-2 py-0.5 font-mono text-[10px] font-bold text-accent-ink">
+                        <span className="rounded-md bg-well px-2 py-0.5 font-mono text-xs font-bold text-accent-ink">
                           {individualResult.employee?.employee_id}
                         </span>
                       </div>
@@ -975,7 +975,7 @@ export default function FaceAttendance() {
                         {individualResult.employee?.designation} ·{' '}
                         {individualResult.employee?.department}
                       </p>
-                      <p className="text-[11px] text-ink-2">
+                      <p className="text-xs text-ink-2">
                         {individualResult.detail}
                       </p>
                     </div>
@@ -983,13 +983,13 @@ export default function FaceAttendance() {
 
                   <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-line bg-well p-3 text-xs">
                     <div>
-                      <span className="text-[10px] uppercase text-ink-2 block">Shift</span>
+                      <span className="text-xs uppercase text-ink-2 block">Shift</span>
                       <strong className="text-ink">
                         {individualResult.shift?.name || individualResult.record?.shift_name}
                       </strong>
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase text-ink-2 block">
+                      <span className="text-xs uppercase text-ink-2 block">
                         Attendance Date
                       </span>
                       <strong className="font-mono text-ink">
@@ -998,7 +998,7 @@ export default function FaceAttendance() {
                       </strong>
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase text-ink-2 block">
+                      <span className="text-xs uppercase text-ink-2 block">
                         Check-In Time (IST)
                       </span>
                       <strong className="font-mono text-ok-ink">
@@ -1006,7 +1006,7 @@ export default function FaceAttendance() {
                       </strong>
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase text-ink-2 block">
+                      <span className="text-xs uppercase text-ink-2 block">
                         Check-Out Time (IST)
                       </span>
                       <strong className="font-mono text-accent-ink">
@@ -1014,7 +1014,7 @@ export default function FaceAttendance() {
                       </strong>
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase text-ink-2 block">
+                      <span className="text-xs uppercase text-ink-2 block">
                         Working Duration
                       </span>
                       <strong className="text-ink">
@@ -1022,7 +1022,7 @@ export default function FaceAttendance() {
                       </strong>
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase text-ink-2 block">
+                      <span className="text-xs uppercase text-ink-2 block">
                         Controlled State
                       </span>
                       <strong className="font-mono text-accent-ink">
@@ -1090,7 +1090,7 @@ export default function FaceAttendance() {
                           <p className="text-xs font-bold text-ink">
                             Closest Match: {individualResult.candidate.employee_name}
                           </p>
-                          <p className="text-[11px] text-ink-2">
+                          <p className="text-xs text-ink-2">
                             {individualResult.candidate.employee_id} ·{' '}
                             {individualResult.candidate.confidence}% Similarity
                           </p>
@@ -1112,7 +1112,7 @@ export default function FaceAttendance() {
             {/* Recent Today's Punches Compact Feed */}
             <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-ink-2">
+                <h3 className="text-xs font-bold text-ink-2">
                   Today&apos;s Verified Punches ({dashboard?.liveAttendance?.length || 0})
                 </h3>
                 <button
@@ -1136,7 +1136,7 @@ export default function FaceAttendance() {
                     >
                       <div>
                         <p className="font-bold text-ink">{rec.employee_name}</p>
-                        <p className="text-[10px] font-mono text-ink-2">
+                        <p className="text-xs font-mono text-ink-2">
                           {rec.employee_id} · {rec.department} · {rec.shift_name}
                         </p>
                       </div>
@@ -1147,7 +1147,7 @@ export default function FaceAttendance() {
                         {(rec.check_out_ist_time || rec.check_out) && (
                           <span className="text-accent-ink"> &rarr; {rec.check_out_ist_time || rec.check_out?.slice(11, 16)}</span>
                         )}
-                        <p className="text-[10px] text-ink-2">{rec.attendance_state || rec.attendance_status}</p>
+                        <p className="text-xs text-ink-2">{rec.attendance_state || rec.attendance_status}</p>
                       </div>
                     </div>
                   ))
@@ -1166,7 +1166,7 @@ export default function FaceAttendance() {
                     <CheckCircle2 className="h-4 w-4" />
                     Recognized Employees ({groupRecognized.length})
                   </h3>
-                  <span className="text-[10px] font-mono text-ink-2">
+                  <span className="text-xs font-mono text-ink-2">
                     1:1 Distinct Track Lock
                   </span>
                 </div>
@@ -1191,20 +1191,20 @@ export default function FaceAttendance() {
                           <div className="min-w-0">
                             <p className="text-xs font-bold text-ink truncate">
                               {item.employee.employee_name}{' '}
-                              <span className="font-mono text-[10px] text-ink-2">
+                              <span className="font-mono text-xs text-ink-2">
                                 ({item.trackId})
                               </span>
                             </p>
-                            <p className="text-[11px] text-accent-ink truncate">
+                            <p className="text-xs text-accent-ink truncate">
                               {item.employee.employee_id} · {item.employee.department}
                             </p>
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <span className="rounded-full bg-ok px-2 py-0.5 text-[10px] font-bold text-white">
+                          <span className="rounded-full bg-ok px-2 py-0.5 text-xs font-bold text-white">
                             {item.outcome}
                           </span>
-                          <p className="mt-0.5 font-mono text-[10px] text-ink-2">
+                          <p className="mt-0.5 font-mono text-xs text-ink-2">
                             {item.confidence}% · {item.updatedAt}
                           </p>
                         </div>
@@ -1237,7 +1237,7 @@ export default function FaceAttendance() {
                           <p className="font-bold text-crit-ink">
                             {u.trackId}: {u.statusMessage}
                           </p>
-                          <p className="text-[11px] text-crit-ink">
+                          <p className="text-xs text-crit-ink">
                             {u.uncertainMatch && u.candidate
                               ? `Possible match: ${u.candidate.employee_name} (${u.candidate.confidence}%)`
                               : u.detail || 'Not registered in biometric database'}
@@ -1247,7 +1247,7 @@ export default function FaceAttendance() {
                           <button
                             type="button"
                             onClick={() => handleConfirmAction(u.candidate)}
-                            className="rounded-lg bg-accent px-2.5 py-1 text-[11px] font-bold text-on-accent shrink-0 cursor-pointer"
+                            className="rounded-lg bg-accent px-2.5 py-1 text-xs font-bold text-on-accent shrink-0 cursor-pointer"
                           >
                             Verify
                           </button>
@@ -1296,10 +1296,10 @@ export default function FaceAttendance() {
                 key={k.label}
                 className="rounded-2xl border border-line bg-surface p-4 shadow-sm"
               >
-                <p className="text-[10px] font-bold uppercase tracking-wider text-ink-2">
+                <p className="text-xs font-bold text-ink-2">
                   {k.label}
                 </p>
-                <p className={`mt-1.5 font-mono text-2xl font-extrabold ${k.color}`}>{k.val}</p>
+                <p className={`mt-1.5 font-mono text-2xl font-semibold ${k.color}`}>{k.val}</p>
               </div>
             ))}
           </div>
@@ -1313,7 +1313,7 @@ export default function FaceAttendance() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-line bg-well text-[10px] font-bold uppercase text-ink-2">
+                    <tr className="border-b border-line bg-well text-xs font-bold uppercase text-ink-2">
                       <th className="px-3 py-2.5">Employee</th>
                       <th className="px-3 py-2.5">Dept</th>
                       <th className="px-3 py-2.5">Shift</th>
@@ -1334,10 +1334,10 @@ export default function FaceAttendance() {
                         <tr key={r.attendance_id} className="hover:bg-well">
                           <td className="px-3 py-2.5">
                             <p className="font-bold text-ink">{r.employee_name}</p>
-                            <p className="font-mono text-[10px] text-ink-2">{r.employee_id}</p>
+                            <p className="font-mono text-xs text-ink-2">{r.employee_id}</p>
                           </td>
                           <td className="px-3 py-2.5 text-accent-ink">{r.department}</td>
-                          <td className="px-3 py-2.5 font-mono text-[11px]">{r.shift_name}</td>
+                          <td className="px-3 py-2.5 font-mono text-xs">{r.shift_name}</td>
                           <td className="px-3 py-2.5 font-mono font-bold text-ok-ink">
                             {r.check_in_ist_time || r.check_in?.slice(11, 16) || '—'}
                           </td>
@@ -1345,7 +1345,7 @@ export default function FaceAttendance() {
                             {r.check_out_ist_time || r.check_out?.slice(11, 16) || '—'}
                           </td>
                           <td className="px-3 py-2.5">
-                            <span className="rounded-full bg-well px-2 py-0.5 text-[10px] font-bold text-accent-ink">
+                            <span className="rounded-full bg-well px-2 py-0.5 text-xs font-bold text-accent-ink">
                               {r.attendance_state || r.attendance_status} ({r.confidence}%)
                             </span>
                           </td>
@@ -1371,11 +1371,11 @@ export default function FaceAttendance() {
                     >
                       <div className="flex items-center justify-between font-bold text-ink">
                         <span>{s.camera_label || s.camera_id}</span>
-                        <span className="rounded-full bg-ok-soft px-2 py-0.5 text-[10px] text-ok-ink">
+                        <span className="rounded-full bg-ok-soft px-2 py-0.5 text-xs text-ok-ink">
                           {s.status} · {s.mode}
                         </span>
                       </div>
-                      <p className="text-[11px] text-ink-2">
+                      <p className="text-xs text-ink-2">
                         Detected: {s.faces_detected} · Recognized: {s.faces_recognized} · Unrecognized: {s.unrecognized_count}
                       </p>
                     </div>
@@ -1389,13 +1389,13 @@ export default function FaceAttendance() {
                   {(dashboard?.recentLogs || []).map((log) => (
                     <div
                       key={log.log_id}
-                      className="rounded-xl border border-line bg-well p-2.5 text-[11px]"
+                      className="rounded-xl border border-line bg-well p-2.5 text-xs"
                     >
                       <div className="flex items-center justify-between font-bold">
                         <span className="text-ink">
                           {log.matched_employee_name || log.outcome}
                         </span>
-                        <span className="font-mono text-[10px] text-ink-2">
+                        <span className="font-mono text-xs text-ink-2">
                           {log.created_at?.slice(11, 19)}
                         </span>
                       </div>
@@ -1412,7 +1412,7 @@ export default function FaceAttendance() {
       {/* Manual Attendance Fallback Modal */}
       {showManualModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
           onClick={() => setShowManualModal(false)}
         >
           <div

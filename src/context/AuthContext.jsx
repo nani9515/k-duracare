@@ -1,5 +1,8 @@
-import { createContext, useContext, useState } from 'react';
-import { ROLES, ROLE_PERMISSIONS, ROLE_DESCRIPTIONS, permissionsFor, roleCan } from '../config/access';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { api } from '../services/session';
+import { resync, startSync, stopSync } from '../services/liveSync';
+import { createStore } from '../utils/store';
+import { ROLES, ROLE_PERMISSIONS, ROLE_DESCRIPTIONS, permissionsFor, roleCan, setRoleChanges } from '../config/access';
 import { DEMO_USERS } from '../data/demoUsers';
 
 // Re-exported so existing imports keep working.
@@ -9,10 +12,12 @@ export { ROLES, ROLE_PERMISSIONS, ROLE_DESCRIPTIONS, DEMO_USERS };
 export const DEMO_MODE = import.meta.env.VITE_DEMO_MODE !== 'false';
 
 const AuthContext = createContext(null);
+/** What administrators changed about each role, kept on the server and enforced there too. */
+export const roleAccess = createStore('kd_role_access', {}, { shared: true });
 const SESSION_KEY = 'kduracare_user';
 
-// Only the account id is stored. The role is always looked up again, so
-// editing local storage cannot raise anyone's access.
+// The server decides who is signed in. This id only lets the app draw its first
+// frame before the server answers; the answer then replaces it.
 function readSession() {
   try {
     const stored = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
@@ -33,37 +38,67 @@ function writeSession(account) {
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(readSession);
+  setRoleChanges(roleAccess.use());
 
-  const signIn = (account) => {
+  const enter = (account) => {
     writeSession(account);
-    setUser(account);
-    return { success: true, user: account };
+    setUser(DEMO_USERS.find((u) => u.id === account?.id) || null);
   };
 
-  const login = (identifier, password) => {
-    const id = (identifier || '').trim().toLowerCase();
-    if (!id || !password) return null;
-    const account = DEMO_USERS.find((u) => u.username === id || u.email === id);
-    if (!account) return null;
-    if (password !== account.password && password !== account.passwordAlt) return null;
-    return signIn(account);
+  useEffect(() => {
+    let live = true;
+    // If the server is down, a demo build keeps working on this browser's own data.
+    api('/auth/me').then((me) => { if (live) enter(me.user); }).catch(() => { if (live && !DEMO_MODE) enter(null); });
+    const ended = () => enter(null);
+    window.addEventListener('kduracare:session_ended', ended);
+    return () => { live = false; window.removeEventListener('kduracare:session_ended', ended); };
+  }, []);
+
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return undefined;
+    startSync();
+    return () => stopSync();
+  }, [userId]);
+
+  // When this account gains or loses access, its records are fetched again to match.
+  const access = user ? permissionsFor(user.role).join() : '';
+  const seen = useRef({ userId, access });
+  useEffect(() => {
+    const before = seen.current;
+    seen.current = { userId, access };
+    if (userId && before.userId === userId && before.access !== access) resync();
+  }, [userId, access]);
+
+  /** Resolves to { success } or { success: false, message }. */
+  const login = async (identifier, password) => {
+    try {
+      const { user: account } = await api('/auth/login', { method: 'POST', body: { identifier, password } });
+      enter(account);
+      return { success: true, user: account };
+    } catch (err) {
+      return { success: false, message: err.message };
+    }
   };
 
   // Persona sign-in skips the password, so it only exists in demo builds.
-  const loginAsDemo = (userObj) => {
-    if (!DEMO_MODE || !userObj) return null;
-    const account = DEMO_USERS.find((u) => u.id === userObj.id);
-    return account ? signIn(account) : null;
+  const loginAsDemo = async (userObj) => {
+    const account = DEMO_MODE && DEMO_USERS.find((u) => u.id === userObj?.id);
+    if (!account) return null;
+    try {
+      await api('/auth/login', { method: 'POST', body: { demoId: account.id } });
+    } catch (err) {
+      if (!err.offline) return null;
+    }
+    enter(account);
+    return account;
   };
 
-  const switchRole = (roleOrUsername) => {
-    const account = DEMO_USERS.find((u) => u.role === roleOrUsername || u.username === roleOrUsername);
-    return account && loginAsDemo(account) ? account : null;
-  };
+  const switchRole = (roleOrUsername) => loginAsDemo(DEMO_USERS.find((u) => u.role === roleOrUsername || u.username === roleOrUsername));
 
   const logout = () => {
-    writeSession(null);
-    setUser(null);
+    api('/auth/logout', { method: 'POST', body: {} }).catch(() => {});
+    enter(null);
   };
 
   const hasPermission = (permission) => Boolean(user) && roleCan(user.role, permission);

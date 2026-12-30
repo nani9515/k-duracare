@@ -5,12 +5,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { URL } from 'node:url';
 import {
+  auditSummary,
   CLINICAL_UPLOADS_DIR,
   db,
   decryptEmbedding,
   encryptEmbedding,
   getSettings,
   recordAudit,
+  requestContext,
   updateSettings,
   withTransaction,
 } from './db.mjs';
@@ -26,6 +28,10 @@ import {
   toKolkataDateString,
 } from './frsLogic.mjs';
 import { getAllCatalogEmployees, resolveAuthoritativeEmployee } from './employeeRegistry.mjs';
+import { DEMO_MODE, accountFor, can, checkPassword, endSession, refuse, startSession } from './auth.mjs';
+import { handleLive, notify } from './live.mjs';
+import { ensureSampleAttendance } from './sampleDay.mjs';
+import { DEMO_USERS } from '../src/data/demoUsers.js';
 
 function getPrimaryLanIp() {
   const nets = os.networkInterfaces();
@@ -48,9 +54,8 @@ const cooldownCache = new Map();
 function sendJson(res, status, data) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-User-Name, X-User-Role, X-Employee-Id, X-Device-Key',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
   });
   res.end(JSON.stringify(data));
 }
@@ -84,49 +89,23 @@ function readJsonBody(req, limitBytes = 8 * 1024 * 1024) {
   });
 }
 
-function getActor(req, body = {}) {
-  const name = req.headers['x-user-name'] || body.actorName || '';
-  const role = req.headers['x-user-role'] || body.actorRole || '';
-  const employeeId = req.headers['x-employee-id'] || body.actorEmployeeId || '';
+// Who is asking comes from the signed session, never from headers or the request body.
+function getActor(req) {
+  const account = accountFor(req);
   return {
-    authenticated: Boolean(name && role),
-    name: name || 'Guest',
-    role: role || '',
-    employeeId,
+    authenticated: Boolean(account),
+    name: account?.name || 'Guest',
+    role: account?.role || '',
+    employeeId: account?.empId || '',
+    account,
   };
 }
 
-function isPrivilegeRole(role, allowedRoles = []) {
-  if (!role) return false;
-  const r = String(role).toLowerCase();
-  if (r.includes('super admin') || r.includes('administrator') || r.includes('management')) return true;
-  return allowedRoles.some((ar) => r.includes(ar.toLowerCase()));
-}
+const canViewFrsDeviceAttendance = (actor) => can(actor?.account, 'frs_device_attendance');
 
-function canViewFrsDeviceAttendance(actor) {
-  if (!actor?.authenticated || !actor.role) return false;
-  const r = String(actor.role).toLowerCase();
-  return (
-    r.includes('super admin') ||
-    r.includes('hospital administrator') ||
-    r.includes('management') ||
-    r.includes('hr admin') ||
-    r === 'hr' ||
-    r.includes('payroll')
-  );
-}
-
-function canOperateAttendanceForTarget(actor, targetEmployeeId) {
-  if (!actor.authenticated) return false;
-  if (isPrivilegeRole(actor.role, ['HR', 'Attendance', 'Reception', 'Security', 'Department Head', 'HOD'])) {
-    return true;
-  }
-  return Boolean(
-    actor.employeeId &&
-      targetEmployeeId &&
-      actor.employeeId.toUpperCase() === targetEmployeeId.toUpperCase()
-  );
-}
+const canOperateAttendanceForTarget = (actor, targetEmployeeId) =>
+  can(actor.account, 'attendance_operate')
+  || Boolean(actor.employeeId && targetEmployeeId && actor.employeeId.toUpperCase() === targetEmployeeId.toUpperCase());
 
 function normalizeSessionType(input) {
   const val = String(input || '').trim().toUpperCase();
@@ -935,7 +914,12 @@ function ingestExternalDevicePunch(punchInput, deviceRow, syncSource = 'DEVICE_W
   };
 }
 
-const server = http.createServer(async (req, res) => {
+export function handle(req, res) {
+  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim().replace(/^::ffff:/, '').replace(/^::1$/, '127.0.0.1');
+  return requestContext.run({ ip }, () => answer(req, res));
+}
+
+async function answer(req, res) {
   if (req.method === 'OPTIONS') {
     sendJson(res, 200, { ok: true });
     return;
@@ -945,6 +929,48 @@ const server = http.createServer(async (req, res) => {
   const pathname = parsedUrl.pathname;
 
   try {
+    const refusal = refuse(req, pathname);
+    if (refusal) {
+      if (refusal.status === 403) {
+        const who = getActor(req);
+        recordAudit(who.name, who.role, 'ACCESS_REFUSED', 'endpoint', pathname, { method: req.method });
+      }
+      return sendJson(res, refusal.status, { detail: refusal.detail });
+    }
+
+    // 0. Sign-in
+    if (pathname === '/api/v1/auth/me' && req.method === 'GET') {
+      return sendJson(res, 200, { user: accountFor(req), demoMode: DEMO_MODE });
+    }
+    if (pathname === '/api/v1/auth/logout' && req.method === 'POST') {
+      const who = getActor(req);
+      if (who.authenticated) recordAudit(who.name, who.role, 'SIGNED_OUT', 'session', who.employeeId, {});
+      endSession(req, res);
+      return sendJson(res, 200, { success: true });
+    }
+    if (pathname === '/api/v1/auth/login' && req.method === 'POST') {
+      const body = await readJsonBody(req, 10_000);
+      const persona = body.demoId !== undefined;
+      if (persona && !DEMO_MODE) return sendJson(res, 403, { detail: 'Demo sign-in is switched off.' });
+      const account = persona ? DEMO_USERS.find((u) => u.id === body.demoId) : checkPassword(req, body.identifier, body.password);
+      if (account === 'locked') return sendJson(res, 429, { detail: 'Too many tries. Wait five minutes, then try again.' });
+      if (!account) {
+        recordAudit(String(body.identifier || 'unknown').slice(0, 60), 'Not signed in', 'SIGN_IN_FAILED', 'session', '', {});
+        return sendJson(res, 401, { detail: 'That ID and password don’t match. Check both and try again.' });
+      }
+      startSession(req, res, account);
+      recordAudit(account.name, account.role, 'SIGNED_IN', 'session', account.empId, { demo: persona });
+      return sendJson(res, 200, { user: account });
+    }
+
+    if (pathname === '/api/v1/live' || pathname.startsWith('/api/v1/live/')) {
+      const body = req.method === 'GET' ? null : await readJsonBody(req, 12 * 1024 * 1024);
+      const reply = handleLive(getActor(req), req.method, pathname.slice('/api/v1/live'.length), parsedUrl.searchParams, body);
+      return sendJson(res, reply.status, reply.data);
+    }
+
+    if (req.method === 'GET' && /^\/api\/v1\/(attendance|frs\/dashboard)/.test(pathname)) ensureSampleAttendance();
+
     // 1. Health Check
     if (req.method === 'GET' && pathname === '/api/v1/health') {
       const regCount = db.prepare(`SELECT COUNT(*) AS cnt FROM face_registrations WHERE registration_status = 'Active'`).get().cnt;
@@ -970,9 +996,6 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'PUT' && pathname === '/api/v1/frs/settings') {
       const body = await readJsonBody(req);
       const actor = getActor(req, body);
-      if (!isPrivilegeRole(actor.role, ['HR', 'Attendance', 'Security'])) {
-        return sendJson(res, 403, { detail: 'Only Super Admin, Management, or HR can modify FRS settings.' });
-      }
       const updated = updateSettings(body, actor.name, actor.role);
       return sendJson(res, 200, { success: true, settings: updated });
     }
@@ -991,9 +1014,6 @@ const server = http.createServer(async (req, res) => {
     if ((req.method === 'POST' && pathname === '/api/v1/cameras') || (req.method === 'PUT' && pathname.startsWith('/api/v1/cameras/'))) {
       const body = await readJsonBody(req);
       const actor = getActor(req, body);
-      if (!isPrivilegeRole(actor.role, ['HR', 'Security', 'Attendance'])) {
-        return sendJson(res, 403, { detail: 'Insufficient role clearance to modify camera configuration.' });
-      }
       const cameraId = req.method === 'PUT'
         ? decodeURIComponent(pathname.replace('/api/v1/cameras/', ''))
         : (body.camera_id || body.id || `CAM-${Date.now().toString().slice(-5)}`);
@@ -1060,9 +1080,6 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && pathname === '/api/v1/shifts') {
       const body = await readJsonBody(req);
       const actor = getActor(req, body);
-      if (!isPrivilegeRole(actor.role, ['HR', 'Attendance'])) {
-        return sendJson(res, 403, { detail: 'Role not authorized to manage shifts.' });
-      }
       const now = new Date().toISOString();
       const shiftId = body.shift_id || `SHIFT-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
       db.prepare(`
@@ -1110,9 +1127,6 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'DELETE' && pathname.startsWith('/api/v1/shifts/')) {
       const body = await readJsonBody(req);
       const actor = getActor(req, body);
-      if (!isPrivilegeRole(actor.role, ['HR', 'Attendance'])) {
-        return sendJson(res, 403, { detail: 'Role not authorized to manage shifts.' });
-      }
       const shiftId = decodeURIComponent(pathname.split('/').pop());
       const done = db.prepare('UPDATE shift_configurations SET active = -1, updated_at = ? WHERE shift_id = ? AND active >= 0').run(new Date().toISOString(), shiftId);
       if (!done.changes) return sendJson(res, 404, { detail: 'Shift not found.' });
@@ -1135,9 +1149,6 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && pathname === '/api/v1/frs/enroll') {
       const body = await readJsonBody(req);
       const actor = getActor(req, body);
-      if (!isPrivilegeRole(actor.role, ['HR', 'Attendance'])) {
-        return sendJson(res, 403, { detail: 'Only Super Admin or HR Administrator can register employee biometrics.' });
-      }
       const {
         employeeId,
         employeeName,
@@ -1282,9 +1293,6 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'PUT' && pathname.match(/^\/api\/v1\/frs\/registrations\/[^/]+\/status$/)) {
       const body = await readJsonBody(req);
       const actor = getActor(req, body);
-      if (!isPrivilegeRole(actor.role, ['HR'])) {
-        return sendJson(res, 403, { detail: 'Only Super Admin or HR can change biometric status.' });
-      }
       const empId = decodeURIComponent(pathname.split('/')[5]);
       const newStatus = body.status === 'Deactivated' ? 'Deactivated' : 'Active';
       db.prepare('UPDATE face_registrations SET registration_status = ?, updated_at = ? WHERE employee_id = ?').run(
@@ -1298,9 +1306,6 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'DELETE' && pathname.startsWith('/api/v1/frs/registrations/')) {
       const actor = getActor(req);
-      if (!isPrivilegeRole(actor.role, ['HR'])) {
-        return sendJson(res, 403, { detail: 'Only Super Admin or HR can delete biometric records.' });
-      }
       const empId = decodeURIComponent(pathname.replace('/api/v1/frs/registrations/', ''));
       db.prepare('DELETE FROM face_registrations WHERE employee_id = ?').run(empId);
       recordAudit(actor.name, actor.role, 'FACE_DELETED_RETENTION', 'face_registrations', empId, { reason: 'Retention / Withdrawal' });
@@ -1822,9 +1827,6 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && pathname === '/api/v1/frs/manual-confirm') {
       const body = await readJsonBody(req);
       const actor = getActor(req, body);
-      if (!actor.authenticated || !isPrivilegeRole(actor.role, ['HR', 'Attendance', 'Reception', 'Security', 'HOD'])) {
-        return sendJson(res, 403, { detail: 'Operator authorization required for manual attendance confirmation.' });
-      }
       const sessionType = normalizeSessionType(body.sessionType || body.direction || 'CHECK_IN');
       const reg = db.prepare('SELECT * FROM face_registrations WHERE employee_id = ?').get(body.employeeId);
       const employee = resolveAuthoritativeEmployee(body.employeeId, reg);
@@ -1884,9 +1886,11 @@ const server = http.createServer(async (req, res) => {
         clauses.push('(attendance_status = ? OR attendance_state = ?)');
         params.push(q.get('status'), q.get('status'));
       }
-      if (q.get('employeeId')) {
+      const viewer = getActor(req);
+      const onlyId = can(viewer.account, 'attendance_team', 'attendance_operate') ? q.get('employeeId') : viewer.employeeId;
+      if (onlyId) {
         clauses.push('employee_id = ?');
-        params.push(q.get('employeeId'));
+        params.push(onlyId);
       }
       if (q.get('missingCheckout') === 'true') {
         clauses.push('check_in IS NOT NULL AND check_out IS NULL');
@@ -1899,7 +1903,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       const whereSql = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
-      const rows = db.prepare(`SELECT * FROM attendance_records ${whereSql} ORDER BY updated_at DESC LIMIT 500`).all(...params);
+      const rows = db.prepare(`SELECT * FROM attendance_records ${whereSql} ORDER BY updated_at DESC LIMIT ${q.get('month') || q.get('date') ? 20000 : 500}`).all(...params);
       return sendJson(res, 200, { items: rows.map(formatAttendanceRow) });
     }
 
@@ -1943,7 +1947,8 @@ const server = http.createServer(async (req, res) => {
 
     // 13. Attendance Corrections
     if (req.method === 'GET' && pathname === '/api/v1/attendance/corrections') {
-      const empId = parsedUrl.searchParams.get('employeeId');
+      const viewer = getActor(req);
+      const empId = can(viewer.account, 'attendance_corrections', 'attendance_team') ? parsedUrl.searchParams.get('employeeId') : viewer.employeeId;
       const rows = empId
         ? db.prepare('SELECT * FROM attendance_corrections WHERE employee_id = ? ORDER BY created_at DESC').all(empId)
         : db.prepare('SELECT * FROM attendance_corrections ORDER BY created_at DESC').all();
@@ -1953,6 +1958,9 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && pathname === '/api/v1/attendance/corrections') {
       const body = await readJsonBody(req);
       const actor = getActor(req, body);
+      if (!canOperateAttendanceForTarget(actor, body.employeeId)) {
+        return sendJson(res, 403, { detail: 'You can only ask for corrections to your own attendance.' });
+      }
       const corrId = `COR-${Date.now().toString().slice(-6)}`;
       const now = new Date().toISOString();
       db.prepare(`
@@ -1977,6 +1985,7 @@ const server = http.createServer(async (req, res) => {
         now
       );
       recordAudit(actor.name, actor.role, 'CORRECTION_REQUESTED', 'attendance_corrections', corrId, body);
+      notify({ permission: 'attendance_corrections', type: 'medium', title: 'Correction to review', message: `${body.employeeName}: ${body.requestType || 'Missing punch'} on ${body.attendanceDate || toKolkataDateString()}.`, link: '/attendance/corrections', except: actor.employeeId });
       const row = db.prepare('SELECT * FROM attendance_corrections WHERE correction_id = ?').get(corrId);
       return sendJson(res, 200, { success: true, correction: row });
     }
@@ -1984,11 +1993,12 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'PUT' && pathname.startsWith('/api/v1/attendance/corrections/')) {
       const body = await readJsonBody(req);
       const actor = getActor(req, body);
-      if (!isPrivilegeRole(actor.role, ['HR', 'Attendance', 'Department Head', 'HOD'])) {
-        return sendJson(res, 403, { detail: 'Only Admin, HR, or Department Head can approve/reject corrections.' });
-      }
       const corrId = decodeURIComponent(pathname.replace('/api/v1/attendance/corrections/', ''));
       const status = body.action === 'approve' ? 'Approved' : 'Rejected';
+      const asked = db.prepare('SELECT * FROM attendance_corrections WHERE correction_id = ?').get(corrId);
+      if (!asked) return sendJson(res, 404, { detail: 'That request no longer exists.' });
+      if (asked.status !== 'Pending') return sendJson(res, 409, { detail: `This was already ${asked.status.toLowerCase()} by ${asked.reviewed_by}.` });
+      if (asked.employee_id === actor.employeeId) return sendJson(res, 403, { detail: 'Someone else has to review your own request.' });
       const now = new Date().toISOString();
       db.prepare(`
         UPDATE attendance_corrections
@@ -2007,6 +2017,7 @@ const server = http.createServer(async (req, res) => {
         }
       }
       recordAudit(actor.name, actor.role, `CORRECTION_${status.toUpperCase()}`, 'attendance_corrections', corrId, body);
+      notify({ empId: asked.employee_id, type: 'info', title: `Correction ${status.toLowerCase()}`, message: `${asked.request_type} on ${asked.attendance_date}, decided by ${actor.name}.`, link: '/attendance/me' });
       const updated = db.prepare('SELECT * FROM attendance_corrections WHERE correction_id = ?').get(corrId);
       return sendJson(res, 200, { success: true, correction: updated });
     }
@@ -2046,8 +2057,11 @@ const server = http.createServer(async (req, res) => {
     }
 
     // 15. Audit Logs
+    if (req.method === 'GET' && pathname === '/api/v1/frs/audit-logs/summary') {
+      return sendJson(res, 200, auditSummary(new Date(`${toKolkataDateString()}T00:00:00+05:30`).toISOString()));
+    }
     if (req.method === 'GET' && pathname === '/api/v1/frs/audit-logs') {
-      const rows = db.prepare('SELECT * FROM frs_audit_logs ORDER BY created_at DESC LIMIT 100').all();
+      const rows = db.prepare('SELECT * FROM frs_audit_logs ORDER BY created_at DESC LIMIT 400').all();
       return sendJson(res, 200, rows);
     }
 
@@ -2069,8 +2083,9 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, {
         'Content-Type': att.mime_type || 'application/octet-stream',
         'Content-Disposition': `${isDownload ? 'attachment' : 'inline'}; filename="${safeHeaderName}"`,
-        'Access-Control-Allow-Origin': '*',
-        'Cache-Control': 'private, max-age=3600',
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'",
+        'Cache-Control': 'private, no-store',
       });
       return fs.createReadStream(filePath).pipe(res);
     }
@@ -2168,9 +2183,6 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && pathname === '/api/v1/clinical/reviews') {
       const body = await readJsonBody(req, 30 * 1024 * 1024);
       const actor = getActor(req, body);
-      if (!actor.authenticated || !isPrivilegeRole(actor.role, ['Doctor', 'Nurse', 'ICU', 'OPD', 'OT', 'HOD', 'Department Head'])) {
-        return sendJson(res, 403, { detail: 'Only authenticated Doctors, Nurses, ICU Staff, or Hospital Administrators can add patient prescriptions, doses, and visit notes.' });
-      }
 
       const patientId = String(body.patientId || '').trim();
       const patientName = String(body.patientName || '').trim();
@@ -2310,12 +2322,12 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'DELETE' && pathname.startsWith('/api/v1/clinical/reviews/')) {
       const reviewId = decodeURIComponent(pathname.replace('/api/v1/clinical/reviews/', ''));
       const actor = getActor(req, {});
-      if (!actor.authenticated || !isPrivilegeRole(actor.role, ['Doctor', 'Nurse', 'ICU', 'OPD', 'OT'])) {
-        return sendJson(res, 403, { detail: 'Unauthorized to delete clinical review notes.' });
-      }
       const existing = db.prepare('SELECT * FROM patient_clinical_reviews WHERE id = ?').get(reviewId);
       if (!existing) {
         return sendJson(res, 404, { detail: 'Clinical review entry not found.' });
+      }
+      if (existing.author_id !== actor.employeeId && !can(actor.account, 'audit')) {
+        return sendJson(res, 403, { detail: 'Only the person who wrote a note can delete it.' });
       }
       const atts = db.prepare('SELECT * FROM patient_clinical_attachments WHERE review_id = ?').all(reviewId);
       for (const a of atts) {
@@ -2332,12 +2344,12 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'DELETE' && pathname.startsWith('/api/v1/clinical/attachments/')) {
       const attId = decodeURIComponent(pathname.replace('/api/v1/clinical/attachments/', ''));
       const actor = getActor(req, {});
-      if (!actor.authenticated || !isPrivilegeRole(actor.role, ['Doctor', 'Nurse', 'ICU', 'OPD', 'OT'])) {
-        return sendJson(res, 403, { detail: 'Unauthorized to delete clinical attachment.' });
-      }
       const att = db.prepare('SELECT * FROM patient_clinical_attachments WHERE id = ?').get(attId);
       if (!att) {
         return sendJson(res, 404, { detail: 'Attachment not found.' });
+      }
+      if (att.uploaded_by !== actor.name && !can(actor.account, 'audit')) {
+        return sendJson(res, 403, { detail: 'Only the person who added a file can delete it.' });
       }
       const fp = path.join(CLINICAL_UPLOADS_DIR, att.storage_name);
       if (fs.existsSync(fp)) fs.unlinkSync(fp);
@@ -2373,7 +2385,7 @@ const server = http.createServer(async (req, res) => {
       const lanIp = getPrimaryLanIp();
       const mobileHttpsPort = Number(process.env.MOBILE_HTTPS_PORT || 5443);
       const mobileDev = devices.find((d) => d.device_id === 'FRS-DEV-MOBILE-TEST');
-      const mobileKey = mobileDev?.api_key || 'kdc-mobile-test-key';
+      const mobileKey = mobileDev?.api_key || '';
 
       return sendJson(res, 200, {
         date: today,
@@ -2720,10 +2732,13 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 404, { detail: `Endpoint not found: ${req.method} ${pathname}` });
   } catch (err) {
     console.error('[FRS API Error]', err);
-    return sendJson(res, 500, { detail: err.message || 'Internal Server Error' });
+    const known = /^(Invalid JSON body|Payload too large)$/.test(err.message);
+    return sendJson(res, known ? 400 : 500, { detail: known ? err.message : 'Something went wrong on the server.' });
   }
-});
+}
 
-server.listen(PORT, HOST, () => {
-  console.log(`[K-DuraCare FRS Server] SQLite Biometric & Attendance API listening on http://${HOST}:${PORT} (Timezone: Asia/Kolkata)`);
-});
+if (!process.env.KDC_SERVERLESS) {
+  http.createServer(handle).listen(PORT, HOST, () => {
+    console.log(`[K-DuraCare FRS Server] SQLite Biometric & Attendance API listening on http://${HOST}:${PORT} (Timezone: Asia/Kolkata)`);
+  });
+}

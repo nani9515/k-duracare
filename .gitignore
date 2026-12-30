@@ -35,3 +35,4 @@ server/.biometric.key
 server/.mobile-*
 server/*.sqlite*
 server/uploads/
+server/.session.key

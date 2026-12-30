@@ -354,7 +354,7 @@ export default function LiveCameraStage({
         {/* Status Pill */}
         <div className="flex items-center gap-2">
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider border ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold border ${
               cameraState === 'live'
                 ? isPaused
                   ? 'bg-amber-50 text-amber-700 border-amber-200'

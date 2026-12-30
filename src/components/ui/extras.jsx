@@ -1,8 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Search, Sparkles } from 'lucide-react';
-import { TONES } from './index';
-import { useShifts } from '@/data/shiftPatterns';
 import { cn } from '@/utils';
 
 export function SearchBox({ value, onChange, label, placeholder = label, className }) {
@@ -49,10 +47,13 @@ export function useRouteTab(paths) {
   return [value, (id) => navigate(paths[id])];
 }
 
-export function ShiftChip({ id }) {
-  const shift = useShifts().find((s) => s.id === id);
-  if (!shift) return <span className="text-xs text-ink-3">Off</span>;
-  return <span title={`${shift.name}, ${shift.start} to ${shift.end}`} className={cn('inline-grid h-9 w-11 place-items-center rounded-xl text-sm font-semibold', TONES[shift.tone].soft)}>{shift.id}<span className="sr-only"> {shift.name}</span></span>;
+/** A shift's own colour, mixed so it reads on light and dark. */
+export const shiftSoft = (s) => ({ background: `color-mix(in oklch, ${s.color} 24%, var(--raised))`, color: `color-mix(in oklch, ${s.color} 34%, var(--ink))` });
+export const shiftShort = (s) => (s.id.length <= 4 ? s.id : s.id.slice(0, 3));
+
+export function ShiftChip({ shift, className }) {
+  if (!shift) return <span className={cn('inline-grid h-9 w-12 place-items-center rounded-xl text-xs text-ink-2', className)}>Off</span>;
+  return <span title={`${shift.name}, ${shift.start} to ${shift.end}`} style={shiftSoft(shift)} className={cn('inline-grid h-9 w-12 place-items-center rounded-xl text-xs font-semibold', className)}>{shiftShort(shift)}<span className="sr-only"> {shift.name}</span></span>;
 }
 
 /** Something the AI noticed. A person still decides. */

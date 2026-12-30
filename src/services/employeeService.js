@@ -1,4 +1,5 @@
 import { employees as initialEmployees, departments, shifts } from '../data/employees';
+import { changed, onRemote } from './liveSync';
 
 const STORAGE_KEY = 'kduracare_staff_catalog';
 
@@ -32,12 +33,16 @@ export function loadStaffCatalog() {
  */
 export function saveStaffCatalog(catalog) {
   try {
+    const before = loadStaffCatalog();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(catalog));
+    changed(STORAGE_KEY, before);
     window.dispatchEvent(new CustomEvent('kduracare:staff_updated', { detail: catalog }));
   } catch (e) {
     console.error('Error writing to staff catalog:', e);
   }
 }
+
+onRemote(STORAGE_KEY, () => window.dispatchEvent(new CustomEvent('kduracare:staff_updated', { detail: loadStaffCatalog() })));
 
 /**
  * Get all employees

@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { exportElementToPdf, printElement } from '../../utils/pdfGenerator';
 import { useHospitalConfig } from '../../context/HospitalConfigContext';
+import { getAllBillTemplates } from '../../services/billingAndClinicalService';
 
 export default function InvoiceDocumentModal({ isOpen, onClose, documentType = 'IPD_FINAL_BILL', data = {} }) {
   const printRef = useRef(null);
@@ -8,6 +9,10 @@ export default function InvoiceDocumentModal({ isOpen, onClose, documentType = '
 
   if (!isOpen || !data) return null;
 
+  // What the template designer saved decides what this page prints.
+  const all = getAllBillTemplates();
+  const template = all.find((t) => (documentType === 'OPD_RECEIPT' ? /OPD/ : /IPD/).test(t.type)) || all[0] || {};
+  const isBill = /BILL|RECEIPT/.test(documentType);
   const hospitalName = config?.hospital?.name || 'Kanaka Durga Hospital';
   const hospitalSubtitle = config?.hospital?.tagline || 'A Unit of Dr K B Chowdary Healthcare Providers';
   const hospitalAddress = config?.hospital?.address || 'Door No. 12-34/5, Hospital Road, Near Clock Tower, Guntur - 522001, Andhra Pradesh';
@@ -26,7 +31,7 @@ export default function InvoiceDocumentModal({ isOpen, onClose, documentType = '
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
       <div className="relative w-full max-w-4xl bg-white rounded-2xl shadow-2xl overflow-hidden my-8 flex flex-col max-h-[92vh]">
         {/* Header toolbar */}
         <div className="flex items-center justify-between px-6 py-4 bg-slate-900 text-white shrink-0">
@@ -86,20 +91,20 @@ export default function InvoiceDocumentModal({ isOpen, onClose, documentType = '
               <div className="flex items-start justify-between">
                 <div>
                   <div className="flex items-center space-x-2">
-                    <span className="text-2xl font-black tracking-tight text-[#14313A] uppercase">
+                    <span className="text-2xl font-semibold tracking-tight text-[#14313A] uppercase">
                       {hospitalName}
                     </span>
-                    <span className="text-[10px] uppercase font-bold bg-teal-100 text-[#14313A] px-2 py-0.5 rounded border border-teal-300">
+                    {template.showNabhBadge && <span className="text-xs uppercase font-bold bg-teal-100 text-[#14313A] px-2 py-0.5 rounded border border-teal-300">
                       NABH Accredited
-                    </span>
+                    </span>}
                   </div>
                   <p className="text-xs font-semibold text-[#2A2A33] italic tracking-wide mt-0.5">
                     {hospitalSubtitle}
                   </p>
-                  <p className="text-[11px] text-[#2A2A33] mt-1 max-w-lg leading-tight">
+                  <p className="text-xs text-[#2A2A33] mt-1 max-w-lg leading-tight">
                     {hospitalAddress}
                   </p>
-                  <p className="text-[11px] text-[#2A2A33] mt-0.5">
+                  <p className="text-xs text-[#2A2A33] mt-0.5">
                     Phone: <span className="font-medium text-slate-700">{hospitalPhone}</span> | Email: <span className="font-medium text-slate-700">{hospitalEmail}</span>
                   </p>
                 </div>
@@ -112,9 +117,9 @@ export default function InvoiceDocumentModal({ isOpen, onClose, documentType = '
                      documentType === 'DISCHARGE_SUMMARY' ? 'CLINICAL DISCHARGE SUMMARY' :
                      documentType === 'GATE_PASS' ? 'HOSPITAL EXIT GATE PASS' : 'STATEMENT'}
                   </div>
-                  <div className="mt-2 text-[10px] text-[#2A2A33] space-y-0.5">
-                    <div>GSTIN: <span className="font-mono font-semibold text-slate-700">{gstin}</span></div>
-                    <div>CIN: <span className="font-mono text-slate-700">{cin}</span></div>
+                  <div className="mt-2 text-xs text-[#2A2A33] space-y-0.5">
+                    {template.showGstin && <><div>GSTIN: <span className="font-mono font-semibold text-slate-700">{gstin}</span></div>
+                    <div>CIN: <span className="font-mono text-slate-700">{cin}</span></div></>}
                     <div>Date: <span className="font-semibold text-slate-700">{new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span></div>
                   </div>
                 </div>
@@ -131,27 +136,28 @@ export default function InvoiceDocumentModal({ isOpen, onClose, documentType = '
             ) : documentType === 'GATE_PASS' ? (
               <GatePassView data={data} />
             ) : (
-              <InvoiceBillView data={data} isInterim={documentType === 'IPD_INTERIM_BILL'} />
+              <InvoiceBillView data={data} template={template} />
             )}
 
             {/* Footer Signatures & Terms */}
             <div className="mt-12 pt-6 border-t border-[#E5EAF0]">
-              <div className="grid grid-cols-3 gap-6 text-center text-[10px] text-[#2A2A33] pt-8">
+              {template.showSignatures && <div className="grid grid-cols-3 gap-6 text-center text-xs text-[#2A2A33] pt-8">
                 <div>
                   <div className="border-t border-slate-400 pt-1.5 font-medium text-slate-700">Patient / Attendant Signature</div>
-                  <div className="text-[9px] text-slate-400">Received original copy with thanks</div>
+                  <div className="text-xs text-slate-400">Received original copy with thanks</div>
                 </div>
                 <div>
                   <div className="border-t border-slate-400 pt-1.5 font-medium text-slate-700">Billing Executive / Cashier</div>
-                  <div className="text-[9px] text-slate-400">Verified and Accounted</div>
+                  <div className="text-xs text-slate-400">Verified and Accounted</div>
                 </div>
                 <div>
                   <div className="border-t border-teal-800 pt-1.5 font-bold text-[#14313A] uppercase">For Kanaka Durga Hospital</div>
-                  <div className="text-[9px] text-slate-400">Authorized Signatory / Medical Superintendent</div>
+                  <div className="text-xs text-slate-400">Authorized Signatory / Medical Superintendent</div>
                 </div>
-              </div>
+              </div>}
 
-              <div className="mt-6 text-[9px] text-slate-400 text-center border-t border-slate-100 pt-3">
+              <div className="mt-6 text-xs text-slate-500 text-center border-t border-slate-100 pt-3">
+                {isBill && template.termsAndConditions && <p className="mb-3 whitespace-pre-line text-left leading-snug">{template.termsAndConditions}</p>}
                 This is a computer-generated tax invoice under GST Rules. 24x7 Emergency Contact: +91 863 2234567. Website: www.kanakadurgahospital.com
               </div>
             </div>
@@ -166,7 +172,7 @@ export default function InvoiceDocumentModal({ isOpen, onClose, documentType = '
 // Sub-Views for Documents
 // -------------------------------------------------------------
 
-function InvoiceBillView({ data, isInterim }) {
+function InvoiceBillView({ data, template }) {
   const patient = data.patientSnapshot || data.patient || {};
   const admission = data.admissionSnapshot || data.admission || {};
   const items = data.lineItems || data.items || [];
@@ -185,7 +191,7 @@ function InvoiceBillView({ data, isInterim }) {
   return (
     <div>
       {/* Patient & Admission Info Box */}
-      <div className="grid grid-cols-2 gap-4 bg-[#F5FAFA] p-4 rounded-lg border border-[#E5EAF0] mb-6 text-[11px]">
+      <div className="grid grid-cols-2 gap-4 bg-[#F5FAFA] p-4 rounded-lg border border-[#E5EAF0] mb-6 text-xs">
         <div>
           <div className="font-bold text-teal-950 uppercase mb-2 border-b border-[#E5EAF0] pb-1">Patient Details</div>
           <div className="grid grid-cols-3 gap-y-1">
@@ -233,10 +239,10 @@ function InvoiceBillView({ data, isInterim }) {
           <tr className="bg-slate-100 text-slate-700 text-left border-y border-slate-300">
             <th className="py-2 px-2 text-center w-8">#</th>
             <th className="py-2 px-3">Service / Procedure / Medicine Description</th>
-            <th className="py-2 px-2 text-center">Category</th>
+            {template.showCategoryColumn && <th className="py-2 px-2 text-center">Category</th>}
             <th className="py-2 px-2 text-right">Unit Rate (₹)</th>
             <th className="py-2 px-2 text-center">Qty</th>
-            <th className="py-2 px-2 text-right">GST %</th>
+            {template.showTaxBreakup && <th className="py-2 px-2 text-right">GST %</th>}
             <th className="py-2 px-3 text-right">Total (₹)</th>
           </tr>
         </thead>
@@ -250,12 +256,12 @@ function InvoiceBillView({ data, isInterim }) {
                 <td className="py-2 px-2 text-center text-slate-400">{index + 1}</td>
                 <td className="py-2 px-3 font-medium text-[#101828]">
                   {item.serviceName || item.name}
-                  {item.notes && <span className="block text-[10px] text-slate-400 italic">{item.notes}</span>}
+                  {item.notes && <span className="block text-xs text-slate-400 italic">{item.notes}</span>}
                 </td>
-                <td className="py-2 px-2 text-center text-[10px] text-[#2A2A33]">{item.category}</td>
+                {template.showCategoryColumn && <td className="py-2 px-2 text-center text-xs text-[#2A2A33]">{item.category}</td>}
                 <td className="py-2 px-2 text-right font-mono text-slate-700">₹{(unitRate || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
                 <td className="py-2 px-2 text-center text-slate-700">{qty}</td>
-                <td className="py-2 px-2 text-right text-[#2A2A33]">{item.gstRate || 0}%</td>
+                {template.showTaxBreakup && <td className="py-2 px-2 text-right text-[#2A2A33]">{item.gstRate || 0}%</td>}
                 <td className="py-2 px-3 text-right font-mono font-semibold text-[#1F2D3D]">₹{(total || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
               </tr>
             );
@@ -265,24 +271,26 @@ function InvoiceBillView({ data, isInterim }) {
 
       {/* Financial Calculations Summary Box */}
       <div className="grid grid-cols-2 gap-6 items-start">
-        <div className="bg-teal-50/50 p-4 rounded-lg border border-teal-100 text-[11px]">
+        <div className="bg-teal-50/50 p-4 rounded-lg border border-teal-100 text-xs">
           <div className="font-bold text-[#14313A] mb-2">Payment Details & Bank Info</div>
+          {template.showBankDetails && <>
           <p className="text-[#2A2A33] mb-2">Payments can be settled via Cash, UPI QR, Debit/Credit Card or Net Banking:</p>
-          <div className="text-[10px] space-y-1 font-mono text-slate-700">
-            <div>Bank: <span className="font-semibold">State Bank of India</span></div>
-            <div>A/C Name: <span className="font-semibold">Kanaka Durga Hospital</span></div>
-            <div>A/C No: <span className="font-semibold">39482019348</span></div>
-            <div>IFSC Code: <span className="font-semibold">SBIN0001234</span></div>
-            <div>UPI ID: <span className="font-semibold">kanakadurgahosp@sbi</span></div>
+          <div className="text-xs space-y-1 font-mono text-slate-700">
+            <div>Bank: <span className="font-semibold">{template.bankDetails?.bankName || 'State Bank of India'}</span></div>
+            <div>A/C Name: <span className="font-semibold">{template.bankDetails?.accountName || 'Kanaka Durga Hospital'}</span></div>
+            <div>A/C No: <span className="font-semibold">{template.bankDetails?.accountNumber || '39482019348'}</span></div>
+            <div>IFSC Code: <span className="font-semibold">{template.bankDetails?.ifscCode || 'SBIN0001234'}</span></div>
+            <div>UPI ID: <span className="font-semibold">{template.bankDetails?.upiId || 'kanakadurgahosp@sbi'}</span></div>
           </div>
+          </>}
           {(totals?.balanceDue || 0) > 0 && (
-            <div className="mt-3 p-2 bg-amber-50 border border-amber-200 rounded text-amber-800 text-[10px]">
+            <div className="mt-3 p-2 bg-amber-50 border border-amber-200 rounded text-amber-800 text-xs">
               <strong>Note:</strong> Outstanding balance of ₹{(totals?.balanceDue || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })} must be cleared before patient exit clearance.
             </div>
           )}
         </div>
 
-        <div className="bg-[#F5FAFA] p-4 rounded-lg border border-[#E5EAF0] space-y-2 text-[11px]">
+        <div className="bg-[#F5FAFA] p-4 rounded-lg border border-[#E5EAF0] space-y-2 text-xs">
           <div className="flex justify-between text-[#2A2A33]">
             <span>Sub-Total / Gross Amount:</span>
             <span className="font-mono font-medium">₹{(totals?.grossTotal ?? totals?.grossCharges ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
@@ -305,7 +313,7 @@ function InvoiceBillView({ data, isInterim }) {
             <span>Less: Advance / Deposits Paid:</span>
             <span className="font-mono font-semibold">- ₹{(totals?.totalAdvancePaid ?? totals?.totalAdvances ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
           </div>
-          <div className="border-t-2 border-teal-800 pt-2 flex justify-between font-black text-sm">
+          <div className="border-t-2 border-teal-800 pt-2 flex justify-between font-semibold text-sm">
             <span className="text-teal-950">Net Balance Due / (Refund):</span>
             <span className={`font-mono ${(totals?.balanceDue || 0) > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
               ₹{(totals?.balanceDue ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
@@ -331,7 +339,7 @@ function PaymentReceiptView({ data }) {
           <div>
             <span className="text-[#2A2A33] block">Received From Patient:</span>
             <span className="text-base font-bold text-[#1F2D3D]">{patient.name || data.patientName || 'Patient'}</span>
-            <span className="text-[#2A2A33] block text-[11px] font-mono">UHID: {patient.id || data.patientId}</span>
+            <span className="text-[#2A2A33] block text-xs font-mono">UHID: {patient.id || data.patientId}</span>
           </div>
           <div className="text-right">
             <span className="text-[#2A2A33] block">Receipt Date & Time:</span>
@@ -352,10 +360,10 @@ function PaymentReceiptView({ data }) {
 
         <div className="bg-emerald-50 border border-emerald-200 rounded p-4 text-center mt-4">
           <span className="text-xs text-emerald-800 font-semibold block uppercase">Amount Received</span>
-          <span className="text-3xl font-mono font-black text-emerald-900">
+          <span className="text-3xl font-mono font-semibold text-emerald-900">
             ₹{(data.amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
           </span>
-          <span className="text-[11px] text-emerald-700 block italic mt-1">
+          <span className="text-xs text-emerald-700 block italic mt-1">
             Payment Category: {data.type || 'Inpatient Advance Deposit'}
           </span>
         </div>
@@ -370,13 +378,13 @@ function OpdReceiptView({ data }) {
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-4 bg-[#F5FAFA] p-4 rounded-lg border border-[#E5EAF0] text-xs">
         <div>
-          <span className="text-[#2A2A33] block text-[10px]">PATIENT INFORMATION</span>
+          <span className="text-[#2A2A33] block text-xs">PATIENT INFORMATION</span>
           <div className="text-base font-bold text-[#1F2D3D]">{patient.name || data.patientName}</div>
           <div className="text-[#2A2A33]">Age: {patient.age} Yrs | Gender: {patient.gender}</div>
           <div className="font-mono text-[#2A2A33]">UHID: {patient.id || data.patientId}</div>
         </div>
         <div className="text-right">
-          <span className="text-[#2A2A33] block text-[10px]">CONSULTATION DETAILS</span>
+          <span className="text-[#2A2A33] block text-xs">CONSULTATION DETAILS</span>
           <div className="text-sm font-bold text-[#14313A]">Token No: #{data.tokenNumber || '1'}</div>
           <div className="text-slate-700 font-medium">Doctor: {data.doctorName || 'Consultant'}</div>
           <div className="text-[#2A2A33]">{data.department || 'Outpatient Clinic'}</div>
@@ -485,12 +493,12 @@ function DischargeSummaryView({ data }) {
 
       <div className="grid grid-cols-2 gap-4">
         <div className="p-3 bg-rose-50 border border-rose-200 rounded text-rose-900">
-          <div className="font-bold uppercase text-[10px] mb-1">Emergency Warning Signs (Report to ER Immediately)</div>
-          <p className="text-[11px] leading-tight">High fever (&gt;101°F), severe shortness of breath, chest pain, uncontrollable vomiting or acute weakness.</p>
+          <div className="font-bold uppercase text-xs mb-1">Emergency Warning Signs (Report to ER Immediately)</div>
+          <p className="text-xs leading-tight">High fever (&gt;101°F), severe shortness of breath, chest pain, uncontrollable vomiting or acute weakness.</p>
         </div>
         <div className="p-3 bg-teal-50 border border-[#E5EAF0] rounded text-[#14313A]">
-          <div className="font-bold uppercase text-[10px] mb-1">Follow-Up Review</div>
-          <p className="text-[11px] font-semibold">Review with {admission.attendingDoctor || 'Consultant'} in OPD on {clinical.followUpDate || 'After 7 days'} at 10:00 AM.</p>
+          <div className="font-bold uppercase text-xs mb-1">Follow-Up Review</div>
+          <p className="text-xs font-semibold">Review with {admission.attendingDoctor || 'Consultant'} in OPD on {clinical.followUpDate || 'After 7 days'} at 10:00 AM.</p>
         </div>
       </div>
     </div>
@@ -502,7 +510,7 @@ function GatePassView({ data }) {
   return (
     <div className="space-y-6 py-6">
       <div className="text-center">
-        <h2 className="text-xl font-black text-[#1F2D3D] uppercase tracking-wide">PATIENT SECURITY EXIT GATE PASS</h2>
+        <h2 className="text-xl font-semibold text-[#1F2D3D] ">PATIENT SECURITY EXIT GATE PASS</h2>
         <p className="text-xs text-[#2A2A33]">Authorized for hospital exit upon 100% clinical and financial clearance</p>
       </div>
 
@@ -520,7 +528,7 @@ function GatePassView({ data }) {
           </div>
         </div>
 
-        <div className="border-t border-[#E5EAF0] pt-4 grid grid-cols-4 gap-2 text-center text-[10px]">
+        <div className="border-t border-[#E5EAF0] pt-4 grid grid-cols-4 gap-2 text-center text-xs">
           <div className="p-2 bg-emerald-100 text-emerald-800 font-bold rounded">Clinical: APPROVED</div>
           <div className="p-2 bg-emerald-100 text-emerald-800 font-bold rounded">Pharmacy: CLEARED</div>
           <div className="p-2 bg-emerald-100 text-emerald-800 font-bold rounded">Nursing: CLEARED</div>

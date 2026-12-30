@@ -1,46 +1,26 @@
-import { DEMO_USERS } from '../data/demoUsers';
+import { API_BASE, sessionEnded } from './session';
 import { PATIENTS as WARD_CLINICAL_PATIENTS } from '../data/clinicalData';
 import { getAllPatients, getAllIpdAdmissions } from './billingAndClinicalService';
 
-const API_BASE = import.meta.env.VITE_API_URL || '';
 
 export const MAX_CLINICAL_FILE_BYTES = 15 * 1024 * 1024; // 15 MB per file
-
-function getAuthHeaders() {
-  try {
-    const raw = localStorage.getItem('kduracare_user');
-    if (raw) {
-      // Only the account id is stored, so the name and role come from the account list.
-      const u = DEMO_USERS.find((a) => a.id === JSON.parse(raw).id);
-      if (!u) return {};
-      return {
-        'X-User-Name': u.name || 'Clinical Staff',
-        'X-User-Role': u.role || 'Staff Employee',
-        'X-Employee-Id': u.empId || '',
-      };
-    }
-  } catch {
-    // ignore storage errors
-  }
-  return {};
-}
 
 async function clinicalRequest(path, options = {}) {
   const url = `${API_BASE}${path}`;
   const headers = {
     'Content-Type': 'application/json',
-    ...getAuthHeaders(),
     ...(options.headers || {}),
   };
 
   let res;
   try {
-    res = await fetch(url, { ...options, headers });
+    res = await fetch(url, { ...options, headers, credentials: 'include' });
   } catch {
     throw new Error('K-DuraCare backend server is unreachable. Please ensure the server is running.');
   }
 
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401) sessionEnded();
   if (!res.ok) {
     throw new Error(data.detail || data.message || `Clinical API error (${res.status})`);
   }

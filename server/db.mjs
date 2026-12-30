@@ -1,13 +1,16 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DB_PATH = process.env.FRS_DB_PATH || path.join(__dirname, 'kduracare_frs.sqlite');
-const KEY_PATH = path.join(__dirname, '.biometric.key');
-export const CLINICAL_UPLOADS_DIR = path.join(__dirname, 'uploads', 'clinical');
+// Hosts with a read-only disk set KDC_DATA_DIR to somewhere writable.
+export const DATA_DIR = process.env.KDC_DATA_DIR || __dirname;
+const DB_PATH = process.env.FRS_DB_PATH || path.join(DATA_DIR, 'kduracare_frs.sqlite');
+const KEY_PATH = path.join(DATA_DIR, '.biometric.key');
+export const CLINICAL_UPLOADS_DIR = path.join(DATA_DIR, 'uploads', 'clinical');
 fs.mkdirSync(CLINICAL_UPLOADS_DIR, { recursive: true });
 
 function getOrCreateEncryptionKey() {
@@ -373,8 +376,8 @@ function seedInitialConfig() {
     const defaultShifts = [
       ['SHIFT-MORN', 'Morning', 'Morning Shift (07:00 AM – 02:00 PM)', '07:00', '14:00', 0, 15, 10, 3.5, 6.5, 30, '#f59e0b'],
       ['SHIFT-AFT', 'Afternoon', 'Afternoon Shift (01:00 PM – 08:00 PM)', '13:00', '20:00', 0, 15, 10, 3.5, 6.5, 30, '#0ea5e9'],
-      ['SHIFT-EVE', 'Evening', 'Evening Shift (01:00 PM – 08:00 PM)', '13:00', '20:00', 0, 15, 10, 3.5, 6.5, 30, '#4E686B'],
-      ['SHIFT-NIGHT', 'Night', 'Night Shift (07:00 PM – 08:00 AM)', '19:00', '08:00', 1, 20, 15, 6.0, 12.0, 30, '#2E4E55'],
+      ['SHIFT-EVE', 'Evening', 'Evening Shift (01:00 PM – 08:00 PM)', '13:00', '20:00', 0, 15, 10, 3.5, 6.5, 30, '#6366f1'],
+      ['SHIFT-NIGHT', 'Night', 'Night Shift (07:00 PM – 08:00 AM)', '19:00', '08:00', 1, 20, 15, 6.0, 12.0, 30, '#8b5cf6'],
       ['SHIFT-GEN', 'General', 'General Shift (09:00 AM – 05:30 PM)', '09:00', '17:30', 0, 15, 10, 4.0, 8.0, 30, '#10b981'],
       ['SHIFT-ICU12', 'ICU-12', 'ICU 12-Hour Shift (08:00 AM – 08:00 PM)', '08:00', '20:00', 0, 10, 10, 6.0, 11.5, 30, '#e11d48'],
     ];
@@ -382,6 +385,9 @@ function seedInitialConfig() {
       insertShift.run(...s, now, now);
     }
   }
+
+  // Evening and night used to share nearly the same grey.
+  db.exec("UPDATE shift_configurations SET color = '#6366f1' WHERE shift_id = 'SHIFT-EVE' AND color = '#4E686B'; UPDATE shift_configurations SET color = '#8b5cf6' WHERE shift_id = 'SHIFT-NIGHT' AND color = '#2E4E55'");
 
   const camCount = db.prepare('SELECT COUNT(*) AS cnt FROM camera_devices').get().cnt;
   if (camCount === 0) {
@@ -578,7 +584,7 @@ function seedInitialConfig() {
     'MOB-TEST-2026',
     'MOBILE_TEST_TERMINAL',
     'BOTH',
-    'kdc-mobile-test-key',
+    process.env.KDC_MOBILE_KEY || 'kdc-mobile-test-key',
     'Online',
     now,
     0,
@@ -614,21 +620,40 @@ export function updateSettings(patch, actor = 'Admin', actorRole = 'Super Admini
   return getSettings();
 }
 
+/** The address a request came from, so audit rows can say so without every caller passing it. */
+export const requestContext = new AsyncLocalStorage();
+
+// Each row's fingerprint covers the row before it, so editing or removing one breaks every later one.
+const fingerprint = (row, before) => crypto.createHash('sha256').update(JSON.stringify([before || '', row.audit_id, row.actor, row.actor_role, row.action, row.target_type, row.target_id, row.details, row.created_at, row.ip || ''])).digest('hex');
 export function recordAudit(actor, actorRole, action, targetType, targetId, detailsObj) {
-  const id = `AUD-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
-  db.prepare(`
-    INSERT INTO frs_audit_logs (audit_id, actor, actor_role, action, target_type, target_id, details, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(
-    id,
-    actor || 'System',
-    actorRole || 'System',
-    action,
-    targetType,
-    targetId || '',
-    typeof detailsObj === 'string' ? detailsObj : JSON.stringify(detailsObj || {}),
-    new Date().toISOString()
-  );
+  const row = {
+    audit_id: `AUD-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`, actor: actor || 'System', actor_role: actorRole || 'System', action, target_type: targetType, target_id: targetId || '',
+    details: typeof detailsObj === 'string' ? detailsObj : JSON.stringify(detailsObj || {}), created_at: new Date().toISOString(), ip: requestContext.getStore()?.ip || '',
+  };
+  const last = db.prepare('SELECT hash FROM frs_audit_logs ORDER BY rowid DESC LIMIT 1').get();
+  db.prepare('INSERT INTO frs_audit_logs (audit_id, actor, actor_role, action, target_type, target_id, details, created_at, ip, hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .run(...Object.values(row), fingerprint(row, last?.hash));
+}
+
+/** Counts for the audit page, and whether every fingerprint still matches. */
+export function auditSummary(startOfDay) {
+  const rows = db.prepare('SELECT * FROM frs_audit_logs ORDER BY rowid').all();
+  let before = '';
+  const broken = rows.find((r) => { const ok = r.hash === fingerprint(r, before); before = r.hash; return !ok; });
+  return { total: rows.length, today: rows.filter((r) => r.created_at >= startOfDay).length, refused: rows.filter((r) => /FAILED|REFUSED/.test(r.action)).length, intact: !broken, brokenAt: broken?.audit_id || null };
 }
 
 initDatabase();
+
+// Older databases get the address and fingerprint columns, then one pass to fill the fingerprints.
+for (const column of ['ip', 'hash']) {
+  if (!db.prepare('PRAGMA table_info(frs_audit_logs)').all().some((c) => c.name === column)) db.exec(`ALTER TABLE frs_audit_logs ADD COLUMN ${column} TEXT`);
+}
+{
+  let before = '';
+  const save = db.prepare('UPDATE frs_audit_logs SET hash = ? WHERE audit_id = ?');
+  if (db.prepare('SELECT 1 FROM frs_audit_logs WHERE hash IS NULL LIMIT 1').get() && !db.prepare('SELECT 1 FROM frs_audit_logs WHERE hash IS NOT NULL LIMIT 1').get()) {
+    withTransaction(() => { for (const row of db.prepare('SELECT * FROM frs_audit_logs ORDER BY rowid').all()) { before = fingerprint(row, before); save.run(before, row.audit_id); } });
+  }
+}
+
