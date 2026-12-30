@@ -402,11 +402,11 @@ export default function MobileFrsTerminal() {
                 <h1 className="text-sm sm:text-base font-bold text-[#1F2D3D] truncate">
                   Kanaka Durga Hospital · Mobile FRS
                 </h1>
-                <span className="rounded-full bg-[#FFFBF5] border border-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-800 shrink-0">
+                <span className="rounded-full bg-[#FFFBF5] border border-amber-200 px-2 py-0.5 text-xs font-bold text-amber-800 shrink-0">
                   TEST DEVICE
                 </span>
               </div>
-              <p className="text-[11px] text-[#2A2A33] truncate">
+              <p className="text-xs text-[#2A2A33] truncate">
                 {modelsReady
                   ? `Biometric Ready · ${terminalConfig?.enrolledCount ?? 0} of ${terminalConfig?.totalEmployees ?? 0} Employees Enrolled`
                   : modelStatus}
@@ -522,7 +522,7 @@ export default function MobileFrsTerminal() {
               </div>
             )}
             {cameraActive && (
-              <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-3 py-1 text-[11px] font-bold text-emerald-300">
+              <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-3 py-1 text-xs font-bold text-emerald-300">
                 <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
                 {scanning ? 'Matching Face...' : modeTab === 'attendance' && autoScan ? 'Live Auto-Scan Active' : 'Camera Live'}
               </div>
@@ -653,7 +653,7 @@ export default function MobileFrsTerminal() {
 
             {recentPunches.length > 0 && (
               <div className="rounded-xl border border-[#E5EAF0] bg-[#FFFFFF] p-4 shadow-xs space-y-2">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-[#14313A]">
+                <h2 className="text-xs font-bold text-[#14313A]">
                   Recent Mobile FRS Punches (Synced to Admin / HR / Payroll)
                 </h2>
                 <div className="divide-y divide-[#EAECF0]">
@@ -662,7 +662,7 @@ export default function MobileFrsTerminal() {
                       <div>
                         <span className="font-bold text-[#101828]">{p.name}</span>{' '}
                         <span className="font-mono text-[#14313A]">({p.empId})</span>
-                        <div className="text-[11px] text-[#2A2A33]">{p.dept} • {p.status}</div>
+                        <div className="text-xs text-[#2A2A33]">{p.dept} • {p.status}</div>
                       </div>
                       <span className="font-mono font-semibold text-[#14313A]">{p.time}</span>
                     </div>
@@ -715,7 +715,7 @@ export default function MobileFrsTerminal() {
                 {capturedSamples.map((s, idx) => (
                   <div key={idx} className="relative w-16 rounded-lg overflow-hidden border border-[#E5EAF0]">
                     <img src={s.previewUrl} alt={s.angleLabel} className="h-16 w-16 object-cover" />
-                    <div className="bg-[#F5FAFA] text-[9px] text-center font-semibold py-0.5 text-[#14313A]">
+                    <div className="bg-[#F5FAFA] text-xs text-center font-semibold py-0.5 text-[#14313A]">
                       {Math.round(s.qualityScore)}%
                     </div>
                   </div>
@@ -736,7 +736,7 @@ export default function MobileFrsTerminal() {
           </form>
         )}
 
-        <p className="text-center text-[11px] text-[#475467] flex items-center justify-center gap-1.5 pt-2">
+        <p className="text-center text-xs text-[#475467] flex items-center justify-center gap-1.5 pt-2">
           <ShieldCheck className="w-3.5 h-3.5 text-[#14313A]" />
           Synced punches are visible exclusively to Super Admin, HR, Payroll Officer &amp; Hospital Administrator
         </p>

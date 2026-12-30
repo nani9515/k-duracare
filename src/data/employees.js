@@ -1082,7 +1082,8 @@ const PRIMARY_HOSPITAL_STAFF = [
 ];
 
 // Helper to deterministically build the rest of the 326 workforce
-const firstNames = ['Ramesh', 'Suresh', 'Lakshmi', 'Priya', 'Venkat', 'Anand', 'Srinivas', 'Kavitha', 'Rajesh', 'Meena', 'Kumar', 'Sunitha', 'Ravi', 'Padma', 'Nagaraju', 'Sarala', 'Balaiah', 'Usha', 'Kiran', 'Madhavi', 'Prasad', 'Vani', 'Mahesh', 'Nirmala', 'Vijay', 'Asha', 'Arun', 'Rekha', 'Deepak', 'Jyothi', 'Gopal', 'Swathi', 'Mohan', 'Sudha', 'Naresh', 'Latha', 'Siva', 'Parvathi', 'Krishna', 'Radha'];
+const femaleNames = ['Lakshmi', 'Priya', 'Kavitha', 'Meena', 'Sunitha', 'Padma', 'Sarala', 'Usha', 'Madhavi', 'Vani', 'Nirmala', 'Asha', 'Rekha', 'Jyothi', 'Swathi', 'Sudha', 'Latha', 'Parvathi', 'Radha', 'Anitha'];
+const maleNames = ['Ramesh', 'Suresh', 'Venkat', 'Anand', 'Srinivas', 'Rajesh', 'Kumar', 'Ravi', 'Nagaraju', 'Balaiah', 'Kiran', 'Prasad', 'Mahesh', 'Vijay', 'Arun', 'Deepak', 'Gopal', 'Mohan', 'Naresh', 'Siva', 'Krishna'];
 const lastNames = ['Reddy', 'Rao', 'Kumar', 'Sharma', 'Devi', 'Nair', 'Babu', 'Yadav', 'Goud', 'Pillai', 'Murthy', 'Naidu', 'Verma', 'Singh', 'Teja', 'Prasad', 'Raju', 'Chary', 'Swamy', 'Varma'];
 
 const designationsByDept = {
@@ -1136,7 +1137,17 @@ function padNum(n) { return String(n).padStart(4, '0'); }
 
 // Generate full comprehensive employee list starting with curated VIP staff
 export const employees = [...PRIMARY_HOSPITAL_STAFF];
-const existingIds = new Set(PRIMARY_HOSPITAL_STAFF.map(e => e.id));
+const usedNames = new Set(PRIMARY_HOSPITAL_STAFF.map((e) => e.name.replace(/^(Dr|Mrs|Mr|Ms|Sister)\.? /, '')));
+// Two people never share a name, so a search or an approval always finds the right one.
+const nameFor = (isFemale, n) => {
+  const first = isFemale ? femaleNames : maleNames;
+  for (let k = 0; ; k += 1) {
+    const pair = [first[(n * 3 + k) % first.length], lastNames[(n * 7 + k + Math.floor(k / first.length)) % lastNames.length]];
+    if (pair[0] === pair[1] || (!isFemale && pair[1] === 'Devi') || usedNames.has(pair.join(' '))) continue;
+    usedNames.add(pair.join(' '));
+    return pair;
+  }
+};
 
 let empCounter = PRIMARY_HOSPITAL_STAFF.length + 1;
 
@@ -1146,9 +1157,8 @@ departments.forEach((dept) => {
 
   for (let i = 0; i < needed; i++) {
     const empId = `KD-EMP-${padNum(empCounter)}`;
-    const fName = firstNames[(empCounter * 3 + i) % firstNames.length];
-    const lName = lastNames[(empCounter * 7 + i) % lastNames.length];
-    const isFemale = (empCounter + i) % 2 === 0;
+    const isFemale = ['Nursing', 'ICU', 'OT'].includes(dept.name) ? i % 5 !== 2 : dept.name === 'Security' ? i % 6 === 4 : i % 2 === 0;
+    const [fName, lName] = nameFor(isFemale, empCounter + i);
     const gender = isFemale ? 'Female' : 'Male';
     const deptDesignations = designationsByDept[dept.name] || ['Staff'];
     const designation = deptDesignations[i % deptDesignations.length];

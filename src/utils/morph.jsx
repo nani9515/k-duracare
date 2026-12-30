@@ -9,10 +9,10 @@ const later = (ms) => new Promise((done) => setTimeout(done, ms));
  */
 export async function morph(change, arrived, style = 'page-morph') {
   const root = document.documentElement;
-  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) { change(); return; }
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) { await change(); return; }
   root.classList.add(style);
   const move = document.startViewTransition(async () => {
-    change();
+    await change();
     for (let i = 0; i < 60 && !arrived(); i++) await later(8);
   });
   await move.finished.catch(() => {});

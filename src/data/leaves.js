@@ -9,16 +9,19 @@ export const leaveTypes = [
   { id: 7, name: 'Compensatory Leave', code: 'CompL', allocated: 0, color: '#8B5CF6' },
 ];
 
+// Sample requests are written around 20 September 2026 and moved so they always sit near today.
+const moved = (day) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + Math.round((Date.now() - Date.parse('2026-09-20T12:00:00Z')) / 864e5)); return d.toISOString().slice(0, 10); };
+
 export const leaveRequests = [
-  { id: 'LR-001', employeeId: 'KD-EMP-0001', employeeName: 'Ramesh Reddy', department: 'ICU', leaveType: 'Casual Leave', from: '2026-09-22', to: '2026-09-24', days: 3, reason: 'Family function', status: 'Pending', appliedOn: '2026-09-19', approvedBy: null },
-  { id: 'LR-002', employeeId: 'KD-EMP-0002', employeeName: 'Lakshmi Devi', department: 'Nursing', leaveType: 'Sick Leave', from: '2026-09-20', to: '2026-09-21', days: 2, reason: 'Fever and cold', status: 'Approved', appliedOn: '2026-09-19', approvedBy: 'Mrs. Sunitha Reddy' },
-  { id: 'LR-003', employeeId: 'KD-EMP-0005', employeeName: 'Srinivas Rao', department: 'OPD', leaveType: 'Earned Leave', from: '2026-09-25', to: '2026-09-28', days: 4, reason: 'Annual vacation', status: 'Pending', appliedOn: '2026-09-18', approvedBy: null },
-  { id: 'LR-004', employeeId: 'KD-EMP-0008', employeeName: 'Meena Yadav', department: 'Housekeeping', leaveType: 'Casual Leave', from: '2026-09-21', to: '2026-09-21', days: 1, reason: 'Personal work', status: 'Approved', appliedOn: '2026-09-19', approvedBy: 'Mrs. Sunitha Reddy' },
-  { id: 'LR-005', employeeId: 'KD-EMP-0012', employeeName: 'Padma Naidu', department: 'Nursing', leaveType: 'Emergency Leave', from: '2026-09-20', to: '2026-09-20', days: 1, reason: 'Medical emergency', status: 'Approved', appliedOn: '2026-09-20', approvedBy: 'Mrs. Lakshmi Devi' },
-  { id: 'LR-006', employeeId: 'KD-EMP-0015', employeeName: 'Usha Prasad', department: 'ICU', leaveType: 'Casual Leave', from: '2026-09-26', to: '2026-09-27', days: 2, reason: 'Sister marriage', status: 'Rejected', appliedOn: '2026-09-17', approvedBy: 'Mrs. Sunitha Reddy', rejectionReason: 'Insufficient staff coverage during requested period.' },
-  { id: 'LR-007', employeeId: 'KD-EMP-0020', employeeName: 'Vani Varma', department: 'OT', leaveType: 'Sick Leave', from: '2026-09-22', to: '2026-09-23', days: 2, reason: 'Medical treatment', status: 'Pending', appliedOn: '2026-09-19', approvedBy: null },
-  { id: 'LR-008', employeeId: 'KD-EMP-0025', employeeName: 'Gopal Reddy', department: 'Security', leaveType: 'Casual Leave', from: '2026-09-23', to: '2026-09-23', days: 1, reason: 'Personal', status: 'Pending', appliedOn: '2026-09-20', approvedBy: null },
-];
+  { id: 'LR-001', employeeId: 'KD-ICU-009', employeeName: 'Ramesh Reddy', department: 'ICU', leaveType: 'Casual Leave', from: '2026-09-22', to: '2026-09-24', days: 3, reason: 'Family function', status: 'Pending', appliedOn: '2026-09-19', approvedBy: null },
+  { id: 'LR-002', employeeId: 'KD-EMP-0002', employeeName: 'Mrs. Lakshmi Devi', department: 'Nursing', leaveType: 'Sick Leave', from: '2026-09-20', to: '2026-09-21', days: 2, reason: 'Fever and cold', status: 'Approved', appliedOn: '2026-09-19', approvedBy: 'Mrs. Sunitha Reddy' },
+  { id: 'LR-003', employeeId: 'KD-EMP-0005', employeeName: 'Dr. Anand Sharma', department: 'Doctors', leaveType: 'Earned Leave', from: '2026-09-25', to: '2026-09-28', days: 4, reason: 'Annual vacation', status: 'Pending', appliedOn: '2026-09-18', approvedBy: null },
+  { id: 'LR-004', employeeId: 'KD-EMP-0008', employeeName: 'Mrs. Sunitha Reddy', department: 'HR & Administration', leaveType: 'Casual Leave', from: '2026-09-21', to: '2026-09-21', days: 1, reason: 'Personal work', status: 'Approved', appliedOn: '2026-09-19', approvedBy: 'Mrs. Sunitha Reddy' },
+  { id: 'LR-005', employeeId: 'KD-EMP-0012', employeeName: 'Dr. K. B. Chowdary', department: 'Doctors', leaveType: 'Emergency Leave', from: '2026-09-20', to: '2026-09-20', days: 1, reason: 'Medical emergency', status: 'Approved', appliedOn: '2026-09-20', approvedBy: 'Mrs. Lakshmi Devi' },
+  { id: 'LR-006', employeeId: 'KD-EMP-0015', employeeName: 'Sister Sunita Verma', department: 'Nursing', leaveType: 'Casual Leave', from: '2026-09-26', to: '2026-09-27', days: 2, reason: 'Sister marriage', status: 'Rejected', appliedOn: '2026-09-17', approvedBy: 'Mrs. Sunitha Reddy', rejectionReason: 'Insufficient staff coverage during requested period.' },
+  { id: 'LR-007', employeeId: 'KD-EMP-0020', employeeName: 'Mr. Subba Rao', department: 'Security', leaveType: 'Sick Leave', from: '2026-09-22', to: '2026-09-23', days: 2, reason: 'Medical treatment', status: 'Pending', appliedOn: '2026-09-19', approvedBy: null },
+  { id: 'LR-008', employeeId: 'KD-EMP-0025', employeeName: 'Sudha Prasad', department: 'ICU', leaveType: 'Casual Leave', from: '2026-09-23', to: '2026-09-23', days: 1, reason: 'Personal', status: 'Pending', appliedOn: '2026-09-20', approvedBy: null },
+].map((r) => ({ ...r, from: moved(r.from), to: moved(r.to), appliedOn: moved(r.appliedOn) }));
 
 export const myLeaveBalance = [
   { type: 'Casual Leave', code: 'CL', allocated: 12, used: 4, pending: 1, available: 7, color: '#0EA5E9' },
@@ -30,18 +33,20 @@ export const myLeaveBalance = [
 
 export const leaveBalances = myLeaveBalance;
 
-// Calendar data — dates with events
-export const leaveCalendarData = {
-  '2026-09-01': { onLeave: 12, present: 289, holiday: false },
-  '2026-09-02': { onLeave: 14, present: 282, holiday: false },
-  '2026-09-03': { onLeave: 11, present: 285, holiday: false },
-  '2026-09-04': { onLeave: 16, present: 276, holiday: false },
-  '2026-09-05': { onLeave: 8, present: 292, holiday: false },
-  '2026-09-06': { onLeave: 18, present: 278, holiday: false },
-  '2026-09-07': { onLeave: 0, present: 0, holiday: false, weeklyOff: true },
-  '2026-09-14': { onLeave: 0, present: 0, holiday: true, holidayName: 'Onam' },
-  '2026-09-17': { onLeave: 22, present: 265, holiday: false },
-  '2026-09-20': { onLeave: 18, present: 278, holiday: false, today: true },
-  '2026-09-25': { onLeave: 15, present: 282, holiday: false },
-  '2026-09-28': { onLeave: 0, present: 0, holiday: false, weeklyOff: true },
-};
+// Hospital and public holidays. Emergency, ICU and wards stay open on all of them.
+export const HOLIDAYS = [
+  { date: '2026-08-15', title: 'Independence Day', type: 'National holiday', note: 'Flag hoisting at 8 am. Essential staff on duty.' },
+  { date: '2026-09-15', title: 'Milad-un-Nabi', type: 'Hospital holiday', note: 'Emergency and wards open as usual.' },
+  { date: '2026-10-02', title: 'Gandhi Jayanti', type: 'National holiday', note: 'Essential staff on the morning and night shifts.' },
+  { date: '2026-10-20', title: 'Dussehra', type: 'Hospital holiday', note: 'Holiday pay applies to anyone working.' },
+  { date: '2026-11-08', title: 'Diwali', type: 'Festival holiday', note: 'Emergency and ICU staffed all day and night.' },
+  { date: '2026-12-25', title: 'Christmas', type: 'Public holiday', note: 'OPD closed. Emergency and wards open.' },
+  { date: '2027-01-01', title: 'New Year’s Day', type: 'Hospital holiday', note: 'OPD opens at 11 am.' },
+  { date: '2027-01-14', title: 'Sankranti', type: 'Festival holiday', note: 'OPD closed. Emergency and wards open.' },
+  { date: '2027-01-26', title: 'Republic Day', type: 'National holiday', note: 'Essential staff on duty.' },
+  { date: '2027-03-22', title: 'Holi', type: 'Festival holiday', note: 'Emergency and ICU staffed all day and night.' },
+  { date: '2027-04-07', title: 'Ugadi', type: 'Festival holiday', note: 'Holiday pay applies to anyone working.' },
+  { date: '2027-05-01', title: 'May Day', type: 'Public holiday', note: 'OPD closed. Emergency and wards open.' },
+  { date: '2027-08-15', title: 'Independence Day', type: 'National holiday', note: 'Flag hoisting at 8 am. Essential staff on duty.' },
+];
+export const holidayOn = (day) => HOLIDAYS.find((h) => h.date === day);

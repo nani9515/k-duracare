@@ -15,7 +15,7 @@ export default function ChargeMaster() {
   const [formState, setFormState] = useState({
     code: '',
     name: '',
-    category: 'Laboratory & Pathology',
+    category: services.find((x) => /^Lab/.test(x.category))?.category || services[0]?.category || 'Laboratory',
     standardRate: 500,
     aarogyasriRate: 350,
     insuranceRate: 450,
@@ -25,18 +25,7 @@ export default function ChargeMaster() {
     active: true,
   });
 
-  const categories = [
-    'ALL',
-    'Consultation & Doctor Rounds',
-    'Room & Bed Charges',
-    'Nursing Care & Monitoring',
-    'Laboratory & Pathology',
-    'Radiology & Imaging',
-    'Surgery & Operation Theatre',
-    'Pharmacy & Consumables',
-    'Procedures & Minor OT',
-    'Emergency & Ambulance',
-  ];
+  const categories = ['ALL', ...new Set(services.map((s) => s.category))];
 
   const loadData = () => {
     setServices(getChargeMaster());
@@ -63,7 +52,7 @@ export default function ChargeMaster() {
     setFormState({
       code: `SRV-CUST-${Date.now().toString().slice(-4)}`,
       name: '',
-      category: 'Laboratory & Pathology',
+      category: services.find((x) => /^Lab/.test(x.category))?.category || services[0]?.category || 'Laboratory',
       standardRate: 500,
       aarogyasriRate: 350,
       insuranceRate: 450,
@@ -141,25 +130,25 @@ export default function ChargeMaster() {
       {/* KPI Overview */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm">
-          <p className="text-xs font-medium text-ink-3 uppercase tracking-wider">Total Services</p>
+          <p className="text-xs font-medium text-ink-3 ">Total Services</p>
           <p className="text-2xl font-bold text-ink mt-1">{services.length}</p>
           <span className="text-xs text-accent-ink font-medium">Standardized Billing Codes</span>
         </div>
 
         <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm">
-          <p className="text-xs font-medium text-ink-3 uppercase tracking-wider">Active Services</p>
+          <p className="text-xs font-medium text-ink-3 ">Active Services</p>
           <p className="text-2xl font-bold text-ok-ink mt-1">{services.filter(s => s.active).length}</p>
           <span className="text-xs text-ok-ink font-medium">Currently Billable</span>
         </div>
 
         <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm">
-          <p className="text-xs font-medium text-ink-3 uppercase tracking-wider">Aarogyasri Packages</p>
+          <p className="text-xs font-medium text-ink-3 ">Aarogyasri Packages</p>
           <p className="text-2xl font-bold text-accent-ink mt-1">{services.filter(s => s.aarogyasriRate > 0).length}</p>
           <span className="text-xs text-ink-2 font-medium">AP Govt Capped Rates</span>
         </div>
 
         <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm">
-          <p className="text-xs font-medium text-ink-3 uppercase tracking-wider">Categories</p>
+          <p className="text-xs font-medium text-ink-3 ">Categories</p>
           <p className="text-2xl font-bold text-ink mt-1">{categories.length - 1}</p>
           <span className="text-xs text-ink-2 font-medium">Clinical & Diagnostic Departs</span>
         </div>
@@ -202,7 +191,7 @@ export default function ChargeMaster() {
       <div className="bg-surface rounded-2xl border border-line shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-well text-ink-2 uppercase tracking-wider text-[11px] border-b border-line">
+            <thead className="bg-well text-ink-2 text-xs border-b border-line">
               <tr>
                 <th className="py-3.5 px-4 font-semibold">Service Code & Name</th>
                 <th className="py-3.5 px-4 font-semibold">Category / Unit</th>
@@ -226,16 +215,16 @@ export default function ChargeMaster() {
                   <tr key={svc.id} className="hover:bg-well transition-colors">
                     <td className="py-3.5 px-4">
                       <div className="font-bold text-accent-ink text-sm">{svc.name}</div>
-                      <div className="font-mono text-accent-ink text-[11px] font-semibold">{svc.code}</div>
+                      <div className="font-mono text-accent-ink text-xs font-semibold">{svc.code}</div>
                       {svc.description && (
-                        <div className="text-[10px] text-ink-3 truncate max-w-xs">{svc.description}</div>
+                        <div className="text-xs text-ink-3 truncate max-w-xs">{svc.description}</div>
                       )}
                     </td>
                     <td className="py-3.5 px-4">
-                      <span className="inline-block px-2 py-0.5 rounded text-[10px] font-medium bg-well-2 text-ink-2">
+                      <span className="inline-block px-2 py-0.5 rounded text-xs font-medium bg-well-2 text-ink-2">
                         {svc.category}
                       </span>
-                      <div className="text-[10px] text-ink-3 mt-0.5">{svc.unit || 'Per Item'}</div>
+                      <div className="text-xs text-ink-3 mt-0.5">{svc.unit || 'Per Item'}</div>
                     </td>
                     <td className="py-3.5 px-4 text-right font-mono font-bold text-accent-ink text-xs">
                       ₹{(svc.standardRate || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
@@ -247,12 +236,12 @@ export default function ChargeMaster() {
                       ₹{(svc.insuranceRate || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </td>
                     <td className="py-3.5 px-4 text-center font-mono text-ink-2">
-                      {svc.gstRate}%
+                      {svc.gstRate ? `${svc.gstRate}%` : 'Nil'}
                     </td>
                     <td className="py-3.5 px-4 text-center">
                       <button
                         onClick={() => handleToggleStatus(svc.id)}
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold transition-colors ${
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold transition-colors ${
                           svc.active
                             ? 'bg-ok-soft text-ok-ink hover:bg-ok-soft'
                             : 'bg-well-2 text-ink-2 hover:bg-well-2'
@@ -279,7 +268,7 @@ export default function ChargeMaster() {
 
       {/* Modal: Add / Edit Service */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
           <div className="relative w-full max-w-xl bg-surface rounded-2xl shadow-2xl overflow-hidden p-6 md:p-8 text-xs">
             <div className="flex items-center justify-between pb-3 border-b border-line">
               <h3 className="text-base font-bold text-accent-ink">

@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { SidebarProvider, useSidebar } from '../context/SidebarContext';
 import { NotificationsProvider } from '../context/NotificationsContext';
 import { permissionForPath } from '../config/access';
+import { useIdleSignOut, usePrefs } from '../data/prefs';
 import Sidebar from '../components/Sidebar';
 import TopBar from '../components/TopBar';
 import Backdrop from '../components/Backdrop';
@@ -14,11 +15,15 @@ import { cn } from '@/utils';
 
 function LayoutContent() {
   const { isExpanded, isMobileOpen } = useSidebar();
-  const { user, hasPermission } = useAuth();
+  const { user, hasPermission, logout } = useAuth();
+  useIdleSignOut(usePrefs(user.id).autoLogout, logout);
   const { pathname } = useLocation();
   // Every page under this layout is checked here, so a new route cannot be
   // added without the guard applying to it.
   const permission = permissionForPath(pathname);
+
+  // The team muster is not for everyone; the same link takes other people to their own attendance.
+  if (pathname === '/attendance' && !hasPermission(permission)) return <Navigate to="/attendance/me" replace />;
 
   return (
     <>

@@ -34,7 +34,7 @@ export default class ErrorBoundary extends React.Component {
               K-DuraCare encountered a temporary display glitch. All patient and hospital records remain secure in the database.
             </p>
             {this.state.error?.message && (
-              <div className="p-3 bg-well border border-line rounded-lg text-left font-mono text-[11px] text-ink-2 overflow-x-auto max-h-24">
+              <div className="p-3 bg-well border border-line rounded-lg text-left font-mono text-xs text-ink-2 overflow-x-auto max-h-24">
                 {this.state.error.message}
               </div>
             )}

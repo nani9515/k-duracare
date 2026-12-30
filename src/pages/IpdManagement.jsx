@@ -272,7 +272,7 @@ export default function IpdManagement() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-ink-3 uppercase tracking-wider">Active Inpatients</p>
+            <p className="text-xs font-medium text-ink-3 ">Active Inpatients</p>
             <p className="text-2xl font-bold text-crit-ink mt-1">{activeAdmissions.length}</p>
             <span className="text-xs text-ink-2 font-medium">Under Active Care</span>
           </div>
@@ -285,7 +285,7 @@ export default function IpdManagement() {
 
         <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-ink-3 uppercase tracking-wider">ICU Admissions</p>
+            <p className="text-xs font-medium text-ink-3 ">ICU Admissions</p>
             <p className="text-2xl font-bold text-ink mt-1">
               {activeAdmissions.filter(a => a.ward?.includes('ICU')).length}
             </p>
@@ -300,7 +300,7 @@ export default function IpdManagement() {
 
         <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-ink-3 uppercase tracking-wider">Available Beds</p>
+            <p className="text-xs font-medium text-ink-3 ">Available Beds</p>
             <p className="text-2xl font-bold text-ok-ink mt-1">
               {beds.filter(b => b.status === 'Available').length}
             </p>
@@ -315,7 +315,7 @@ export default function IpdManagement() {
 
         <div className="bg-surface p-5 rounded-2xl border border-line shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-xs font-medium text-ink-3 uppercase tracking-wider">Bed Occupancy Rate</p>
+            <p className="text-xs font-medium text-ink-3 ">Bed Occupancy Rate</p>
             <p className="text-2xl font-bold text-accent-ink mt-1">
               {beds.length > 0 ? Math.round((beds.filter(b => b.status === 'Occupied').length / beds.length) * 100) : 0}%
             </p>
@@ -350,7 +350,7 @@ export default function IpdManagement() {
       <div className="bg-surface rounded-2xl border border-line shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-well text-ink-2 uppercase tracking-wider text-[11px] border-b border-line">
+            <thead className="bg-well text-ink-2 text-xs border-b border-line">
               <tr>
                 <th className="py-3.5 px-4 font-semibold">Ward & Bed</th>
                 <th className="py-3.5 px-4 font-semibold">Patient Information</th>
@@ -378,26 +378,26 @@ export default function IpdManagement() {
                         <span className="inline-block px-2.5 py-1 rounded-md bg-crit-soft border border-crit/35 font-bold text-crit-ink text-xs">
                           {admission.ward}
                         </span>
-                        <div className="font-mono font-black text-accent-ink text-sm mt-1">
+                        <div className="font-mono font-semibold text-accent-ink text-sm mt-1">
                           Bed #{admission.bedNumber}
                         </div>
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="font-bold text-accent-ink text-sm">{admission.patientName || patient.name}</div>
-                        <div className="text-ink-2 text-[11px]">
+                        <div className="text-ink-2 text-xs">
                           UHID: <span className="font-mono text-accent-ink font-semibold">{admission.patientId}</span> • {patient.age}Y/{patient.gender}
                         </div>
-                        <div className="text-[10px] font-mono text-ink-3">IPD No: {admission.admissionNumber}</div>
+                        <div className="text-xs font-mono text-ink-3">IPD No: {admission.admissionNumber}</div>
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="font-semibold text-ink">{admission.attendingDoctor}</div>
-                        <span className="inline-block px-2 py-0.5 rounded text-[10px] bg-well-2 text-ink-2 mt-0.5">
+                        <span className="inline-block px-2 py-0.5 rounded text-xs bg-well-2 text-ink-2 mt-0.5">
                           {admission.billingCategory || patient.billingCategory || 'General'}
                         </span>
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="font-medium text-ink">{admission.provisionalDiagnosis}</div>
-                        <div className="text-ink-2 text-[11px] mt-0.5">
+                        <div className="text-ink-2 text-xs mt-0.5">
                           Stay: <span className="font-semibold text-accent-ink">{getLengthOfStay(admission.admissionDate)}</span>
                         </div>
                       </td>
@@ -405,7 +405,7 @@ export default function IpdManagement() {
                         <div className="font-mono font-bold text-accent-ink text-xs">
                           Gross: ₹{(financials?.grossTotal ?? financials?.grossCharges ?? 0).toLocaleString('en-IN')}
                         </div>
-                        <div className="text-ok-ink text-[11px] font-mono font-medium">
+                        <div className="text-ok-ink text-xs font-mono font-medium">
                           Adv: ₹{(financials?.totalAdvancePaid ?? financials?.totalAdvances ?? 0).toLocaleString('en-IN')}
                         </div>
                         <div className={`font-mono font-bold text-xs mt-0.5 ${(financials?.balanceDue || 0) > 0 ? 'text-crit-ink' : 'text-ok-ink'}`}>
@@ -490,7 +490,7 @@ export default function IpdManagement() {
 
       {/* Modal: Add Service / Order to Inpatient */}
       {isAddItemModalOpen && selectedAdmission && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
           <div className="relative w-full max-w-lg bg-surface rounded-2xl shadow-2xl overflow-hidden p-6 text-xs">
             <div className="flex items-center justify-between pb-3 border-b border-line">
               <div>
@@ -570,7 +570,7 @@ export default function IpdManagement() {
 
               <div className="flex justify-between items-center bg-accent-soft border border-line p-2.5 rounded-lg">
                 <span className="font-semibold text-accent-ink">Calculated Line Total:</span>
-                <span className="font-mono font-black text-sm text-accent-ink">
+                <span className="font-mono font-semibold text-sm text-accent-ink">
                   ₹{((parseFloat(addItemForm.unitPrice) || 0) * (parseInt(addItemForm.quantity) || 1)).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                 </span>
               </div>
@@ -597,7 +597,7 @@ export default function IpdManagement() {
 
       {/* Modal: Bed Transfer */}
       {isTransferModalOpen && selectedAdmission && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
           <div className="relative w-full max-w-lg bg-surface rounded-2xl shadow-2xl overflow-hidden p-6 text-xs">
             <div className="flex items-center justify-between pb-3 border-b border-line">
               <div>
@@ -614,7 +614,7 @@ export default function IpdManagement() {
             </div>
 
             <form onSubmit={handleTransferSubmit} className="mt-4 space-y-3">
-              <div className="p-3 bg-info-soft border border-info/35 rounded-lg text-info-ink text-[11px]">
+              <div className="p-3 bg-info-soft border border-info/35 rounded-lg text-info-ink text-xs">
                 <strong>Automated Pro-Rated Tariff:</strong> When transferring, the old bed is released for housekeeping/cleaning, the new bed is marked Occupied, and future daily room tariffs automatically update to the new ward's rate.
               </div>
 
@@ -667,7 +667,7 @@ export default function IpdManagement() {
 
       {/* Modal: Collect Advance Payment */}
       {isAdvanceModalOpen && selectedAdmission && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
           <div className="relative w-full max-w-lg bg-surface rounded-2xl shadow-2xl overflow-hidden p-6 text-xs">
             <div className="flex items-center justify-between pb-3 border-b border-line">
               <div>
@@ -691,7 +691,7 @@ export default function IpdManagement() {
                   required
                   value={advanceForm.amount}
                   onChange={(e) => setAdvanceForm({ ...advanceForm, amount: e.target.value })}
-                  className="w-full p-2.5 bg-well border border-line rounded-lg font-mono font-black text-lg text-ok-ink"
+                  className="w-full p-2.5 bg-well border border-line rounded-lg font-mono font-semibold text-lg text-ok-ink"
                 />
               </div>
 
@@ -756,7 +756,7 @@ export default function IpdManagement() {
 
       {/* Modal: Direct Inpatient Admission */}
       {isNewAdmitModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
           <div className="relative w-full max-w-lg bg-surface rounded-2xl shadow-2xl overflow-hidden p-6 text-xs">
             <div className="flex items-center justify-between pb-3 border-b border-line">
               <h3 className="text-base font-bold text-accent-ink">Direct Inpatient (IPD) Admission</h3>

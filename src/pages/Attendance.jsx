@@ -1,753 +1,191 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import {
-  Camera, Download, FileSpreadsheet, FileText, Search, Sparkles,
-  Check, X, RefreshCw, ShieldCheck, Plus, Clock, AlertCircle, UserCheck,
-} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Camera, Check, FileSpreadsheet, LogIn, LogOut, Plus, Printer, RefreshCw, X } from 'lucide-react';
 import { toast } from 'react-hot-toast';
-import { todayAttendance, attendanceHistory } from '../data/attendance';
-import { departmentCoverage } from '../data/employees';
-import PageBreadcrumb from '../components/common/PageBreadcrumb';
-import Badge from '../components/ui/badge/Badge';
-import Button from '../components/ui/button/Button';
 import { useAuth } from '../context/AuthContext';
 import { exportAttendanceReport, faceAttendanceApi } from '../services/faceAttendanceApi';
+import { getAllEmployees } from '../services/employeeService';
+import { dayText, leaves, OFF, plannedShift, roster, summariseToday, useCorrections, useMyAttendance, useShiftPatterns } from '../data/live';
+import PageBreadcrumb from '../components/common/PageBreadcrumb';
+import { PunchButton } from '../components/dashboards/EmployeeSelfServiceDashboard';
+import { AttendanceCalendar, AttendanceHistory, CorrectionModal } from '../components/selfservice';
+import { Avatar, Card, DataTable, EmptyState, Meter, Pill, StatStrip, TabPanel, Tabs } from '../components/ui';
+import { Pick, SearchBox, usePager } from '../components/ui/extras';
+import { isoDay } from '../utils/time';
 
-const HOSPITAL_DEPARTMENTS = [
-  'All',
-  'Doctors',
-  'Nursing',
-  'ICU',
-  'OPD',
-  'Reception',
-  'Laboratory',
-  'OT',
-  'Physiotherapy',
-  'Housekeeping',
-  'Security',
-  'Dhobi',
-  'HR & Administration',
-];
+const TONE = { Present: 'ok', 'On duty': 'ok', Late: 'warn', 'Checked out': 'info', Absent: 'crit', 'On leave': 'info', 'Day off': 'neutral', 'Not due yet': 'neutral', 'Needs review': 'warn' };
+const clock = (at) => (at ? new Date(at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '');
+const minutes = (n) => (n ? `${Math.floor(n / 60)} h ${n % 60} min` : '');
+const statusOf = (r) => (r.attendance_state === 'PENDING_REVIEW' ? 'Needs review' : r.check_out ? 'Checked out' : r.late_minutes > 0 ? 'Late' : 'On duty');
+const PATHS = { '/attendance/history': 'history', '/attendance/corrections': 'corrections' };
 
-function getStatusBadge(status) {
-  switch (status) {
-    case 'Present':
-      return <Badge color="success" size="sm">Present</Badge>;
-    case 'Checked Out':
-      return <Badge color="info" size="sm">Checked Out</Badge>;
-    case 'Late':
-      return <Badge color="warning" size="sm">Late</Badge>;
-    case 'Absent':
-      return <Badge color="error" size="sm">Absent</Badge>;
-    case 'Leave':
-      return <Badge color="purple" size="sm">Leave</Badge>;
-    case 'On Duty':
-      return <Badge color="soft-teal" size="sm">On Duty</Badge>;
-    case 'Half Day':
-      return <Badge color="warning" size="sm">Half Day</Badge>;
-    default:
-      return <Badge color="light" size="sm">{status || 'Off'}</Badge>;
-  }
+/** Someone's own days, punches and correction requests. */
+function MyAttendance() {
+  const { user } = useAuth();
+  const mine = useMyAttendance();
+  const corrections = useCorrections();
+  const [day, setDay] = useState(null);
+  const [tab, setTab] = useState('calendar');
+  const own = corrections.rows.filter((c) => c.employee_id === user.empId);
+  const usual = getAllEmployees().find((e) => e.id === user.empId)?.shift || mine.shift?.code;
+  const month = mine.history.filter((r) => r.attendance_date.startsWith(isoDay().slice(0, 7)));
+  return (
+    <div className="space-y-5">
+      <PageBreadcrumb pageTitle="My attendance" description={mine.record?.check_in_ist_time ? `In at ${mine.record.check_in_ist_time}${mine.record.check_out_ist_time ? `, out at ${mine.record.check_out_ist_time}` : ''}` : 'You have not checked in today'} items={[{ label: 'Attendance' }]} action={<div className="flex flex-wrap gap-2.5"><PunchButton mine={mine} /><button type="button" className="btn-secondary min-h-13" onClick={() => setDay(isoDay())}><Plus className="h-4 w-4" aria-hidden />Request a correction</button></div>} />
+      <StatStrip items={[{ label: 'Days this month', value: mine.thisMonth, tone: 'ok' }, { label: 'Late', value: month.filter((r) => r.late_minutes > 0).length, tone: 'warn' }, { label: 'Overtime', value: Number((month.reduce((n, r) => n + (r.overtime_minutes || 0), 0) / 60).toFixed(1)), suffix: ' hours' }, { label: 'Corrections waiting', value: own.filter((c) => c.status === 'Pending').length }]} />
+      <Tabs label="My attendance" value={tab} onChange={setTab} tabs={[{ id: 'calendar', label: 'Calendar' }, { id: 'history', label: 'History' }, { id: 'corrections', label: 'My corrections', count: own.length || undefined }]} />
+      <TabPanel value={tab}>
+        {tab === 'calendar' && <AttendanceCalendar mine={mine} usual={usual} onCorrect={setDay} />}
+        {tab === 'history' && <AttendanceHistory mine={mine} onCorrect={setDay} />}
+        {tab === 'corrections' && <div className="surface overflow-hidden">{own.length ? <ul className="divide-y divide-line">{own.map((c) => <li key={c.correction_id} className="flex flex-wrap items-center gap-4 px-5 py-4 sm:px-6"><span className="flex-1"><strong className="font-semibold">{c.request_type}</strong> on {dayText(c.attendance_date)}: {c.requested_value}<span className="block text-sm text-ink-2">{c.reason}</span></span><Pill tone={c.status === 'Approved' ? 'ok' : c.status === 'Rejected' ? 'crit' : 'warn'} dot>{c.status}</Pill></li>)}</ul> : <EmptyState title="No corrections yet" />}</div>}
+      </TabPanel>
+      <CorrectionModal open={Boolean(day)} date={day} onClose={() => setDay(null)} onSent={corrections.refresh} />
+    </div>
+  );
 }
 
 export default function Attendance() {
+  return useLocation().pathname === '/attendance/me' ? <MyAttendance /> : <TeamAttendance />;
+}
+
+function TeamAttendance() {
   const navigate = useNavigate();
-  const location = useLocation();
+  const { pathname } = useLocation();
   const { user, canCorrectAttendance, hasPermission } = useAuth();
-  const isHospitalOrDeptAdmin =
-    hasPermission('settings') ||
-    hasPermission('workforce') ||
-    hasPermission('attendance_corrections') ||
-    String(user?.role || '').toLowerCase().includes('hod');
-
-  const [activeTab, setActiveTab] = useState(() => {
-    if (location.pathname.includes('/corrections')) return 'corrections';
-    if (location.pathname.includes('/history')) return 'history';
-    return 'today';
-  }); // today | history | corrections | coverage
-
-  useEffect(() => {
-    if (location.pathname.includes('/corrections')) setActiveTab('corrections');
-    else if (location.pathname.includes('/history')) setActiveTab('history');
-  }, [location.pathname]);
+  const tab = (pathname === '/attendance/weekly' && 'history') || PATHS[pathname] || (pathname.endsWith('coverage') ? 'coverage' : 'today');
+  const [local, setLocal] = useState('');
+  const active = tab === 'today' && local ? local : tab;
+  const go = (id) => { const path = Object.keys(PATHS).find((p) => PATHS[p] === id); setLocal(path ? '' : id); navigate(path || '/attendance'); };
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All');
-  const [deptFilter, setDeptFilter] = useState('All');
-  const [shiftFilter, setShiftFilter] = useState('All');
-  const [designationFilter, setDesignationFilter] = useState('All');
-  const [dateFilter, setDateFilter] = useState(() => new Date().toISOString().slice(0, 10));
-  const [monthFilter, setMonthFilter] = useState(() => new Date().toISOString().slice(0, 7));
-
-  const [frsRecords, setFrsRecords] = useState([]);
-  const [allFrsRecords, setAllFrsRecords] = useState([]);
-  const [corrections, setCorrections] = useState([]);
+  const [dept, setDept] = useState('All');
+  const [shift, setShift] = useState('All');
+  const [job, setJob] = useState('All');
+  const [status, setStatus] = useState('All');
+  const [date, setDate] = useState(isoDay());
+  const [month, setMonth] = useState(isoDay().slice(0, 7));
+  const [day, setDay] = useState([]);
+  const [past, setPast] = useState([]);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [busyEmpId, setBusyEmpId] = useState('');
-  const [backendError, setBackendError] = useState('');
+  const [asking, setAsking] = useState(false);
+  const corrections = useCorrections();
+  const shifts = useShiftPatterns();
+  const requests = leaves.use();
+  const changes = roster.use();
+  const isToday = date === isoDay();
+  const canPunch = hasPermission('attendance_operate');
+  const mine = useCallback((r) => !user.deptScope || String(r.department).includes(user.deptScope), [user.deptScope]);
 
-  // Correction Request Modal State
-  const [showCorrModal, setShowCorrModal] = useState(false);
-  const [corrForm, setCorrForm] = useState({
-    requestType: 'Missing Check-Out',
-    attendanceDate: new Date().toISOString().slice(0, 10),
-    requestedValue: 'Out: 14:00',
-    reason: '',
-  });
-
-  const loadAll = useCallback(async () => {
+  const loadDay = useCallback(async () => {
     setLoading(true);
-    setBackendError('');
-    try {
-      const [todayRes, allRes, corrRes] = await Promise.all([
-        faceAttendanceApi.getAttendanceRecords({ date: dateFilter }),
-        faceAttendanceApi.getAttendanceRecords({}),
-        faceAttendanceApi.getCorrections(isHospitalOrDeptAdmin ? '' : user?.empId || ''),
-      ]);
-      setFrsRecords(todayRes?.items || []);
-      setAllFrsRecords(allRes?.items || []);
-      setCorrections(Array.isArray(corrRes) ? corrRes : []);
-    } catch (err) {
-      setBackendError(err?.message || 'Unable to connect to attendance backend.');
-    } finally {
-      setLoading(false);
-    }
-  }, [dateFilter, isHospitalOrDeptAdmin, user?.empId]);
-
-  const handleStateCheckIn = async (rec) => {
-    if (busyEmpId) return;
-    setBusyEmpId(rec.employee_id);
-    setBackendError('');
-    try {
-      const res = await faceAttendanceApi.checkInEmployee({
-        employeeId: rec.employee_id,
-        method: 'MUSTER_MANUAL',
-        cameraId: 'DESK-MUSTER',
-      });
-      toast.success(`${res.statusMessage} (${rec.employee_name})`);
-      await loadAll();
-    } catch (err) {
-      const msg = err.payload?.statusMessage || err.message || 'Check-In failed.';
-      setBackendError(msg);
-      toast.error(msg);
-      await loadAll();
-    } finally {
-      setBusyEmpId('');
-    }
-  };
-
-  const handleStateCheckOut = async (rec) => {
-    if (busyEmpId) return;
-    setBusyEmpId(rec.employee_id);
-    setBackendError('');
-    try {
-      const res = await faceAttendanceApi.checkOutEmployee({
-        employeeId: rec.employee_id,
-        method: 'MUSTER_MANUAL',
-      });
-      toast.success(`${res.statusMessage} (${rec.employee_name})`);
-      await loadAll();
-    } catch (err) {
-      const msg = err.payload?.statusMessage || err.message || 'Check-Out failed.';
-      setBackendError(msg);
-      toast.error(msg);
-      await loadAll();
-    } finally {
-      setBusyEmpId('');
-    }
-  };
-
+    try { setDay((await faceAttendanceApi.getAttendanceRecords({ date })).items || []); setError(''); } catch (e) { setError(e.message || 'The attendance server did not answer.'); } finally { setLoading(false); }
+  }, [date]);
+  useEffect(() => { loadDay(); const t = setInterval(() => { if (!document.hidden) loadDay(); }, 20000); return () => clearInterval(t); }, [loadDay]);
   useEffect(() => {
-    loadAll();
-  }, [loadAll]);
+    if (active !== 'history') return undefined;
+    let live = true;
+    faceAttendanceApi.getAttendanceRecords({ month }).then((r) => { if (live) setPast(r.items || []); }).catch((e) => { if (live) setError(e.message); });
+    return () => { live = false; };
+  }, [active, month]);
 
-  // Combine SQLite FRS records + baseline roster for full hospital floor visibility
-  const combinedToday = useMemo(() => {
-    const map = new Map();
-    for (const base of todayAttendance) {
-      map.set(base.employeeId, {
-        employee_id: base.employeeId,
-        employee_name: base.employeeName,
-        department: base.department,
-        designation: 'Hospital Staff',
-        attendance_date: dateFilter,
-        shift_name: base.shift || 'Morning',
-        check_in: null,
-        check_in_ist_time: null,
-        check_out: null,
-        check_out_ist_time: null,
-        total_working_duration: null,
-        attendance_state: 'NOT_CHECKED_IN',
-        attendance_status: base.status === 'Leave' ? 'Leave' : 'Scheduled',
-        check_in_method: 'Not Checked In',
-        camera_id: '',
-        confidence: null,
-        late_minutes: 0,
-        overtime_minutes: 0,
-      });
-    }
-    for (const r of frsRecords) {
-      map.set(r.employee_id, r);
-    }
-    let list = Array.from(map.values());
-    if (!isHospitalOrDeptAdmin && user?.empId) {
-      list = list.filter((e) => e.employee_id === user.empId);
-    }
-    return list;
-  }, [frsRecords, dateFilter, isHospitalOrDeptAdmin, user?.empId]);
-
-  const designations = useMemo(
-    () => ['All', ...new Set(combinedToday.map((r) => r.designation).filter(Boolean))],
-    [combinedToday]
-  );
-
-  const shiftsList = useMemo(
-    () => ['All', ...new Set(combinedToday.map((r) => r.shift_name).filter(Boolean))],
-    [combinedToday]
-  );
-
-  const filteredToday = useMemo(() => {
-    return combinedToday.filter((e) => {
-      const q = search.toLowerCase();
-      const matchesQ =
-        !q ||
-        e.employee_name?.toLowerCase().includes(q) ||
-        e.employee_id?.toLowerCase().includes(q);
-      const matchesDept = deptFilter === 'All' || e.department === deptFilter;
-      const matchesStatus = statusFilter === 'All' || e.attendance_status === statusFilter;
-      const matchesShift = shiftFilter === 'All' || e.shift_name === shiftFilter;
-      const matchesDesig = designationFilter === 'All' || e.designation === designationFilter;
-      return matchesQ && matchesDept && matchesStatus && matchesShift && matchesDesig;
-    });
-  }, [combinedToday, search, deptFilter, statusFilter, shiftFilter, designationFilter]);
-
-  const combinedHistory = useMemo(() => {
-    const merged = [
-      ...allFrsRecords,
-      ...attendanceHistory.map((h) => ({
-        attendance_id: h.id,
-        employee_id: h.employeeId,
-        employee_name: h.employeeName,
-        department: h.department,
-        designation: 'Hospital Staff',
-        attendance_date: h.date,
-        shift_name: h.shift,
-        check_in: h.checkIn ? `${h.date} ${h.checkIn}:00` : null,
-        check_out: h.checkOut ? `${h.date} ${h.checkOut}:00` : null,
-        attendance_status: h.status,
-        overtime_minutes: h.overtime || 0,
-        late_minutes: h.status === 'Late' ? 18 : 0,
-        check_in_method: 'Biometric Archive',
-      })),
-    ];
-    return merged.filter((r) => {
-      const q = search.toLowerCase();
-      const matchesQ =
-        !q ||
-        r.employee_name?.toLowerCase().includes(q) ||
-        r.employee_id?.toLowerCase().includes(q);
-      const matchesDept = deptFilter === 'All' || r.department === deptFilter;
-      const matchesMonth = !monthFilter || r.attendance_date?.startsWith(monthFilter);
-      const matchesRole = isHospitalOrDeptAdmin || !user?.empId || r.employee_id === user.empId;
-      return matchesQ && matchesDept && matchesMonth && matchesRole;
-    });
-  }, [allFrsRecords, search, deptFilter, monthFilter, isHospitalOrDeptAdmin, user?.empId]);
-
-  const handleSubmitCorrection = async (e) => {
-    e.preventDefault();
-    if (!corrForm.reason.trim()) return toast.error('Provide a reason for correction.');
+  const punch = async (row, way) => {
+    setBusy(row.employee_id);
     try {
-      await faceAttendanceApi.submitCorrection({
-        employeeId: user?.empId || 'KD-EMP-0001',
-        employeeName: user?.name || 'Hospital Staff',
-        department: user?.dept || 'Nursing',
-        attendanceDate: corrForm.attendanceDate,
-        requestType: corrForm.requestType,
-        requestedValue: corrForm.requestedValue,
-        reason: corrForm.reason,
-      });
-      toast.success('Attendance correction request submitted.');
-      setShowCorrModal(false);
-      setCorrForm((f) => ({ ...f, reason: '' }));
-      loadAll();
-    } catch (err) {
-      toast.error(err.message || 'Could not submit correction.');
-    }
+      const send = way === 'in' ? faceAttendanceApi.checkInEmployee : faceAttendanceApi.checkOutEmployee;
+      const res = await send({ employeeId: row.employee_id, method: 'MUSTER_MANUAL', ...(way === 'in' ? { cameraId: 'DESK-MUSTER' } : {}) });
+      toast.success(`${row.employee_name}: ${res.statusMessage}`);
+    } catch (e) { toast.error(e.payload?.statusMessage || e.message || 'That did not go through.'); }
+    await loadDay(); setBusy('');
+  };
+  const decide = async (row, action) => {
+    try { await corrections.decide(row, action); toast.success(action === 'approve' ? 'Correction approved.' : 'Correction turned down.'); } catch (e) { toast.error(e.message || 'That did not go through.'); }
   };
 
-  const handleReviewCorrection = async (corrId, action) => {
-    try {
-      await faceAttendanceApi.reviewCorrection(corrId, action);
-      toast.success(`Correction ${action === 'approve' ? 'Approved' : 'Rejected'}`);
-      loadAll();
-    } catch (err) {
-      toast.error(err.message || 'Action failed.');
-    }
-  };
-
-  const handleExport = (fmt) => {
-    const records = activeTab === 'history' ? combinedHistory : filteredToday;
-    exportAttendanceReport({
-      title: activeTab === 'history' ? `Monthly Attendance (${monthFilter})` : `Daily Attendance (${dateFilter})`,
-      records,
-      format: fmt,
+  // Everyone on the staff list, with today's punch where there is one.
+  const muster = useMemo(() => {
+    const punched = new Map(day.map((r) => [r.employee_id, r]));
+    const missing = isToday ? summariseToday(day).missing : null;
+    const away = new Set(requests.filter((l) => l.status === 'Approved' && l.from <= date && l.to >= date).map((l) => l.employeeId));
+    const list = getAllEmployees().map((e) => {
+      const r = punched.get(e.id);
+      if (r) { punched.delete(e.id); return { ...r, id: e.id, state: statusOf(r) }; }
+      const plan = plannedShift(e.id, e.shift, date, changes);
+      const state = away.has(e.id) || e.status === 'On Leave' ? 'On leave' : plan === OFF ? 'Day off' : missing && !missing.has(e.id) ? 'Not due yet' : 'Absent';
+      return { id: e.id, employee_id: e.id, employee_name: e.name, department: e.department, designation: e.designation, attendance_date: date, shift_name: plan === OFF ? 'Day off' : plan, state };
     });
-    toast.success(`Exported ${records.length} attendance records as ${fmt}.`);
+    return [...[...punched.values()].map((r) => ({ ...r, id: r.employee_id, state: statusOf(r) })), ...list].filter(mine).sort((a, b) => String(b.check_out || b.check_in || '').localeCompare(String(a.check_out || a.check_in || '')));
+  }, [day, date, isToday, requests, changes, mine]);
+
+  const q = search.trim().toLowerCase();
+  const match = (r) => (!q || `${r.employee_name} ${r.employee_id}`.toLowerCase().includes(q)) && (dept === 'All' || r.department === dept);
+  const shownDay = muster.filter((r) => match(r) && (shift === 'All' || String(r.shift_name).startsWith(shift)) && (job === 'All' || r.designation === job) && (status === 'All' || r.state === status));
+  const shownPast = past.filter((r) => mine(r) && match(r)).map((r) => ({ ...r, id: r.attendance_id, state: statusOf(r) }));
+  const isHistory = active === 'history';
+  const { rows, pager } = usePager(isHistory ? shownPast : shownDay, 15);
+  const options = (key) => ['All', ...new Set(muster.map((r) => r[key]).filter(Boolean))];
+  const count = (...s) => shownDay.filter((r) => s.includes(r.state)).length;
+  const came = shownDay.filter((r) => r.check_in);
+  const cover = useMemo(() => Object.entries(summariseToday(day).byDept).filter(([department]) => mine({ department })).map(([name, d]) => ({ name, ...d, percent: d.present + d.absent ? Math.round((d.present / (d.present + d.absent)) * 100) : 100 })).sort((a, b) => a.percent - b.percent), [day, mine]);
+  const save = (format) => {
+    const records = isHistory ? shownPast : shownDay.map((r) => ({ ...r, attendance_status: r.attendance_status || r.state }));
+    exportAttendanceReport({ title: isHistory ? `Monthly attendance (${month})` : `Daily attendance (${date})`, records, format });
+    toast.success(`${records.length} records exported.`);
   };
 
-  const presentCount = filteredToday.filter((r) =>
-    ['Present', 'Late', 'Checked Out', 'On Duty'].includes(r.attendance_status)
-  ).length;
-  const lateCount = filteredToday.filter((r) => r.attendance_status === 'Late' || r.late_minutes > 0).length;
-  const checkedOutCount = filteredToday.filter((r) => Boolean(r.check_out)).length;
-  const frsVerifiedCount = frsRecords.length;
+  const columns = [
+    { key: 'name', label: 'Name', render: (r) => <span className="flex items-center gap-3"><Avatar name={r.employee_name} size="sm" tone={TONE[r.state]} /><span>{hasPermission('employees') ? <Link className="block whitespace-nowrap font-semibold hover:text-accent-ink" to={`/employees/${r.employee_id}`}>{r.employee_name}</Link> : <span className="block whitespace-nowrap font-semibold">{r.employee_name}</span>}<span className="text-xs text-ink-2">{r.employee_id}, {r.department}</span></span></span> },
+    ...(isHistory ? [{ key: 'attendance_date', label: 'Date', render: (r) => <span className="whitespace-nowrap">{dayText(r.attendance_date)}</span> }] : []),
+    { key: 'shift_name', label: 'Shift', render: (r) => String(r.shift_name || '').replace(/\s*\(.*\)/, '') },
+    { key: 'in', label: 'In', render: (r) => <span className="whitespace-nowrap tabular-nums">{clock(r.check_in)}{r.late_minutes > 0 && <span className="block text-xs text-warn-ink">{r.late_minutes} min late</span>}</span> },
+    { key: 'out', label: 'Out', render: (r) => <span className="whitespace-nowrap tabular-nums">{clock(r.check_out)}{r.overtime_minutes > 0 && <span className="block text-xs text-info-ink">{r.overtime_minutes} min extra</span>}</span> },
+    { key: 'work', label: 'Worked', render: (r) => <span className="whitespace-nowrap tabular-nums">{minutes(r.work_minutes)}</span> },
+    { key: 'state', label: 'Status', render: (r) => <Pill tone={TONE[r.state]} dot>{r.state}</Pill> },
+    ...(!isHistory && isToday && canPunch ? [{ key: 'do', label: '', className: 'text-right', render: (r) => (r.state === 'Needs review' ? <button type="button" className="btn-secondary btn-sm" onClick={() => go('corrections')}>Review</button> : !r.check_in ? <button type="button" className="btn-secondary btn-sm" disabled={Boolean(busy)} onClick={() => punch(r, 'in')}><LogIn className="h-4 w-4" aria-hidden />{busy === r.employee_id ? 'Saving…' : 'Check in'}</button> : !r.check_out ? <button type="button" className="btn-ghost btn-sm" disabled={Boolean(busy)} onClick={() => punch(r, 'out')}><LogOut className="h-4 w-4" aria-hidden />{busy === r.employee_id ? 'Saving…' : 'Check out'}</button> : null) }] : []),
+  ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <PageBreadcrumb
-          pageTitle="Attendance Muster, Department Reports & Corrections"
-          breadcrumbs={[
-            { label: 'Workforce', path: '/employees' },
-            { label: 'Attendance Records' },
-          ]}
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          {hasPermission('frs_device_attendance') && (
-            <button
-              type="button"
-              onClick={() => navigate('/attendance/frs-device')}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-on-accent hover:bg-accent cursor-pointer"
-            >
-              <Camera className="h-3.5 w-3.5 text-accent-ink" />
-              FRS Device Attendance Hub
-            </button>
-          )}
-          <Button
-            variant="outline"
-            size="sm"
-            startIcon={<FileSpreadsheet className="w-4 h-4 text-ok-ink" />}
-            onClick={() => handleExport('XLSX')}
-          >
-            Excel (.xlsx)
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            startIcon={<FileText className="w-4 h-4 text-crit-ink" />}
-            onClick={() => handleExport('PDF')}
-          >
-            PDF Report
-          </Button>
-          <button
-            type="button"
-            onClick={() => setShowCorrModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-well px-3 py-2 text-xs font-bold text-accent-ink cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Request Correction
-          </button>
-        </div>
-      </div>
-
-      {/* KPI Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-2xl border border-line bg-surface p-4 shadow-sm">
-          <p className="text-[10px] font-bold uppercase text-ink-2">FRS Live Check-Ins (SQLite)</p>
-          <p className="mt-1 font-mono text-2xl font-extrabold text-accent-ink">{frsVerifiedCount}</p>
-        </div>
-        <div className="rounded-2xl border border-line bg-surface p-4 shadow-sm">
-          <p className="text-[10px] font-bold uppercase text-ink-2">Present in View</p>
-          <p className="mt-1 font-mono text-2xl font-extrabold text-ok-ink">{presentCount}</p>
-        </div>
-        <div className="rounded-2xl border border-line bg-surface p-4 shadow-sm">
-          <p className="text-[10px] font-bold uppercase text-ink-2">Late Arrivals</p>
-          <p className="mt-1 font-mono text-2xl font-extrabold text-warn-ink">{lateCount}</p>
-        </div>
-        <div className="rounded-2xl border border-line bg-surface p-4 shadow-sm">
-          <p className="text-[10px] font-bold uppercase text-ink-2">Checked Out</p>
-          <p className="mt-1 font-mono text-2xl font-extrabold text-info-ink">{checkedOutCount}</p>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-surface p-1.5 w-fit">
-        {[
-          { id: 'today', label: "Today's & Live FRS Muster" },
-          { id: 'history', label: 'Attendance History (Monthly)' },
-          { id: 'corrections', label: `Corrections (${corrections.filter((c) => c.status === 'Pending').length})` },
-          { id: 'coverage', label: 'Department Coverage' },
-        ].map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setActiveTab(t.id)}
-            className={`rounded-lg px-4 py-2 text-xs font-bold transition-all cursor-pointer ${
-              activeTab === t.id ? 'bg-accent text-on-accent' : 'text-ink-2 hover:text-ink'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Filter Bar */}
-      {(activeTab === 'today' || activeTab === 'history') && (
-        <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-line bg-surface p-4 shadow-xs">
-          <div className="relative flex-1 min-w-[200px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-2" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search employee name or ID..."
-              className="w-full rounded-xl border border-line bg-well py-2 pl-9 pr-3 text-xs outline-none focus:border-accent"
-            />
+    <div className="space-y-5">
+      <PageBreadcrumb pageTitle="Team attendance" description={user.deptScope ? `The ${user.deptScope} team` : 'Everyone on the staff list, updated every 20 seconds'} items={[{ label: 'Workforce', path: '/employees' }, { label: 'Attendance' }]}
+        action={<div className="flex flex-wrap gap-2.5">{hasPermission('frs_device_attendance') && <Link to="/attendance/frs-device" className="btn-secondary"><Camera className="h-4 w-4" aria-hidden />Device attendance</Link>}<button type="button" className="btn-secondary" onClick={() => save('XLSX')}><FileSpreadsheet className="h-4 w-4" aria-hidden />Excel</button><button type="button" className="btn-secondary" onClick={() => save('PDF')}><Printer className="h-4 w-4" aria-hidden />PDF</button><button type="button" className="btn-primary" onClick={() => setAsking(true)}><Plus className="h-4 w-4" aria-hidden />Ask for a correction</button></div>} />
+      <StatStrip items={[{ label: 'Came in', value: came.length, note: `of ${shownDay.length} shown` }, { label: 'On duty now', value: count('On duty', 'Late'), tone: 'ok' }, { label: 'Late', value: came.filter((r) => r.late_minutes > 0).length, tone: 'warn' }, { label: 'Absent', value: count('Absent'), tone: 'crit' }]} />
+      <Tabs label="Attendance views" value={active} onChange={go} tabs={[{ id: 'today', label: isToday ? 'Today' : dayText(date) }, { id: 'history', label: 'Monthly history' }, { id: 'corrections', label: 'Corrections', count: corrections.pending.length || undefined }, { id: 'coverage', label: 'Department coverage' }]} />
+      {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-crit-soft p-4 text-sm text-crit-ink">{error}<button type="button" className="btn-secondary btn-sm" onClick={loadDay}>Try again</button></div>}
+      <TabPanel value={active}>
+        {(active === 'today' || isHistory) && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <SearchBox label="Search attendance" placeholder="Name or staff ID" value={search} onChange={setSearch} />
+              <Pick label="Department" value={dept} onChange={setDept} options={options('department').map((d) => [d, d === 'All' ? 'All departments' : d])} />
+              {isHistory ? <input type="month" aria-label="Month" className="input-field w-auto" value={month} max={isoDay().slice(0, 7)} onChange={(e) => e.target.value && setMonth(e.target.value)} /> : <>
+                <Pick label="Shift" value={shift} onChange={setShift} options={[['All', 'All shifts'], ...shifts.map((s) => [s.name, s.name])]} />
+                <Pick label="Designation" value={job} onChange={setJob} options={options('designation').map((d) => [d, d === 'All' ? 'All designations' : d])} className="max-w-56" />
+                <Pick label="Status" value={status} onChange={setStatus} options={[['All', 'Any status'], 'On duty', 'Late', 'Checked out', 'Absent', 'On leave', 'Day off', 'Not due yet', 'Needs review']} />
+                <input type="date" aria-label="Date" className="input-field w-auto" value={date} max={isoDay()} onChange={(e) => e.target.value && setDate(e.target.value)} />
+              </>}
+              <button type="button" className="icon-btn" aria-label="Refresh" onClick={loadDay}><RefreshCw className={`h-5 w-5 ${loading ? 'animate-spin' : ''}`} /></button>
+            </div>
+            <div className="surface overflow-hidden"><DataTable caption="Attendance records" rows={rows} columns={columns} empty={<EmptyState title={loading ? 'Loading attendance' : 'No records match'}>{loading ? '' : 'Try another name, day or department.'}</EmptyState>} />{pager}</div>
           </div>
-
-          <select
-            value={deptFilter}
-            onChange={(e) => setDeptFilter(e.target.value)}
-            className="rounded-xl border border-line bg-well px-3 py-2 text-xs font-semibold"
-          >
-            {HOSPITAL_DEPARTMENTS.map((d) => (
-              <option key={d} value={d}>
-                {d === 'All' ? 'All Departments (12 Wings)' : d}
-              </option>
-            ))}
-          </select>
-
-          {activeTab === 'today' ? (
-            <>
-              <input
-                type="date"
-                value={dateFilter}
-                onChange={(e) => setDateFilter(e.target.value)}
-                className="rounded-xl border border-line bg-well px-3 py-2 text-xs font-semibold"
-              />
-              <select
-                value={shiftFilter}
-                onChange={(e) => setShiftFilter(e.target.value)}
-                className="rounded-xl border border-line bg-well px-3 py-2 text-xs font-semibold"
-              >
-                {shiftsList.map((s) => (
-                  <option key={s} value={s}>
-                    {s === 'All' ? 'All Shifts' : s}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={designationFilter}
-                onChange={(e) => setDesignationFilter(e.target.value)}
-                className="rounded-xl border border-line bg-well px-3 py-2 text-xs font-semibold"
-              >
-                {designations.map((d) => (
-                  <option key={d} value={d}>
-                    {d === 'All' ? 'All Designations' : d}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="rounded-xl border border-line bg-well px-3 py-2 text-xs font-semibold"
-              >
-                <option value="All">All Statuses</option>
-                {['Present', 'Late', 'Checked Out', 'Absent', 'Leave', 'On Duty', 'Half Day'].map((s) => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
-              </select>
-            </>
-          ) : (
-            <input
-              type="month"
-              value={monthFilter}
-              onChange={(e) => setMonthFilter(e.target.value)}
-              className="rounded-xl border border-line bg-well px-3 py-2 text-xs font-semibold"
-            />
-          )}
-
-          <button
-            type="button"
-            onClick={loadAll}
-            className="rounded-xl border border-line p-2 text-accent-ink hover:bg-well cursor-pointer"
-            title="Refresh records"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-          </button>
-        </div>
-      )}
-
-      {backendError && (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-crit/35 bg-crit-soft p-4 text-xs text-crit-ink">
-          <span className="font-semibold flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 text-crit-ink shrink-0" />
-            {backendError}
-          </span>
-          <button
-            type="button"
-            onClick={loadAll}
-            className="rounded-lg bg-crit px-3 py-1 text-[11px] font-bold text-white cursor-pointer"
-          >
-            Retry
-          </button>
-        </div>
-      )}
-
-      {/* Attendance Table */}
-      {(activeTab === 'today' || activeTab === 'history') && (
-        <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-line bg-well text-[10px] font-bold uppercase text-ink-2">
-                  <th className="px-4 py-3">Date</th>
-                  <th className="px-4 py-3">Employee</th>
-                  <th className="px-4 py-3">Department</th>
-                  <th className="px-4 py-3">Assigned Shift</th>
-                  <th className="px-4 py-3">Check-In (IST)</th>
-                  <th className="px-4 py-3">Check-Out (IST)</th>
-                  <th className="px-4 py-3">Duration</th>
-                  <th className="px-4 py-3">State</th>
-                  {activeTab === 'today' && <th className="px-4 py-3">Action</th>}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {(activeTab === 'today' ? filteredToday : combinedHistory.slice(0, 80)).map((rec, idx) => {
-                  const state = rec.attendance_state || (rec.check_out ? 'CHECKED_OUT' : rec.check_in ? 'CHECKED_IN' : 'NOT_CHECKED_IN');
-                  const isBusy = busyEmpId === rec.employee_id;
-                  return (
-                    <tr key={rec.attendance_id || `${rec.employee_id}-${idx}`} className="hover:bg-well">
-                      <td className="px-4 py-3 font-mono text-ink-2">{rec.attendance_date}</td>
-                      <td className="px-4 py-3">
-                        <p className="font-bold text-ink">{rec.employee_name}</p>
-                        <p className="font-mono text-[10px] text-ink-2">{rec.employee_id}</p>
-                      </td>
-                      <td className="px-4 py-3 text-accent-ink font-medium">{rec.department}</td>
-                      <td className="px-4 py-3 font-mono">{rec.shift_name}</td>
-                      <td className="px-4 py-3 font-mono font-bold text-ok-ink">
-                        {rec.check_in_ist_time || (rec.check_in ? rec.check_in.slice(11, 16) : '—')}
-                      </td>
-                      <td className="px-4 py-3 font-mono font-bold text-accent-ink">
-                        {rec.check_out_ist_time || (rec.check_out ? rec.check_out.slice(11, 16) : '—')}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-[11px] text-ink">
-                        {rec.total_working_duration || '—'}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-col gap-1">
-                          <span className={`inline-block w-fit rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                            state === 'CHECKED_OUT'
-                              ? 'bg-info-soft text-info-ink border border-info/35'
-                              : state === 'CHECKED_IN'
-                              ? 'bg-ok-soft text-ok-ink border border-ok/35'
-                              : state === 'PENDING_REVIEW'
-                              ? 'bg-warn-soft text-warn-ink border border-warn/35'
-                              : 'bg-well-2 text-ink-2'
-                          }`}>
-                            {state}
-                          </span>
-                          {getStatusBadge(rec.attendance_status)}
-                        </div>
-                      </td>
-                      {activeTab === 'today' && (
-                        <td className="px-4 py-3">
-                          {state === 'NOT_CHECKED_IN' && (
-                            <button
-                              type="button"
-                              disabled={Boolean(busyEmpId)}
-                              onClick={() => handleStateCheckIn(rec)}
-                              className="inline-flex items-center gap-1 rounded-lg bg-ok px-3 py-1.5 text-[11px] font-bold text-white hover:bg-ok disabled:opacity-50 cursor-pointer"
-                            >
-                              {isBusy ? <RefreshCw className="h-3 w-3 animate-spin" /> : null}
-                              Check In
-                            </button>
-                          )}
-                          {state === 'CHECKED_IN' && (
-                            <button
-                              type="button"
-                              disabled={Boolean(busyEmpId)}
-                              onClick={() => handleStateCheckOut(rec)}
-                              className="inline-flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-[11px] font-bold text-on-accent hover:bg-accent disabled:opacity-50 cursor-pointer"
-                            >
-                              {isBusy ? <RefreshCw className="h-3 w-3 animate-spin" /> : null}
-                              Check Out
-                            </button>
-                          )}
-                          {state === 'CHECKED_OUT' && (
-                            <span className="rounded-lg bg-well-2 px-2.5 py-1 text-[11px] font-bold text-ink-2">
-                              Completed
-                            </span>
-                          )}
-                          {state === 'PENDING_REVIEW' && (
-                            <button
-                              type="button"
-                              onClick={() => setActiveTab('corrections')}
-                              className="rounded-lg bg-warn-soft px-2.5 py-1 text-[11px] font-bold text-warn-ink cursor-pointer"
-                            >
-                              Review Required
-                            </button>
-                          )}
-                        </td>
-                      )}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+        )}
+        {active === 'corrections' && (
+          <div className="surface overflow-hidden">
+            {corrections.rows.length ? <ul className="divide-y divide-line">{corrections.rows.map((c) => (
+              <li key={c.correction_id} className="flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-4 sm:px-6">
+                <Avatar name={c.employee_name} />
+                <div className="min-w-60 flex-1"><p className="font-semibold">{c.employee_name}<span className="font-normal text-ink-2">, {c.department}</span></p><p className="text-sm">{c.request_type} on {dayText(c.attendance_date)}: <strong className="font-semibold">{c.requested_value}</strong></p><p className="text-sm text-ink-2">{c.reason}</p></div>
+                {c.status === 'Pending' && canCorrectAttendance() && c.employee_id !== user.empId ? <div className="flex gap-2"><button type="button" className="btn-success btn-sm" onClick={() => decide(c, 'approve')}><Check className="h-4 w-4" aria-hidden />Approve</button><button type="button" className="btn-secondary btn-sm" onClick={() => decide(c, 'reject')}><X className="h-4 w-4" aria-hidden />Turn down</button></div> : <Pill tone={c.status === 'Approved' ? 'ok' : c.status === 'Rejected' ? 'crit' : 'warn'} dot>{c.status}</Pill>}
+              </li>
+            ))}</ul> : <EmptyState icon={Check} title="No corrections">Requests to fix a punch appear here.</EmptyState>}
           </div>
-        </div>
-      )}
-
-      {/* Corrections Tab */}
-      {activeTab === 'corrections' && (
-        <div className="space-y-3">
-          {corrections.length === 0 ? (
-            <div className="rounded-2xl border border-line bg-surface p-10 text-center text-xs text-ink-2">
-              No attendance correction requests submitted yet. Click &quot;Request Correction&quot; above to submit one.
-            </div>
-          ) : (
-            corrections.map((c) => (
-              <div
-                key={c.correction_id}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-5 shadow-xs"
-              >
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge color="soft-teal" size="sm">{c.correction_id}</Badge>
-                    <span className="font-bold text-sm text-ink">{c.employee_name}</span>
-                    <span className="text-xs text-ink-2">({c.employee_id} · {c.department})</span>
-                    <span className="font-mono text-xs text-ink-2">{c.attendance_date}</span>
-                    <Badge color="warning" size="sm">{c.request_type}</Badge>
-                  </div>
-                  <p className="text-xs text-accent-ink font-semibold">
-                    Requested: {c.requested_value} · <span className="text-accent-ink font-normal">{c.reason}</span>
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  {c.status === 'Pending' && canCorrectAttendance() ? (
-                    <>
-                      <Button
-                        variant="success"
-                        size="sm"
-                        startIcon={<Check className="w-3.5 h-3.5" />}
-                        onClick={() => handleReviewCorrection(c.correction_id, 'approve')}
-                      >
-                        Approve
-                      </Button>
-                      <Button
-                        variant="danger"
-                        size="sm"
-                        startIcon={<X className="w-3.5 h-3.5" />}
-                        onClick={() => handleReviewCorrection(c.correction_id, 'reject')}
-                      >
-                        Reject
-                      </Button>
-                    </>
-                  ) : (
-                    <Badge color={c.status === 'Approved' ? 'success' : c.status === 'Rejected' ? 'error' : 'warning'} size="sm">
-                      {c.status}
-                    </Badge>
-                  )}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-      )}
-
-      {/* Department Coverage Tab */}
-      {activeTab === 'coverage' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {(departmentCoverage || []).map((dept) => {
-            const cov = dept.coverage || 85;
-            return (
-              <div key={dept.dept} className="rounded-2xl border border-line bg-surface p-5 shadow-xs">
-                <div className="flex justify-between items-center mb-2">
-                  <h3 className="text-sm font-bold text-ink">{dept.dept}</h3>
-                  <span className="font-mono text-sm font-bold text-accent-ink">{cov}% Coverage</span>
-                </div>
-                <div className="h-2 rounded-full bg-well-2 overflow-hidden">
-                  <div className="h-full bg-accent" style={{ width: `${cov}%` }} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Correction Request Modal */}
-      {showCorrModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
-          onClick={() => setShowCorrModal(false)}
-        >
-          <form
-            onSubmit={handleSubmitCorrection}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-xl space-y-4"
-          >
-            <h3 className="text-base font-bold text-ink">Submit Attendance Correction Request</h3>
-            <div className="space-y-3 text-xs">
-              <label className="block">
-                <span className="font-semibold text-ink">Correction Type</span>
-                <select
-                  value={corrForm.requestType}
-                  onChange={(e) => setCorrForm((f) => ({ ...f, requestType: e.target.value }))}
-                  className="mt-1 w-full rounded-xl border border-line bg-well px-3 py-2 font-semibold"
-                >
-                  <option>Missing Check-In</option>
-                  <option>Missing Check-Out</option>
-                  <option>Late Regularization</option>
-                  <option>Shift Correction</option>
-                </select>
-              </label>
-              <label className="block">
-                <span className="font-semibold text-ink">Attendance Date</span>
-                <input
-                  type="date"
-                  value={corrForm.attendanceDate}
-                  onChange={(e) => setCorrForm((f) => ({ ...f, attendanceDate: e.target.value }))}
-                  className="mt-1 w-full rounded-xl border border-line bg-well px-3 py-2 font-semibold"
-                />
-              </label>
-              <label className="block">
-                <span className="font-semibold text-ink">Requested Time / Value</span>
-                <input
-                  value={corrForm.requestedValue}
-                  onChange={(e) => setCorrForm((f) => ({ ...f, requestedValue: e.target.value }))}
-                  placeholder="e.g. Check-Out 14:15"
-                  className="mt-1 w-full rounded-xl border border-line bg-well px-3 py-2 font-semibold"
-                />
-              </label>
-              <label className="block">
-                <span className="font-semibold text-ink">Reason</span>
-                <textarea
-                  rows={3}
-                  value={corrForm.reason}
-                  onChange={(e) => setCorrForm((f) => ({ ...f, reason: e.target.value }))}
-                  placeholder="Explain reason for manual correction..."
-                  className="mt-1 w-full rounded-xl border border-line bg-well px-3 py-2"
-                />
-              </label>
-            </div>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowCorrModal(false)}
-                className="rounded-xl border border-line px-4 py-2 text-xs font-semibold text-ink-2"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="rounded-xl bg-accent px-4 py-2 text-xs font-bold text-on-accent"
-              >
-                Submit Request
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+        )}
+        {active === 'coverage' && (
+          <Card title="Department coverage" description={isToday ? 'People who came in against people due so far' : `On ${dayText(date)}`} flush>
+            <ul className="divide-y divide-line">{cover.map((d) => <li key={d.name} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4 sm:px-6"><span className="w-44 font-semibold">{d.name}</span><Meter value={d.percent} tone={d.percent >= 90 ? 'ok' : d.percent >= 80 ? 'warn' : 'crit'} label={`${d.name} coverage`} className="h-2.5 min-w-40 flex-1" /><span className="w-12 text-right font-semibold tabular-nums">{d.percent}%</span><span className="w-44 text-right text-sm text-ink-2">{d.present} in, {d.absent} missing</span></li>)}</ul>
+          </Card>
+        )}
+      </TabPanel>
+      <CorrectionModal open={asking} date={isoDay()} onClose={() => setAsking(false)} onSent={corrections.refresh} />
     </div>
   );
 }

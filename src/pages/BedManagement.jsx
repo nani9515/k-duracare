@@ -136,33 +136,33 @@ export default function BedManagement() {
       {/* Bed Status Metrics */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         <div className="bg-surface p-4 rounded-2xl border border-line shadow-sm">
-          <p className="text-xs font-medium text-ink-3 uppercase tracking-wider">Total Capacity</p>
+          <p className="text-xs font-medium text-ink-3 ">Total Capacity</p>
           <p className="text-2xl font-bold text-ink mt-1">{totalBeds}</p>
-          <span className="text-[11px] text-ink-2">Registered Beds</span>
+          <span className="text-xs text-ink-2">Registered Beds</span>
         </div>
 
         <div className="bg-surface p-4 rounded-2xl border border-crit/35 bg-crit-soft shadow-sm">
-          <p className="text-xs font-medium text-crit-ink uppercase tracking-wider">Occupied</p>
+          <p className="text-xs font-medium text-crit-ink ">Occupied</p>
           <p className="text-2xl font-bold text-crit-ink mt-1">{occupiedBeds}</p>
-          <span className="text-[11px] text-crit-ink font-medium">{occupancyRate}% Occupancy</span>
+          <span className="text-xs text-crit-ink font-medium">{occupancyRate}% Occupancy</span>
         </div>
 
         <div className="bg-surface p-4 rounded-2xl border border-ok/35 bg-ok-soft shadow-sm">
-          <p className="text-xs font-medium text-ok-ink uppercase tracking-wider">Available</p>
+          <p className="text-xs font-medium text-ok-ink ">Available</p>
           <p className="text-2xl font-bold text-ok-ink mt-1">{availableBeds}</p>
-          <span className="text-[11px] text-ok-ink font-medium">Ready for Patient</span>
+          <span className="text-xs text-ok-ink font-medium">Ready for Patient</span>
         </div>
 
         <div className="bg-surface p-4 rounded-2xl border border-warn/35 bg-warn-soft shadow-sm">
-          <p className="text-xs font-medium text-warn-ink uppercase tracking-wider">Housekeeping</p>
+          <p className="text-xs font-medium text-warn-ink ">Housekeeping</p>
           <p className="text-2xl font-bold text-warn-ink mt-1">{cleaningBeds}</p>
-          <span className="text-[11px] text-warn-ink font-medium">Sanitizing / Cleaning</span>
+          <span className="text-xs text-warn-ink font-medium">Sanitizing / Cleaning</span>
         </div>
 
         <div className="bg-surface p-4 rounded-2xl border border-line shadow-sm">
-          <p className="text-xs font-medium text-ink-3 uppercase tracking-wider">Maintenance</p>
+          <p className="text-xs font-medium text-ink-3 ">Maintenance</p>
           <p className="text-2xl font-bold text-ink-2 mt-1">{maintenanceBeds}</p>
-          <span className="text-[11px] text-ink-2">Out of Order</span>
+          <span className="text-xs text-ink-2">Out of Order</span>
         </div>
       </div>
 
@@ -225,14 +225,14 @@ export default function BedManagement() {
               <div>
                 <div className="flex items-start justify-between">
                   <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-ink-3">
+                    <span className="text-xs font-bold text-ink-3">
                       {bed.ward}
                     </span>
-                    <h3 className="text-lg font-black text-accent-ink font-mono">
+                    <h3 className="text-lg font-semibold text-accent-ink font-mono">
                       Bed #{bed.bedNumber}
                     </h3>
                   </div>
-                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold ${
                     isOccupied ? 'bg-crit-soft text-crit-ink' :
                     isAvailable ? 'bg-ok-soft text-ok-ink' :
                     isCleaning ? 'bg-warn-soft text-warn-ink' :
@@ -247,13 +247,13 @@ export default function BedManagement() {
                   </span>
                 </div>
 
-                <div className="text-[11px] text-ink-2 mt-1">
+                <div className="text-xs text-ink-2 mt-1">
                   {bed.room} • {bed.floor} • <span className="font-medium text-ink-2">{bed.type}</span>
                 </div>
 
                 {/* Tariff */}
                 <div className="mt-2 py-1 px-2 bg-well rounded-lg flex items-center justify-between text-xs font-mono">
-                  <span className="text-ink-2 text-[10px]">Daily Tariff:</span>
+                  <span className="text-ink-2 text-xs">Daily Tariff:</span>
                   <span className="font-bold text-accent-ink">₹{(bed?.dailyTariff ?? bed?.dailyCharge ?? 0).toLocaleString('en-IN')}/day</span>
                 </div>
 
@@ -263,19 +263,19 @@ export default function BedManagement() {
                     <div className="font-bold text-crit-ink truncate">
                       {bed.currentPatientName || 'Patient Admitted'}
                     </div>
-                    <div className="text-ink-2 text-[11px]">
+                    <div className="text-ink-2 text-xs">
                       Doctor: <span className="font-medium">{bed.attendingDoctor || 'Consultant'}</span>
                     </div>
-                    <div className="text-[10px] text-ink-3">
+                    <div className="text-xs text-ink-3">
                       Since: {bed.admissionDate ? new Date(bed.admissionDate).toLocaleDateString() : 'Active'}
                     </div>
                   </div>
                 )}
 
                 {isCleaning && (
-                  <div className="mt-3 p-2.5 bg-warn-soft border border-warn/35 rounded-xl text-[11px] text-warn-ink">
+                  <div className="mt-3 p-2.5 bg-warn-soft border border-warn/35 rounded-xl text-xs text-warn-ink">
                     <p className="font-semibold">Housekeeping Sanitization in progress.</p>
-                    <p className="text-[10px] text-warn-ink mt-0.5">Click below once bed is cleaned and prepared.</p>
+                    <p className="text-xs text-warn-ink mt-0.5">Click below once bed is cleaned and prepared.</p>
                   </div>
                 )}
               </div>
@@ -331,7 +331,7 @@ export default function BedManagement() {
 
       {/* Modal: Allocate Patient to Bed */}
       {isAllocateModalOpen && selectedBed && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
           <div className="relative w-full max-w-lg bg-surface rounded-2xl shadow-2xl overflow-hidden p-6 text-xs">
             <div className="flex items-center justify-between pb-3 border-b border-line">
               <div>
@@ -422,7 +422,7 @@ export default function BedManagement() {
 
       {/* Modal: Bed Transfer */}
       {isTransferModalOpen && selectedBed && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
           <div className="relative w-full max-w-lg bg-surface rounded-2xl shadow-2xl overflow-hidden p-6 text-xs">
             <div className="flex items-center justify-between pb-3 border-b border-line">
               <div>

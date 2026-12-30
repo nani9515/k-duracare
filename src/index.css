@@ -498,6 +498,8 @@ select.input-field, select.tail-input { appearance: none; padding-right: 2.25rem
   .dialog:not(.dialog-top)[open] { transform: none; }
 }
 /* Kept for screens that still build their own overlay */
+/* A pop-up covers the whole window, whatever spacing its page gives its sections. */
+.fixed.inset-0 { margin: 0; }
 .modal-overlay { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 1rem; background: var(--scrim); backdrop-filter: blur(5px); }
 .modal-glass { width: 100%; max-width: 32rem; border-radius: 1.5rem; border: 1px solid var(--glass-edge); background: var(--raised); box-shadow: var(--lift-3); color: var(--ink); }
 
@@ -584,7 +586,7 @@ select.input-field, select.tail-input { appearance: none; padding-right: 2.25rem
 .skeleton { border-radius: 0.6rem; background: linear-gradient(100deg, var(--well-2) 40%, var(--well) 50%, var(--well-2) 60%) 0 0 / 220% 100%; animation: shimmer 1.5s linear infinite; }
 @keyframes shimmer { from { background-position: 110% 0; } to { background-position: -110% 0; } }
 
-.animate-fade-in { animation: fade-in 0.36s var(--ease-out-soft) both; }
+.animate-fade-in { animation: fade-in 0.36s var(--ease-out-soft) backwards; }
 @keyframes fade-in { from { opacity: 0; transform: translateY(8px); } }
 .animate-scale-in { animation: pop 0.2s var(--ease-out-soft) both; }
 .shake { animation: shake 0.32s ease-in-out; }
@@ -659,6 +661,9 @@ select.input-field, select.tail-input { appearance: none; padding-right: 2.25rem
 .dark :is(.bg-accent, .bg-ok, .bg-warn, .bg-crit, .bg-info, .bg-plum):is(.text-white, .text-\[\#FFFFFF\]),
 .dark :is(.bg-accent, .bg-ok, .bg-warn, .bg-crit, .bg-info, .bg-plum) :is(.text-white, .text-\[\#FFFFFF\]) { color: var(--on-accent); }
 
+/* An icon on a solid button takes the button's own text colour. */
+:is(.bg-accent, .btn-primary):is(button, a) svg { color: inherit; }
+
 /* Bill previews are paper: always dark ink on white, in either theme. */
 .paper { --ink: #101828; --ink-2: #475467; --ink-3: #667085; --accent-ink: #14313a; --accent: #14313a; --accent-soft: #eef4f5; --well: #f7f9fb; --well-2: #eef1f4; --line: #e5eaf0; --line-2: #cfd6df; --surface: #fff; --ok-ink: #067647; --warn-ink: #93370d; --crit-ink: #b42318; color: var(--ink); }
 
@@ -666,29 +671,44 @@ select.input-field, select.tail-input { appearance: none; padding-right: 2.25rem
    Liquid is clear and wet: colour shows through, bright lit edges.
    Frosted is milky and matte: heavy blur, fine grain, flat hairline. */
 html[data-glass="liquid"] {
-  --surface: color-mix(in oklch, var(--raised) 40%, transparent);
-  --glass-fill: color-mix(in oklch, var(--raised) 30%, transparent);
-  --glass-fill-strong: color-mix(in oklch, var(--raised) 78%, transparent);
-  --glass-blur: 9px;
-  --rim: linear-gradient(145deg, #fff, oklch(1 0 0 / 0.3) 26%, oklch(0.62 0.12 var(--ah) / 0.45) 55%, oklch(1 0 0 / 0.3) 76%, #fff);
-  --glow: inset 0 2px 2px oklch(1 0 0 / 0.95), inset 0 -14px 22px -14px oklch(1 0 0 / 0.95), inset 14px 0 24px -20px oklch(1 0 0 / 0.95);
+  --surface: color-mix(in oklch, var(--raised) 46%, transparent);
+  --glass-fill: color-mix(in oklch, var(--raised) 34%, transparent);
+  --glass-fill-strong: color-mix(in oklch, var(--raised) 80%, transparent);
+  --glass-blur: 12px;
+  --well-2: oklch(0.45 0.05 var(--ah) / 0.085);
+  --lq-1: oklch(0.8 0.1 var(--h1) / 0.62);
+  --lq-2: oklch(0.81 0.095 var(--h2) / 0.62);
+  --lq-3: oklch(0.85 0.085 var(--ah) / 0.6);
+  /* The light catches the top-left and bottom-right edges and picks up a little colour on the way round. */
+  --rim: linear-gradient(140deg, #fff, oklch(1 0 0 / 0.55) 18%, oklch(0.72 0.09 var(--h1) / 0.38) 42%, oklch(0.7 0.09 var(--h2) / 0.42) 62%, oklch(1 0 0 / 0.6) 84%, #fff);
+  --glow: inset 0 1px 0 oklch(1 0 0 / 0.95), inset 0 10px 18px -14px oklch(1 0 0 / 0.95), inset 0 -16px 26px -22px oklch(1 0 0 / 0.95);
+  --lift-1: 0 1px 1px oklch(0.4 0.06 var(--ah) / 0.05), 0 4px 10px -4px oklch(0.4 0.06 var(--ah) / 0.09), 0 18px 36px -20px oklch(0.4 0.08 var(--ah) / 0.24);
+  --lift-2: 0 1px 2px oklch(0.4 0.06 var(--ah) / 0.06), 0 10px 22px -10px oklch(0.4 0.06 var(--ah) / 0.14), 0 34px 60px -28px oklch(0.4 0.1 var(--ah) / 0.34);
+  --gloss: linear-gradient(168deg, oklch(1 0 0 / 0.5), oklch(1 0 0 / 0.1) 26%, transparent 46%, oklch(1 0 0 / 0.16));
 }
 html[data-glass="liquid"].dark {
-  --rim: linear-gradient(145deg, oklch(1 0 0 / 0.75), oklch(1 0 0 / 0.08) 28%, oklch(0.75 0.14 var(--ah) / 0.4) 55%, oklch(1 0 0 / 0.06) 76%, oklch(1 0 0 / 0.5));
-  --glow: inset 0 2px 2px oklch(1 0 0 / 0.22), inset 0 -14px 22px -14px oklch(1 0 0 / 0.26), inset 14px 0 24px -20px oklch(1 0 0 / 0.22);
+  --surface: color-mix(in oklch, var(--raised) 58%, transparent);
+  --well-2: oklch(0.95 0.0124 var(--tint) / 0.105);
+  --lq-1: oklch(0.42 0.1 var(--h1) / 0.6);
+  --lq-2: oklch(0.4 0.1 var(--h2) / 0.6);
+  --lq-3: oklch(0.38 0.09 var(--ah) / 0.58);
+  --rim: linear-gradient(140deg, oklch(1 0 0 / 0.62), oklch(1 0 0 / 0.14) 20%, oklch(0.8 0.1 var(--h1) / 0.2) 44%, oklch(0.8 0.1 var(--h2) / 0.24) 64%, oklch(1 0 0 / 0.1) 84%, oklch(1 0 0 / 0.42));
+  --glow: inset 0 1px 0 oklch(1 0 0 / 0.16), inset 0 12px 20px -16px oklch(1 0 0 / 0.2), inset 0 -16px 26px -22px oklch(1 0 0 / 0.16);
+  --lift-1: 0 1px 2px oklch(0 0 0 / 0.25), 0 14px 32px -16px oklch(0 0 0 / 0.5);
+  --lift-2: 0 2px 6px oklch(0 0 0 / 0.3), 0 28px 60px -22px oklch(0 0 0 / 0.65);
+  --gloss: linear-gradient(168deg, oklch(1 0 0 / 0.07), transparent 30%, transparent 70%, oklch(1 0 0 / 0.03));
 }
-/* Defined shapes of colour behind the panes, so there is something to see through them. */
+html[data-glass="liquid"] :is(.surface, .glass-card, .glass-card-hover, .stat-glass, .tail-card, .clinical-panel):not(.hero-sky) { background: var(--gloss), var(--surface); }
+html[data-glass="liquid"] :is(.glass, .glass-strong) { background: var(--gloss), var(--fill); }
+/* Wide, soft light behind the panes, so there is colour to see through them and never an edge. */
 html[data-glass="liquid"] .backdrop-sky {
   background:
-    radial-gradient(circle 17rem at 30% 24%, oklch(0.74 0.14 var(--h1) / 0.6) 55%, transparent 100%),
-    radial-gradient(circle 21rem at 78% 62%, oklch(0.76 0.13 var(--h2) / 0.55) 55%, transparent 100%),
-    radial-gradient(circle 13rem at 56% 4%, oklch(0.8 0.12 var(--ah) / 0.55) 55%, transparent 100%),
-    radial-gradient(circle 15rem at 8% 88%, oklch(0.78 0.12 var(--ah) / 0.5) 55%, transparent 100%),
-    radial-gradient(58rem 44rem at 94% -6%, var(--sky-1), transparent 70%),
-    radial-gradient(50rem 42rem at 0% 34%, var(--sky-2), transparent 68%),
+    radial-gradient(46rem 38rem at 22% 16%, color-mix(in oklch, var(--lq-1) 100%, transparent) 0%, color-mix(in oklch, var(--lq-1) 92%, transparent) 14%, color-mix(in oklch, var(--lq-1) 76%, transparent) 28%, color-mix(in oklch, var(--lq-1) 56%, transparent) 42%, color-mix(in oklch, var(--lq-1) 36%, transparent) 56%, color-mix(in oklch, var(--lq-1) 18%, transparent) 70%, color-mix(in oklch, var(--lq-1) 6%, transparent) 84%, color-mix(in oklch, var(--lq-1) 0%, transparent) 100%),
+    radial-gradient(54rem 44rem at 82% 58%, color-mix(in oklch, var(--lq-2) 100%, transparent) 0%, color-mix(in oklch, var(--lq-2) 92%, transparent) 14%, color-mix(in oklch, var(--lq-2) 76%, transparent) 28%, color-mix(in oklch, var(--lq-2) 56%, transparent) 42%, color-mix(in oklch, var(--lq-2) 36%, transparent) 56%, color-mix(in oklch, var(--lq-2) 18%, transparent) 70%, color-mix(in oklch, var(--lq-2) 6%, transparent) 84%, color-mix(in oklch, var(--lq-2) 0%, transparent) 100%),
+    radial-gradient(40rem 30rem at 62% -4%, color-mix(in oklch, var(--lq-3) 100%, transparent) 0%, color-mix(in oklch, var(--lq-3) 92%, transparent) 14%, color-mix(in oklch, var(--lq-3) 76%, transparent) 28%, color-mix(in oklch, var(--lq-3) 56%, transparent) 42%, color-mix(in oklch, var(--lq-3) 36%, transparent) 56%, color-mix(in oklch, var(--lq-3) 18%, transparent) 70%, color-mix(in oklch, var(--lq-3) 6%, transparent) 84%, color-mix(in oklch, var(--lq-3) 0%, transparent) 100%),
+    radial-gradient(44rem 36rem at 6% 92%, color-mix(in oklch, var(--lq-3) 100%, transparent) 0%, color-mix(in oklch, var(--lq-3) 92%, transparent) 14%, color-mix(in oklch, var(--lq-3) 76%, transparent) 28%, color-mix(in oklch, var(--lq-3) 56%, transparent) 42%, color-mix(in oklch, var(--lq-3) 36%, transparent) 56%, color-mix(in oklch, var(--lq-3) 18%, transparent) 70%, color-mix(in oklch, var(--lq-3) 6%, transparent) 84%, color-mix(in oklch, var(--lq-3) 0%, transparent) 100%),
     var(--canvas);
 }
-html[data-glass="liquid"].dark .backdrop-sky { filter: brightness(0.55) saturate(1.15); }
 
 html[data-glass="frosted"] {
   --surface: color-mix(in oklch, var(--raised) 76%, transparent);
@@ -702,6 +722,6 @@ html[data-glass="frosted"] :is(.glass, .glass-strong, .surface, .glass-card, .gl
 }
 /* The system's own wish for less transparency or more contrast still wins. */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  html[data-glass] { --surface: var(--raised); --glass-fill: var(--raised); --glass-fill-strong: var(--raised); --glass-blur: 0px; }
+  html[data-glass] { --gloss: none; --surface: var(--raised); --glass-fill: var(--raised); --glass-fill-strong: var(--raised); --glass-blur: 0px; }
   html[data-glass] .backdrop-sky { background: var(--canvas); }
 }

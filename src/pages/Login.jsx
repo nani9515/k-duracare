@@ -26,6 +26,7 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   const { isDark } = useTheme();
   // Arriving from the home page keeps its hour, until someone changes the theme here.
   const [arrival] = useState({ isDark, night: location.state?.night });
@@ -37,16 +38,19 @@ export default function Login() {
 
   if (user) return <Navigate to={target} replace />;
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    if (login(identifier, password)) return;
-    setError('That ID and password don’t match. Check both and try again.');
+    setBusy(true);
+    const answer = await login(identifier, password);
+    setBusy(false);
+    if (answer.success) return;
+    setError(answer.message);
     form.current?.classList.remove('shake');
     requestAnimationFrame(() => form.current?.classList.add('shake'));
     form.current?.querySelector('#password')?.focus();
   };
 
-  const enterAs = (account) => morph(() => { loginAsDemo(account); navigate('/dashboard', { replace: true }); }, () => Boolean(document.querySelector('main h1')) && !document.querySelector('[data-page]'), 'page-fade');
+  const enterAs = (account) => morph(async () => { if (!(await loginAsDemo(account))) { setAll(false); setError('Demo sign-in is not available right now.'); return; } navigate('/dashboard', { replace: true }); }, () => Boolean(document.querySelector('main h1')) && !document.querySelector('[data-page]'), 'page-fade');
 
   const q = query.trim().toLowerCase();
   const groups = GROUPS.map(([title, names]) => [title, names
@@ -86,7 +90,7 @@ export default function Login() {
                 </div>
               </div>
               <p id="login-error" role="alert" className="text-sm font-medium text-crit-ink empty:hidden">{error}</p>
-              <button type="submit" className="btn-primary min-h-12 w-full text-base">Sign in</button>
+              <button type="submit" disabled={busy} className="btn-primary min-h-12 w-full text-base">{busy ? 'Signing in…' : 'Sign in'}</button>
             </form>
             <p className="mt-6 text-sm text-ink-2">Trouble signing in? Ask your HR desk to check your account.</p>
           </div>

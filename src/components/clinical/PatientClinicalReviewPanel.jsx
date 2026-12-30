@@ -285,7 +285,7 @@ export default function PatientClinicalReviewPanel({
               onClick={() => setEntryType('PRESCRIPTION_DOSES')}
               className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 ${
                 entryType === 'PRESCRIPTION_DOSES'
-                  ? 'bg-accent text-[#FFFFFF] shadow-xs'
+                  ? 'bg-accent text-on-accent shadow-xs'
                   : 'text-ink-2 hover:text-ink'
               }`}
             >
@@ -296,7 +296,7 @@ export default function PatientClinicalReviewPanel({
               onClick={() => setEntryType('VISIT_NOTE')}
               className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 ${
                 entryType === 'VISIT_NOTE'
-                  ? 'bg-accent text-[#FFFFFF] shadow-xs'
+                  ? 'bg-accent text-on-accent shadow-xs'
                   : 'text-ink-2 hover:text-ink'
               }`}
             >
@@ -308,7 +308,7 @@ export default function PatientClinicalReviewPanel({
         {/* Title & Ward/Location Row */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="sm:col-span-2">
-            <label className="block text-[11px] font-semibold text-accent-ink mb-1">
+            <label className="block text-xs font-semibold text-accent-ink mb-1">
               {entryType === 'PRESCRIPTION_DOSES' ? 'Prescription / Regimen Title' : 'Visit Note Subject / Round Type'}
             </label>
             <input
@@ -324,7 +324,7 @@ export default function PatientClinicalReviewPanel({
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-accent-ink mb-1">
+            <label className="block text-xs font-semibold text-accent-ink mb-1">
               Ward / Bed / Unit
             </label>
             <input
@@ -351,14 +351,14 @@ export default function PatientClinicalReviewPanel({
               Record Bedside Vitals with this {entryType === 'PRESCRIPTION_DOSES' ? 'Prescription' : 'Visit'}
             </label>
             {includeVitals && (
-              <span className="text-[10px] text-accent-ink">Captured at {new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</span>
+              <span className="text-xs text-accent-ink">Captured at {new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</span>
             )}
           </div>
           {includeVitals && (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5">
               {['bp', 'pulse', 'spo2', 'temp'].map((k) => (
                 <div key={k}>
-                  <label className="block text-[10px] uppercase font-bold text-accent-ink mb-0.5">
+                  <label className="block text-xs uppercase font-bold text-accent-ink mb-0.5">
                     {k === 'bp' ? 'BP (mmHg)' : k === 'pulse' ? 'Pulse (bpm)' : k === 'spo2' ? 'SpO2' : 'Temp'}
                   </label>
                   <input
@@ -388,7 +388,7 @@ export default function PatientClinicalReviewPanel({
                   key={preset.medicineName}
                   type="button"
                   onClick={() => setMedications((prev) => [...prev, preset])}
-                  className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-well hover:bg-accent-soft text-accent-ink border border-line"
+                  className="px-2 py-0.5 rounded-full text-xs font-medium bg-well hover:bg-accent-soft text-accent-ink border border-line"
                 >
                   + {preset.medicineName}
                 </button>
@@ -444,12 +444,12 @@ export default function PatientClinicalReviewPanel({
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-bold text-ink-2">{m.medicineName}</span>
-                    <span className="px-1.5 py-0.5 rounded bg-[#B7DAD7]/40 text-accent-ink font-semibold text-[10px]">
+                    <span className="px-1.5 py-0.5 rounded bg-info-soft text-accent-ink font-semibold text-xs">
                       {m.dose}
                     </span>
                     <span className="text-accent-ink">{m.frequency}</span>
                     {m.instructions && (
-                      <span className="text-[11px] text-accent-ink italic">({m.instructions})</span>
+                      <span className="text-xs text-accent-ink italic">({m.instructions})</span>
                     )}
                   </div>
                   <button
@@ -468,7 +468,7 @@ export default function PatientClinicalReviewPanel({
 
         {/* Text Notes */}
         <div>
-          <label className="block text-[11px] font-semibold text-accent-ink mb-1">
+          <label className="block text-xs font-semibold text-accent-ink mb-1">
             {entryType === 'PRESCRIPTION_DOSES'
               ? 'Prescription & Patient Review Instructions (Text)'
               : 'Patient Visit Observation & Care Notes (Text)'}
@@ -494,7 +494,7 @@ export default function PatientClinicalReviewPanel({
                 <Paperclip className="w-3.5 h-3.5 text-accent-ink" />
                 Attach Prescription / Medical Dose / Visit Files (Doc & Image)
               </p>
-              <p className="text-[10px] text-accent-ink">
+              <p className="text-xs text-accent-ink">
                 Supports PDF, Word (.doc/.docx), Excel/CSV, TXT documents & JPG/PNG/WEBP images (up to 15 MB each)
               </p>
             </div>
@@ -579,7 +579,7 @@ export default function PatientClinicalReviewPanel({
                     )}
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-ink-2 truncate">{att.fileName}</p>
-                      <p className="text-[10px] text-accent-ink">
+                      <p className="text-xs text-accent-ink">
                         {att.fileKind} • {formatFileSize(att.fileSize)}
                       </p>
                     </div>
@@ -614,7 +614,7 @@ export default function PatientClinicalReviewPanel({
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent hover:bg-accent disabled:opacity-60 px-5 py-2.5 text-sm font-semibold text-[#FFFFFF] shadow-xs transition-all"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent hover:bg-accent disabled:opacity-60 px-5 py-2.5 text-sm font-semibold text-on-accent shadow-xs transition-all"
           >
             {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
             {submitting
@@ -629,7 +629,7 @@ export default function PatientClinicalReviewPanel({
       {/* Clinical Timeline / History */}
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-accent-ink">
+          <h4 className="text-xs font-bold text-accent-ink">
             Patient Review Timeline, Prescriptions & Visit Notes ({filteredReviews.length})
           </h4>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -642,9 +642,9 @@ export default function PatientClinicalReviewPanel({
                 key={f.id}
                 type="button"
                 onClick={() => setFilterType(f.id)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors ${
                   filterType === f.id
-                    ? 'bg-accent text-[#FFFFFF] border-accent'
+                    ? 'bg-accent text-on-accent border-accent'
                     : 'bg-surface text-ink-2 border-line hover:bg-well'
                 }`}
               >
@@ -654,7 +654,7 @@ export default function PatientClinicalReviewPanel({
             <select
               value={filterRole}
               onChange={(e) => setFilterRole(e.target.value)}
-              className="rounded-lg border border-line bg-surface px-2 py-1 text-[11px] font-semibold text-accent-ink"
+              className="rounded-lg border border-line bg-surface px-2 py-1 text-xs font-semibold text-accent-ink"
             >
               <option value="ALL">All Clinicians</option>
               <option value="DOCTOR">Doctors Only</option>
@@ -689,7 +689,7 @@ export default function PatientClinicalReviewPanel({
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${
                             isRx
                               ? 'bg-ok-soft text-ok-ink border border-ok/35'
                               : 'bg-info-soft text-info-ink border border-info/35'
@@ -699,7 +699,7 @@ export default function PatientClinicalReviewPanel({
                           {isRx ? 'Prescription & Doses' : 'Patient Visit Note'}
                         </span>
                         <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ${
                             isDocRole
                               ? 'bg-accent text-on-accent'
                               : 'bg-warn-soft text-warn-ink'
@@ -708,7 +708,7 @@ export default function PatientClinicalReviewPanel({
                           <UserCheck className="w-3 h-3" /> {rev.authorName} ({rev.authorRole})
                         </span>
                         {rev.forPatientReview && (
-                          <span className="rounded-full bg-[#B7DAD7]/35 px-2 py-0.5 text-[10px] font-semibold text-accent-ink">
+                          <span className="rounded-full bg-info-soft px-2 py-0.5 text-xs font-semibold text-accent-ink">
                             Patient Review Active
                           </span>
                         )}
@@ -716,10 +716,10 @@ export default function PatientClinicalReviewPanel({
                       <h5 className="text-sm font-bold text-ink-2">{rev.title}</h5>
                     </div>
 
-                    <div className="flex items-center gap-2 text-[11px] text-accent-ink">
+                    <div className="flex items-center gap-2 text-xs text-accent-ink">
                       <div className="text-right">
                         <div className="font-mono">{formatIstTime(rev.createdAt)}</div>
-                        {rev.wardBed && <div className="text-[10px] font-semibold text-accent-ink">{rev.wardBed}</div>}
+                        {rev.wardBed && <div className="text-xs font-semibold text-accent-ink">{rev.wardBed}</div>}
                       </div>
                       <button
                         type="button"
@@ -734,7 +734,7 @@ export default function PatientClinicalReviewPanel({
 
                   {/* Vitals */}
                   {rev.vitals && (
-                    <div className="flex flex-wrap gap-2 text-[11px]">
+                    <div className="flex flex-wrap gap-2 text-xs">
                       {rev.vitals.bp && <span className="px-2 py-0.5 rounded-lg bg-well font-semibold">BP: {rev.vitals.bp}</span>}
                       {rev.vitals.pulse && <span className="px-2 py-0.5 rounded-lg bg-well font-semibold">Pulse: {rev.vitals.pulse}</span>}
                       {rev.vitals.spo2 && <span className="px-2 py-0.5 rounded-lg bg-ok-soft text-ok-ink font-semibold">SpO2: {rev.vitals.spo2}</span>}
@@ -745,13 +745,13 @@ export default function PatientClinicalReviewPanel({
                   {/* Medical Doses List */}
                   {rev.medications && rev.medications.length > 0 && (
                     <div className="rounded-xl border border-line bg-well p-2.5">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-accent-ink mb-1.5">
+                      <p className="text-xs font-bold text-accent-ink mb-1.5">
                         Prescribed / Administered Medical Doses
                       </p>
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs">
                           <thead>
-                            <tr className="text-[10px] text-accent-ink border-b border-line">
+                            <tr className="text-xs text-accent-ink border-b border-line">
                               <th className="pb-1 pr-2">Medicine</th>
                               <th className="pb-1 pr-2">Dose</th>
                               <th className="pb-1 pr-2">Frequency / Timing</th>
@@ -783,7 +783,7 @@ export default function PatientClinicalReviewPanel({
                   {/* Image Attachments */}
                   {images.length > 0 && (
                     <div className="space-y-1.5">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-accent-ink">
+                      <p className="text-xs font-bold text-accent-ink">
                         Attached Images ({images.length})
                       </p>
                       <div className="flex flex-wrap gap-2.5">
@@ -804,7 +804,7 @@ export default function PatientClinicalReviewPanel({
                                   alt={img.fileName}
                                   className="h-24 w-full object-cover group-hover:scale-105 transition-transform"
                                 />
-                                <div className="p-1.5 text-[10px] font-medium text-ink-2 truncate">
+                                <div className="p-1.5 text-xs font-medium text-ink-2 truncate">
                                   {img.fileName}
                                 </div>
                               </button>
@@ -818,7 +818,7 @@ export default function PatientClinicalReviewPanel({
                   {/* Document Attachments */}
                   {docs.length > 0 && (
                     <div className="space-y-1.5">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-accent-ink">
+                      <p className="text-xs font-bold text-accent-ink">
                         Attached Documents ({docs.length})
                       </p>
                       <div className="flex flex-wrap gap-2">
@@ -833,7 +833,7 @@ export default function PatientClinicalReviewPanel({
                               <FileText className="w-4 h-4 text-accent-ink shrink-0" />
                               <div className="min-w-0 max-w-[180px]">
                                 <p className="font-semibold text-ink-2 truncate">{doc.fileName}</p>
-                                <p className="text-[10px] text-accent-ink">{formatFileSize(doc.fileSize)}</p>
+                                <p className="text-xs text-accent-ink">{formatFileSize(doc.fileSize)}</p>
                               </div>
                               <button
                                 type="button"
@@ -871,7 +871,7 @@ export default function PatientClinicalReviewPanel({
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-line">
               <div className="min-w-0">
                 <h5 className="text-sm font-bold text-ink-2 truncate">{previewAttachment.fileName}</h5>
-                <p className="text-[11px] text-accent-ink">
+                <p className="text-xs text-accent-ink">
                   {previewAttachment.mimeType} • {formatFileSize(previewAttachment.fileSize)} • Uploaded by {previewAttachment.uploadedBy}
                 </p>
               </div>

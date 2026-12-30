@@ -1,26 +1,32 @@
-import { createContext, useContext, useMemo, useState } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 import { useAuth } from './AuthContext';
 import { NOTIFICATIONS } from '../data/notifications';
+import { markNotifications, useLive } from '../services/liveSync';
+import { usePrefs, wants } from '../data/prefs';
+import { ago } from '../utils/time';
 
 const NotificationsContext = createContext(null);
 
-/** One list shared by the bell menu and the Notifications page, filtered by role. */
+/** One list shared by the bell menu and the Notifications page. The server decides who gets what. */
 export function NotificationsProvider({ children }) {
   const { user, hasPermission } = useAuth();
-  const [all, setAll] = useState(NOTIFICATIONS);
+  const { online, notifications } = useLive();
+  const choices = usePrefs(user?.id);
+  const muted = JSON.stringify(choices);
 
   const value = useMemo(() => {
-    const items = all.filter((n) => hasPermission(n.permission));
-    const mine = new Set(items.map((n) => n.id));
+    const items = (online === false && !notifications.length
+      ? NOTIFICATIONS.filter((n) => hasPermission(n.permission))
+      : notifications.map((n) => ({ ...n, time: ago(n.at) }))).filter((n) => wants(choices, n));
     return {
       items,
       unread: items.filter((n) => !n.read).length,
-      markRead: (id) => setAll((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n))),
-      markAllRead: () => setAll((prev) => prev.map((n) => (mine.has(n.id) ? { ...n, read: true } : n))),
-      dismiss: (id) => setAll((prev) => prev.filter((n) => n.id !== id)),
+      markRead: (id) => markNotifications([id], { read: true }),
+      markAllRead: () => markNotifications('all', { read: true }),
+      dismiss: (id) => markNotifications([id], { dismiss: true }),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [all, user]);
+  }, [online, notifications, user, muted]);
 
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>;
 }

@@ -78,7 +78,7 @@ export default function BillTemplateBuilder() {
       {/* Template Selector Bar */}
       <div className="bg-surface p-4 rounded-2xl border border-line shadow-sm flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <span className="text-xs font-bold uppercase tracking-wider text-ink-2">Active Template:</span>
+          <span className="text-xs font-bold text-ink-2">Active Template:</span>
           <div className="flex gap-2">
             {templates.map(tpl => (
               <button
@@ -102,13 +102,13 @@ export default function BillTemplateBuilder() {
         {/* Left Pane: Customization Controls (5 cols) */}
         <div className="lg:col-span-5 bg-surface p-6 rounded-2xl border border-line shadow-sm space-y-5 text-xs">
           <div className="border-b border-line pb-3">
-            <h2 className="text-sm font-bold text-ink uppercase tracking-wide">Template Configuration</h2>
+            <h2 className="text-sm font-bold text-ink ">Template Configuration</h2>
             <p className="text-ink-2">Toggle sections and edit text fields for this format.</p>
           </div>
 
           {/* Header Controls */}
           <div className="space-y-3">
-            <h3 className="font-bold text-ink uppercase tracking-wider text-[11px] text-accent-ink">1. Hospital Header & Branding</h3>
+            <h3 className="font-bold text-ink text-xs text-accent-ink">1. Hospital Header & Branding</h3>
             
             <label className="flex items-center justify-between p-2.5 bg-well rounded-xl cursor-pointer hover:bg-well-2">
               <span className="font-medium text-ink-2">Display Hospital Header Logo & Name</span>
@@ -143,7 +143,7 @@ export default function BillTemplateBuilder() {
 
           {/* Table Column Controls */}
           <div className="space-y-3 pt-2">
-            <h3 className="font-bold text-ink uppercase tracking-wider text-[11px] text-accent-ink">2. Itemized Table Columns</h3>
+            <h3 className="font-bold text-ink text-xs text-accent-ink">2. Itemized Table Columns</h3>
 
             <label className="flex items-center justify-between p-2.5 bg-well rounded-xl cursor-pointer hover:bg-well-2">
               <span className="font-medium text-ink-2">Show Department / Category Column</span>
@@ -168,7 +168,7 @@ export default function BillTemplateBuilder() {
 
           {/* Bank & Payment Info Controls */}
           <div className="space-y-3 pt-2">
-            <h3 className="font-bold text-ink uppercase tracking-wider text-[11px] text-accent-ink">3. Payment & Settlement Section</h3>
+            <h3 className="font-bold text-ink text-xs text-accent-ink">3. Payment & Settlement Section</h3>
 
             <label className="flex items-center justify-between p-2.5 bg-well rounded-xl cursor-pointer hover:bg-well-2">
               <span className="font-medium text-ink-2">Display Bank RTGS / NEFT & UPI QR Details</span>
@@ -205,42 +205,42 @@ export default function BillTemplateBuilder() {
 
         {/* Right Pane: Live Reactive Preview (7 cols) */}
         <div className="lg:col-span-7 bg-well-2 p-6 rounded-2xl border border-line shadow-inner flex flex-col items-center">
-          <div className="text-xs font-bold text-ink-2 uppercase tracking-wider mb-3">
+          <div className="text-xs font-bold text-ink-2 mb-3">
             Live Reactive Preview ({templateConfig.format} Mode)
           </div>
 
           {/* Preview Sheet */}
           <div
             className={`paper w-full bg-surface shadow-xl rounded-xl p-8 text-xs border border-line transition-all ${
-              templateConfig.format === 'Thermal 80mm' ? 'max-w-sm text-[11px]' : 'max-w-xl'
+              templateConfig.format === 'Thermal 80mm' ? 'max-w-sm text-xs' : 'max-w-xl'
             }`}
           >
             {/* Header */}
             {templateConfig.showHeader && (
               <div className="border-b-2 border-accent/35 pb-4 mb-4 text-center">
                 <div className="flex items-center justify-center space-x-2">
-                  <span className="text-xl font-black uppercase text-accent-ink tracking-tight">{hospitalName}</span>
+                  <span className="text-xl font-semibold uppercase text-accent-ink tracking-tight">{hospitalName}</span>
                   {templateConfig.showNabhBadge !== false && (
-                    <span className="text-[9px] font-bold bg-accent-soft text-accent-ink px-1.5 py-0.5 rounded border border-accent/35">
+                    <span className="text-xs font-bold bg-accent-soft text-accent-ink px-1.5 py-0.5 rounded border border-accent/35">
                       NABH
                     </span>
                   )}
                 </div>
-                <p className="text-[10px] font-semibold text-ink-2 italic">{hospitalSubtitle}</p>
-                <p className="text-[9px] text-ink-2 mt-0.5 leading-tight">{hospitalAddress}</p>
+                <p className="text-xs font-semibold text-ink-2 italic">{hospitalSubtitle}</p>
+                <p className="text-xs text-ink-2 mt-0.5 leading-tight">{hospitalAddress}</p>
                 {templateConfig.showGstin && (
-                  <div className="text-[9px] text-ink-2 mt-1 font-mono">
+                  <div className="text-xs text-ink-2 mt-1 font-mono">
                     GSTIN: 37AAAAK9988D1Z5 • CIN: U85110AP2014PTC093412
                   </div>
                 )}
-                <div className="mt-2 inline-block bg-accent text-on-accent font-bold text-[10px] uppercase px-3 py-0.5 rounded">
-                  TAX INVOICE / INPATIENT FINAL BILL
+                <div className="mt-2 inline-block bg-[#0f2f38] text-white font-bold text-xs uppercase px-3 py-0.5 rounded">
+                  {/OPD/.test(templateConfig.type) ? 'OPD consultation receipt' : 'Tax invoice / inpatient final bill'}
                 </div>
               </div>
             )}
 
             {/* Patient Info Demo Box */}
-            <div className="bg-well p-3 rounded-lg border border-line mb-4 grid grid-cols-2 gap-2 text-[10px]">
+            <div className="bg-well p-3 rounded-lg border border-line mb-4 grid grid-cols-2 gap-2 text-xs">
               <div>
                 <span className="text-ink-3 block">PATIENT:</span>
                 <span className="font-bold text-accent-ink">Dr. Rajesh Varma</span>
@@ -254,7 +254,7 @@ export default function BillTemplateBuilder() {
             </div>
 
             {/* Mock Itemized Table */}
-            <table className="w-full text-left text-[10px] mb-4 border-collapse">
+            <table className="w-full text-left text-xs mb-4 border-collapse">
               <thead className="bg-well-2 text-ink-2">
                 <tr>
                   <th className="p-1.5">Description</th>
@@ -286,7 +286,7 @@ export default function BillTemplateBuilder() {
             </table>
 
             {/* Calculations Box */}
-            <div className="bg-well p-3 rounded-lg border border-line space-y-1 text-[10px] text-right font-mono">
+            <div className="bg-well p-3 rounded-lg border border-line space-y-1 text-xs text-right font-mono">
               <div className="flex justify-between">
                 <span className="text-ink-2">Gross Total:</span>
                 <span className="font-bold text-ink">₹18,000.00</span>
@@ -295,7 +295,7 @@ export default function BillTemplateBuilder() {
                 <span>Advance Paid:</span>
                 <span className="font-bold">- ₹10,000.00</span>
               </div>
-              <div className="border-t border-line-2 pt-1 flex justify-between text-xs font-black text-crit-ink">
+              <div className="border-t border-line-2 pt-1 flex justify-between text-xs font-semibold text-crit-ink">
                 <span>Net Balance Due:</span>
                 <span>₹8,000.00</span>
               </div>
@@ -303,23 +303,24 @@ export default function BillTemplateBuilder() {
 
             {/* Bank Details */}
             {templateConfig.showBankDetails && (
-              <div className="mt-4 p-2.5 bg-accent-soft border border-line rounded text-[9px] text-accent-ink font-mono">
-                <div className="font-bold uppercase text-[10px] mb-1">Bank RTGS / NEFT & UPI QR</div>
-                <div>A/C: Kanaka Durga Hospital • SBI A/C 39482019348 • IFSC: SBIN0001234</div>
-                <div>UPI ID: kanakadurgahosp@sbi</div>
+              <div className="mt-4 p-2.5 bg-accent-soft border border-line rounded text-xs text-accent-ink font-mono">
+                <div className="font-bold uppercase text-xs mb-1">Bank RTGS / NEFT & UPI QR</div>
+                <div>{templateConfig.bankDetails?.accountName || hospitalName}, {templateConfig.bankDetails?.bankName || 'State Bank of India'}</div>
+                <div>A/C {templateConfig.bankDetails?.accountNumber || '39482019348'}, IFSC {templateConfig.bankDetails?.ifscCode || 'SBIN0001234'}</div>
+                <div>UPI ID: {templateConfig.bankDetails?.upiId || 'kanakadurgahosp@sbi'}</div>
               </div>
             )}
 
             {/* Terms */}
             {templateConfig.termsAndConditions && (
-              <div className="mt-3 text-[8px] text-ink-3 text-center leading-tight">
+              <div className="mt-3 whitespace-pre-line text-xs leading-snug text-ink-3">
                 {templateConfig.termsAndConditions}
               </div>
             )}
 
             {/* Signatures */}
             {templateConfig.showSignatures && (
-              <div className="mt-6 pt-4 border-t border-line grid grid-cols-3 gap-2 text-center text-[9px] text-ink-2">
+              <div className="mt-6 pt-4 border-t border-line grid grid-cols-3 gap-2 text-center text-xs text-ink-2">
                 <div className="border-t border-line-2 pt-1">Patient Sign</div>
                 <div className="border-t border-line-2 pt-1">Cashier</div>
                 <div className="border-t border-accent/35 pt-1 font-bold text-accent-ink uppercase">For Kanaka Durga Hospital</div>
