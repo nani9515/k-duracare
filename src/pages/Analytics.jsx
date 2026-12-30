@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Sparkles, AlertTriangle, CheckCircle, Download, TrendingUp,
   Users, Calendar, Wallet, Clock, Activity, BarChart2
@@ -372,7 +373,26 @@ function ShiftsPage() {
 const PAGE_TABS = ['Hospital Analytics', 'Payroll', 'Shifts'];
 
 export default function Analytics() {
-  const [activeTab, setActiveTab] = useState('Hospital Analytics');
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState(() => {
+    if (location.pathname.includes('/departments') || location.pathname.includes('/attendance')) return 'Shifts';
+    if (location.pathname.includes('/employee360') || location.pathname.includes('/leave')) return 'Payroll';
+    return 'Hospital Analytics';
+  });
+
+  useEffect(() => {
+    if (location.pathname.includes('/departments') || location.pathname.includes('/attendance')) setActiveTab('Shifts');
+    else if (location.pathname.includes('/employee360') || location.pathname.includes('/leave')) setActiveTab('Payroll');
+    else if (location.pathname.includes('/hospital') || location.pathname === '/analytics') setActiveTab('Hospital Analytics');
+  }, [location.pathname]);
+
+  const handleTabChange = (tab) => {
+    setActiveTab(tab);
+    if (tab === 'Hospital Analytics') navigate('/analytics/hospital');
+    else if (tab === 'Payroll') navigate('/analytics/leave');
+    else if (tab === 'Shifts') navigate('/analytics/departments');
+  };
 
   return (
     <div className="space-y-6">
@@ -388,7 +408,7 @@ export default function Analytics() {
         {PAGE_TABS.map(tab => (
           <button
             key={tab}
-            onClick={() => setActiveTab(tab)}
+            onClick={() => handleTabChange(tab)}
             className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition-all ${
               activeTab === tab
                 ? 'bg-white text-brand-600 shadow-xs dark:bg-brand-500 dark:text-white'

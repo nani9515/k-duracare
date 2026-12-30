@@ -79,17 +79,17 @@ export default function Documentation() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
               <div className="p-4 rounded-xl border border-gray-100 bg-gray-50 dark:border-gray-800 dark:bg-white/[0.02]">
                 <div className="text-2xl font-bold text-brand-600 dark:text-brand-400 font-mono">326</div>
-                <div class="text-xs font-semibold text-gray-800 dark:text-white mt-1">Enrolled Staff</div>
+                <div className="text-xs font-semibold text-gray-800 dark:text-white mt-1">Enrolled Staff</div>
                 <div className="text-[11px] text-gray-500 mt-1">Across 12 hospital departments & clinical wards.</div>
               </div>
               <div className="p-4 rounded-xl border border-gray-100 bg-gray-50 dark:border-gray-800 dark:bg-white/[0.02]">
                 <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 font-mono">22</div>
-                <div class="text-xs font-semibold text-gray-800 dark:text-white mt-1">Role Tiers</div>
+                <div className="text-xs font-semibold text-gray-800 dark:text-white mt-1">Role Tiers</div>
                 <div className="text-[11px] text-gray-500 mt-1">Granular access clearance levels Level 1–5.</div>
               </div>
               <div className="p-4 rounded-xl border border-gray-100 bg-gray-50 dark:border-gray-800 dark:bg-white/[0.02]">
                 <div className="text-2xl font-bold text-purple-600 dark:text-purple-400 font-mono">12</div>
-                <div class="text-xs font-semibold text-gray-800 dark:text-white mt-1">Surveillance Cameras</div>
+                <div className="text-xs font-semibold text-gray-800 dark:text-white mt-1">Surveillance Cameras</div>
                 <div className="text-[11px] text-gray-500 mt-1">Real-time CCTV posture & fall detection.</div>
               </div>
             </div>
@@ -102,7 +102,7 @@ export default function Documentation() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="p-4 rounded-xl border border-gray-100 bg-gray-50 dark:border-gray-800 dark:bg-white/[0.02] space-y-2">
                 <h3 className="font-bold text-gray-900 dark:text-white">Frontend Core</h3>
-                <ul class="space-y-1 text-xs">
+                <ul className="space-y-1 text-xs">
                   <li>• React 18 & Vite 8 SPA Architecture</li>
                   <li>• React Router v7 with ProtectedRoutes</li>
                   <li>• Tailwind CSS v4 styling system</li>
@@ -111,7 +111,7 @@ export default function Documentation() {
               </div>
               <div className="p-4 rounded-xl border border-gray-100 bg-gray-50 dark:border-gray-800 dark:bg-white/[0.02] space-y-2">
                 <h3 className="font-bold text-gray-900 dark:text-white">Security & AI Engine</h3>
-                <ul class="space-y-1 text-xs">
+                <ul className="space-y-1 text-xs">
                   <li>• AuthContext 22-Role Permission Guard</li>
                   <li>• Clinical Patient Scope Protection</li>
                   <li>• Google Gemini 2.5 Flash Integration</li>

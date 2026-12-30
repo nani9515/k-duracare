@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Bell,
   Search,
@@ -19,6 +20,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useSidebar } from '../context/SidebarContext';
 import { toast } from 'react-hot-toast';
+import { employees } from '../data/employees';
 import ThemeToggleButton from './common/ThemeToggleButton';
 import Badge from './ui/badge/Badge';
 
@@ -32,17 +34,20 @@ const NOTIFICATIONS = [
 
 
 export default function TopBar() {
-  const { user, switchRole, DEMO_USERS, logout } = useAuth();
-  const { toggleSidebar, toggleMobileSidebar, isMobileOpen } = useSidebar();
+  const { user, switchRole, DEMO_USERS, logout, hasPermission } = useAuth();
+  const { toggleSidebar, toggleMobileSidebar } = useSidebar();
+  const navigate = useNavigate();
 
   const [showNotifs, setShowNotifs] = useState(false);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
   const [showRoleSwitcher, setShowRoleSwitcher] = useState(false);
   const [notifs, setNotifs] = useState(NOTIFICATIONS);
   const [search, setSearch] = useState('');
+  const [showSearchResults, setShowSearchResults] = useState(false);
   const [roleSearch, setRoleSearch] = useState('');
 
   const searchInputRef = useRef(null);
+  const searchBoxRef = useRef(null);
   const notifRef = useRef(null);
   const userDropdownRef = useRef(null);
 
@@ -59,6 +64,10 @@ export default function TopBar() {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault();
         searchInputRef.current?.focus();
+        setShowSearchResults(true);
+      } else if (e.key === 'Escape') {
+        setShowSearchResults(false);
+        searchInputRef.current?.blur();
       }
     };
     document.addEventListener('keydown', handleKeyDown);
@@ -68,6 +77,9 @@ export default function TopBar() {
   // Click outside listener
   useEffect(() => {
     const handleClickOutside = (e) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target)) {
+        setShowSearchResults(false);
+      }
       if (notifRef.current && !notifRef.current.contains(e.target)) {
         setShowNotifs(false);
       }
@@ -101,6 +113,36 @@ export default function TopBar() {
       u.dept.toLowerCase().includes(roleSearch.toLowerCase())
   );
 
+  const QUICK_ROUTES = [
+    { label: 'Dashboard', path: '/dashboard', module: 'dashboard' },
+    { label: 'All Employees', path: '/employees', module: 'workforce' },
+    { label: 'Departments', path: '/departments', module: 'departments' },
+    { label: 'Roles & Clearances', path: '/roles', module: 'roles' },
+    { label: 'Attendance Muster', path: '/attendance', module: 'attendance' },
+    { label: 'Shifts & Rosters', path: '/shifts', module: 'shifts' },
+    { label: 'Leave Requests', path: '/leave/requests', module: 'leave' },
+    { label: 'Payroll & Payslips', path: '/payroll', module: 'payroll' },
+    { label: 'CCTV Monitoring', path: '/monitor', module: 'monitor' },
+    { label: 'Worker Activity AI', path: '/activity', module: 'activity' },
+    { label: 'Hospital Analytics', path: '/analytics/hospital', module: 'analytics' },
+    { label: 'Reports Library', path: '/reports', module: 'reports' },
+    { label: 'Notifications', path: '/notifications', module: 'dashboard' },
+    { label: 'System Docs', path: '/docs', module: 'dashboard' },
+    { label: 'Settings', path: '/settings', module: 'settings' },
+  ].filter(r => hasPermission(r.module));
+
+  const q = search.trim().toLowerCase();
+  const matchedRoutes = q
+    ? QUICK_ROUTES.filter(r => r.label.toLowerCase().includes(q)).slice(0, 5)
+    : [];
+  const matchedEmployees = q && hasPermission('workforce')
+    ? employees.filter(e =>
+        e.name.toLowerCase().includes(q) ||
+        e.id.toLowerCase().includes(q) ||
+        e.department.toLowerCase().includes(q)
+      ).slice(0, 5)
+    : [];
+
   return (
     <header className="sticky top-0 z-40 flex h-18 w-full border-b border-gray-200/80 bg-white/90 backdrop-blur-xl dark:border-gray-800 dark:bg-gray-900/90 transition-colors">
       <div className="flex grow items-center justify-between px-4 sm:px-6">
@@ -116,19 +158,80 @@ export default function TopBar() {
           </button>
 
           {/* Search Box */}
-          <div className="relative flex-1">
+          <div className="relative flex-1" ref={searchBoxRef}>
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 dark:text-gray-500" />
             <input
               ref={searchInputRef}
               type="text"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onFocus={() => setShowSearchResults(true)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setShowSearchResults(true);
+              }}
               placeholder="Search records, teams, or reports..."
               className="h-10 sm:h-11 w-full rounded-lg border border-gray-200 bg-gray-50 pl-10 pr-12 text-sm text-gray-800 placeholder:text-gray-400 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-gray-800 dark:bg-gray-800/60 dark:text-white dark:placeholder:text-gray-500 dark:focus:border-brand-400 dark:focus:bg-gray-800 transition-all"
             />
             <kbd className="absolute right-3 top-1/2 -translate-y-1/2 hidden sm:inline-flex items-center gap-0.5 rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-700 px-1.5 py-0.5 text-[10px] font-medium text-gray-400 dark:text-gray-300">
               ⌘K
             </kbd>
+
+            {showSearchResults && q.length > 0 && (
+              <div className="absolute left-0 right-0 mt-2 rounded-xl border border-gray-200 bg-white p-2 shadow-theme-lg dark:border-gray-800 dark:bg-gray-900 z-50 max-h-80 overflow-y-auto custom-scrollbar">
+                {matchedRoutes.length === 0 && matchedEmployees.length === 0 ? (
+                  <p className="px-3 py-3 text-xs text-gray-500 dark:text-gray-400 text-center">
+                    No matching modules or records found
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {matchedRoutes.length > 0 && (
+                      <div>
+                        <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+                          Modules
+                        </p>
+                        {matchedRoutes.map(r => (
+                          <button
+                            key={r.path}
+                            type="button"
+                            onClick={() => {
+                              navigate(r.path);
+                              setSearch('');
+                              setShowSearchResults(false);
+                            }}
+                            className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800"
+                          >
+                            <span>{r.label}</span>
+                            <span className="font-mono text-[10px] text-gray-400">{r.path}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {matchedEmployees.length > 0 && (
+                      <div>
+                        <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+                          Employees
+                        </p>
+                        {matchedEmployees.map(emp => (
+                          <button
+                            key={emp.id}
+                            type="button"
+                            onClick={() => {
+                              navigate(`/employees/${emp.id}`);
+                              setSearch('');
+                              setShowSearchResults(false);
+                            }}
+                            className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800"
+                          >
+                            <span className="font-semibold">{emp.name}</span>
+                            <span className="font-mono text-[10px] text-gray-400">{emp.id} · {emp.department}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

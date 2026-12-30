@@ -378,8 +378,8 @@ export default function Monitor() {
               <option value="Offline">Offline</option>
               <option value="Degraded">Degraded</option>
             </select>
-            {/* Grid density toggles */}
-            <div className="ml-auto flex gap-1">
+            {/* Grid density toggles (desktop) */}
+            <div className="ml-auto hidden lg:flex gap-1">
               {[3, 4, 5, 6].map(n => (
                 <button
                   key={n}
@@ -394,7 +394,14 @@ export default function Monitor() {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))`, gap: 12 }}>
+          <div
+            className={`grid grid-cols-1 sm:grid-cols-2 gap-3 ${
+              gridCols === 3 ? 'lg:grid-cols-3' :
+              gridCols === 5 ? 'lg:grid-cols-4 xl:grid-cols-5' :
+              gridCols === 6 ? 'lg:grid-cols-4 xl:grid-cols-6' :
+              'lg:grid-cols-3 xl:grid-cols-4'
+            }`}
+          >
             {filteredCams.map(cam => (
               <CameraFeedCard key={cam.id} camera={cam} onClick={setSelectedCam} />
             ))}
