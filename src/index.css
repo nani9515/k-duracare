@@ -661,3 +661,47 @@ select.input-field, select.tail-input { appearance: none; padding-right: 2.25rem
 
 /* Bill previews are paper: always dark ink on white, in either theme. */
 .paper { --ink: #101828; --ink-2: #475467; --ink-3: #667085; --accent-ink: #14313a; --accent: #14313a; --accent-soft: #eef4f5; --well: #f7f9fb; --well-2: #eef1f4; --line: #e5eaf0; --line-2: #cfd6df; --surface: #fff; --ok-ink: #067647; --warn-ink: #93370d; --crit-ink: #b42318; color: var(--ink); }
+
+/* ── Glass styles you can tell apart ─────────────────────────────────
+   Liquid is clear and wet: colour shows through, bright lit edges.
+   Frosted is milky and matte: heavy blur, fine grain, flat hairline. */
+html[data-glass="liquid"] {
+  --surface: color-mix(in oklch, var(--raised) 40%, transparent);
+  --glass-fill: color-mix(in oklch, var(--raised) 30%, transparent);
+  --glass-fill-strong: color-mix(in oklch, var(--raised) 78%, transparent);
+  --glass-blur: 9px;
+  --rim: linear-gradient(145deg, #fff, oklch(1 0 0 / 0.3) 26%, oklch(0.62 0.12 var(--ah) / 0.45) 55%, oklch(1 0 0 / 0.3) 76%, #fff);
+  --glow: inset 0 2px 2px oklch(1 0 0 / 0.95), inset 0 -14px 22px -14px oklch(1 0 0 / 0.95), inset 14px 0 24px -20px oklch(1 0 0 / 0.95);
+}
+html[data-glass="liquid"].dark {
+  --rim: linear-gradient(145deg, oklch(1 0 0 / 0.75), oklch(1 0 0 / 0.08) 28%, oklch(0.75 0.14 var(--ah) / 0.4) 55%, oklch(1 0 0 / 0.06) 76%, oklch(1 0 0 / 0.5));
+  --glow: inset 0 2px 2px oklch(1 0 0 / 0.22), inset 0 -14px 22px -14px oklch(1 0 0 / 0.26), inset 14px 0 24px -20px oklch(1 0 0 / 0.22);
+}
+/* Defined shapes of colour behind the panes, so there is something to see through them. */
+html[data-glass="liquid"] .backdrop-sky {
+  background:
+    radial-gradient(circle 17rem at 30% 24%, oklch(0.74 0.14 var(--h1) / 0.6) 55%, transparent 100%),
+    radial-gradient(circle 21rem at 78% 62%, oklch(0.76 0.13 var(--h2) / 0.55) 55%, transparent 100%),
+    radial-gradient(circle 13rem at 56% 4%, oklch(0.8 0.12 var(--ah) / 0.55) 55%, transparent 100%),
+    radial-gradient(circle 15rem at 8% 88%, oklch(0.78 0.12 var(--ah) / 0.5) 55%, transparent 100%),
+    radial-gradient(58rem 44rem at 94% -6%, var(--sky-1), transparent 70%),
+    radial-gradient(50rem 42rem at 0% 34%, var(--sky-2), transparent 68%),
+    var(--canvas);
+}
+html[data-glass="liquid"].dark .backdrop-sky { filter: brightness(0.55) saturate(1.15); }
+
+html[data-glass="frosted"] {
+  --surface: color-mix(in oklch, var(--raised) 76%, transparent);
+  --glass-fill: color-mix(in oklch, var(--raised) 68%, transparent);
+  --glass-blur: 34px;
+  --rim: linear-gradient(var(--line-2), var(--line-2));
+  --glow: 0 0 0 0 transparent;
+}
+html[data-glass="frosted"] :is(.glass, .glass-strong, .surface, .glass-card, .glass-card-hover, .stat-glass, .tail-card, .clinical-panel) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+/* The system's own wish for less transparency or more contrast still wins. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html[data-glass] { --surface: var(--raised); --glass-fill: var(--raised); --glass-fill-strong: var(--raised); --glass-blur: 0px; }
+  html[data-glass] .backdrop-sky { background: var(--canvas); }
+}
