@@ -5,6 +5,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
 import { HospitalConfigProvider } from './context/HospitalConfigContext';
 import AppLayout from './layouts/AppLayout';
+import ErrorBoundary from './components/common/ErrorBoundary';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
 
@@ -76,8 +77,9 @@ export default function App() {
               error: { iconTheme: { primary: 'var(--crit)', secondary: 'var(--raised)' } },
             }}
           />
-          <Suspense fallback={null}>
-            <Routes>
+          <ErrorBoundary>
+            <Suspense fallback={<div role="status" aria-live="polite" className="grid min-h-dvh place-items-center text-sm text-ink-2">Loading workspace…</div>}>
+              <Routes>
               <Route path="/" element={<Landing />} />
               <Route path="/login" element={<Login />} />
               <Route path="/mobile-frs" element={<MobileFrsTerminal />} />
@@ -128,8 +130,9 @@ export default function App() {
                 <Route path="audit" element={<AuditLogs />} />
                 <Route path="*" element={<Navigate to="/dashboard" replace />} />
               </Route>
-            </Routes>
-          </Suspense>
+              </Routes>
+            </Suspense>
+          </ErrorBoundary>
         </AuthProvider>
       </BrowserRouter>
       </HospitalConfigProvider>
