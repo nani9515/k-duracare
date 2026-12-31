@@ -101,17 +101,22 @@ async function gemini(prompt, history = []) {
 
 export async function askAI(question, history = [], user = null) {
   if (!user) return 'Please sign in first.';
-  const q = question.toLowerCase();
+  if (typeof question !== 'string' || !question.trim()) {
+    return 'Please enter a question about staffing, attendance, leave, payroll, or cameras.';
+  }
+  const cleanQuestion = question.trim().slice(0, 1000);
+  const q = cleanQuestion.toLowerCase();
   const topic = TOPICS.find((t) => t.words.test(q));
   if (topic?.needs && !roleCan(user.role, topic.needs)) return topic.refuse();
   let facts;
-  try { facts = topic ? await topic.say(q, user) : help(user); } catch (err) { return `The records could not be read. ${err.message || ''}`; }
+  try { facts = topic ? await topic.say(q, user) : help(user); } catch (err) { return `The records could not be read. ${err?.message || ''}`; }
   if (!GEMINI_API_KEY || !topic) return facts;
-  try { return await gemini(`Facts from the hospital's records:\n${facts}\n\nQuestion: ${question}`, history); } catch (err) { console.error('Gemini did not answer', err); return facts; }
+  try { return await gemini(`Facts from the hospital's records:\n${facts}\n\nQuestion: ${cleanQuestion}`, history); } catch (err) { console.error('Gemini did not answer', err); return facts; }
 }
 
 /** A short factual summary of someone's month. `record` holds figures counted from their punches. */
 export async function generateEmployeeSummary(employee, record) {
+  if (!employee || !record) return 'Attendance summary is not available.';
   const text = `**${employee.name}** came in on **${many(record.present, 'day')}** in ${monthName(monthId())}${record.late ? `, late on ${record.late}` : ', never late'}. ${record.leave ? `${many(record.leave, 'day')} of leave ${record.leave === 1 ? 'was' : 'were'} approved. ` : ''}${record.missing ? `${many(record.missing, 'check-out')} ${record.missing === 1 ? 'is' : 'are'} missing and should be corrected. ` : ''}${record.overtime ? `Extra time adds up to ${(record.overtime / 60).toFixed(1)} hours.` : 'No extra time was recorded.'}`;
   if (!GEMINI_API_KEY) return text;
   try { return await gemini(`Write a neutral two sentence HR summary from these facts only:\n${text}`); } catch { return text; }
