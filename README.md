@@ -325,7 +325,7 @@ VITE_GEMINI_API_KEY=your_gemini_api_key_here
 ```
 
 ### 3. Running Locally (Development Mode)
-Start the Vite development server with Hot Module Replacement:
+Start both the Node/SQLite backend server and the Vite development server:
 
 ```bash
 npm run dev
@@ -336,7 +336,14 @@ Open your browser and navigate to:
 http://localhost:5173
 ```
 
-### 4. Building for Production
+### 4. Running Automated Tests
+Execute the RBAC, dataset integrity, attendance state-machine, and FRS integration test suites:
+
+```bash
+npm test
+```
+
+### 5. Building for Production
 Generate an optimized, minified production distribution bundle:
 
 ```bash
