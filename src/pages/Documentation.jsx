@@ -1,11 +1,9 @@
-import React, { useState } from 'react';
-import { BookOpen, Shield, Cpu, ExternalLink, Search, Layers, Key, Server, CheckCircle2, ChevronRight, Activity } from 'lucide-react';
+import { useState } from 'react';
+import { BookOpen, Shield, Cpu, ExternalLink, Layers, Key, Server, CheckCircle2, Activity } from 'lucide-react';
 import PageBreadcrumb from '../components/common/PageBreadcrumb';
-import Badge from '../components/ui/badge/Badge';
 
 export default function Documentation() {
   const [activeTab, setActiveTab] = useState('overview');
-  const [searchTerm, setSearchTerm] = useState('');
 
   const docSections = [
     { id: 'overview', label: '1. Executive Overview', icon: BookOpen },
@@ -40,21 +38,24 @@ export default function Documentation() {
             className="inline-flex items-center gap-2 rounded-xl bg-accent hover:bg-accent text-on-accent px-4 py-2 text-xs font-semibold shadow-xs transition-all"
           >
             <span>Open Standalone Web Portal</span>
-            <ExternalLink className="w-3.5 h-3.5 text-accent-ink" />
+            <ExternalLink className="w-3.5 h-3.5" aria-hidden />
           </a>
         </div>
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-line overflow-x-auto pb-1">
+      <div role="tablist" aria-label="Documentation sections" className="flex items-center gap-2 border-b border-line overflow-x-auto pb-1">
         {docSections.map(tab => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
           return (
             <button
               key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-t-xl transition-all whitespace-nowrap ${
+              className={`flex min-h-11 items-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-t-xl transition-all whitespace-nowrap ${
                 isActive
                   ? 'bg-surface text-accent-ink border-t-2 border-accent shadow-xs'
                   : 'text-ink-2 hover:text-ink'
