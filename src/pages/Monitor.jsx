@@ -14,7 +14,7 @@ const PATHS = { cameras: '/monitor/cameras', alerts: '/monitor/alerts', zones: '
 const STATUS = { Online: 'ok', Degraded: 'warn', Offline: 'crit' };
 const DOT = { Online: 'bg-ok', Degraded: 'bg-warn', Offline: 'bg-crit' };
 const SEVERITY = { Critical: 'crit', High: 'warn', Medium: 'warn', Low: 'info' };
-const GRID = { 3: 'sm:grid-cols-2 lg:grid-cols-3', 4: 'sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4', 5: 'grid-cols-2 lg:grid-cols-4 xl:grid-cols-5', 6: 'grid-cols-2 lg:grid-cols-4 xl:grid-cols-6' };
+const GRID = { 3: 'sm:grid-cols-2 lg:grid-cols-3', 4: 'sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4', 5: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5', 6: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6' };
 const PAGE = { 3: 12, 4: 16, 5: 20, 6: 24 };
 const ZONES = [
   ['Operation theatre', ['OT_ENTRANCE', 'OTC'], 'Critical'], ['ICU and critical care', ['ICU_ENTRANCE', 'ICU_STAFF', 'ICU_MONITOR'], 'High'],
