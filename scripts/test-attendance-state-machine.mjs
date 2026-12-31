@@ -41,14 +41,25 @@ async function waitForServer() {
   throw new Error('Test server failed to start');
 }
 
-async function req(method, urlPath, body = null, headers = {}) {
+let adminCookie = '';
+
+async function loginAs(demoId) {
+  const res = await fetch(`${BASE_URL}/api/v1/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ demoId }),
+  });
+  assert.equal(res.status, 200, `Login failed for demoId=${demoId}`);
+  const raw = res.headers.get('set-cookie') || '';
+  return raw.split(';')[0];
+}
+
+async function req(method, urlPath, body = null, headers = {}, cookie = adminCookie) {
   const res = await fetch(`${BASE_URL}${urlPath}`, {
     method,
     headers: {
       'Content-Type': 'application/json',
-      'X-User-Name': 'Dr K. B. Chowdary',
-      'X-User-Role': 'Super Administrator',
-      'X-Employee-Id': 'KD-ADM-001',
+      ...(cookie ? { Cookie: cookie } : {}),
       ...headers,
     },
     body: body ? JSON.stringify(body) : undefined,
@@ -60,13 +71,14 @@ async function req(method, urlPath, body = null, headers = {}) {
 async function runAll12Tests() {
   const serverProc = spawn(process.execPath, [path.join(rootDir, 'server', 'index.mjs')], {
     cwd: rootDir,
-    env: { ...process.env, FRS_PORT: String(TEST_PORT), FRS_DB_PATH: testDbPath },
+    env: { ...process.env, FRS_PORT: String(TEST_PORT), FRS_DB_PATH: testDbPath, KDC_SAMPLE_DATA: 'false' },
     stdio: 'pipe',
   });
 
   try {
     const health = await waitForServer();
     assert.equal(health.timezone, 'Asia/Kolkata');
+    adminCookie = await loginAs(1);
 
     // Verify Employee KD-EMP-0001 starts as NOT_CHECKED_IN
     const st0 = await req('GET', '/api/v1/attendance/status/KD-EMP-0001');
@@ -260,13 +272,15 @@ async function runAll12Tests() {
     console.log('✓ TEST 9 PASSED: Night Shift cross-midnight Check-In (Dec 3 19:10) & Check-Out (Dec 4 08:05) share 1 row (12 hours 55 minutes)');
 
     // TEST 12: Auth/Validation & Unavailable Backend Verification
-    const unauth = await req('POST', '/api/v1/attendance/check-in', { employeeId: 'KD-EMP-0005' }, { 'X-User-Name': '', 'X-User-Role': '' });
+    const unauth = await req('POST', '/api/v1/attendance/check-in', { employeeId: 'KD-EMP-0005' }, {}, '');
     assert.equal(unauth.status, 401);
+    const empCookie = await loginAs(22);
     const spoofEmp = await req(
       'POST',
       '/api/v1/attendance/check-in',
       { employeeId: 'KD-EMP-0005' },
-      { 'X-User-Name': 'Ramesh Reddy', 'X-User-Role': 'Staff Employee', 'X-Employee-Id': 'KD-EMP-0001' }
+      {},
+      empCookie
     );
     assert.equal(spoofEmp.status, 403, 'Regular employee cannot submit check-in for another employee ID');
     const badDir = await req('POST', '/api/v1/frs/recognize', { direction: 'AUTO', descriptor: v1 });

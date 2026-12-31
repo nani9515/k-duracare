@@ -39,13 +39,25 @@ async function waitForServer() {
   throw new Error('Test server failed to start');
 }
 
-async function req(method, urlPath, body = null, headers = {}) {
+let adminCookie = '';
+
+async function loginAs(demoId) {
+  const res = await fetch(`${BASE_URL}/api/v1/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ demoId }),
+  });
+  assert.equal(res.status, 200, `Login failed for demoId=${demoId}`);
+  const raw = res.headers.get('set-cookie') || '';
+  return raw.split(';')[0];
+}
+
+async function req(method, urlPath, body = null, headers = {}, cookie = adminCookie) {
   const res = await fetch(`${BASE_URL}${urlPath}`, {
     method,
     headers: {
       'Content-Type': 'application/json',
-      'X-User-Name': 'Dr K. B. Chowdary',
-      'X-User-Role': 'Super Administrator',
+      ...(cookie ? { Cookie: cookie } : {}),
       ...headers,
     },
     body: body ? JSON.stringify(body) : undefined,
@@ -84,7 +96,7 @@ async function runTests() {
   // Start isolated SQLite server for integration tests
   const serverProc = spawn(process.execPath, [path.join(rootDir, 'server', 'index.mjs')], {
     cwd: rootDir,
-    env: { ...process.env, FRS_PORT: String(TEST_PORT), FRS_DB_PATH: testDbPath },
+    env: { ...process.env, FRS_PORT: String(TEST_PORT), FRS_DB_PATH: testDbPath, KDC_SAMPLE_DATA: 'false' },
     stdio: 'pipe',
   });
 
@@ -93,10 +105,14 @@ async function runTests() {
     assert.equal(health.status, 'ready');
     console.log('✓ Test 3 Passed: SQLite FRS backend health check ready');
 
-    // 4. Role-Based Security Guard (403 for unauthorized Staff Employee)
-    const unauthCam = await req('PUT', '/api/v1/frs/settings', { recognitionThreshold: 60 }, { 'X-User-Role': 'Staff Employee' });
+    // 4. Role-Based Security Guard (401 unauthenticated, 403 for unauthorized Staff Employee)
+    const unauth401 = await req('PUT', '/api/v1/frs/settings', { recognitionThreshold: 60 }, {}, '');
+    assert.equal(unauth401.status, 401);
+    const empCookie = await loginAs(22);
+    const unauthCam = await req('PUT', '/api/v1/frs/settings', { recognitionThreshold: 60 }, {}, empCookie);
     assert.equal(unauthCam.status, 403);
-    console.log('✓ Test 4 Passed: Role-based access blocks unauthorized FRS config updates (HTTP 403)');
+    adminCookie = await loginAs(1);
+    console.log('✓ Test 4 Passed: Session auth (401) & role-based access (403) enforced');
 
     // 5. Enrollment + AES Encryption + Non-Exposure of Raw Vectors + Duplicate Guard
     const emp1Vec = makeVec(3);
@@ -134,7 +150,7 @@ async function runTests() {
     // 6. Individual Recognition Lifecycle: Check-In -> Already Checked In -> Check-Out -> Completed
     const rIn = await req('POST', '/api/v1/frs/recognize', {
       cameraId: 'LAPTOP-CAM-01',
-      direction: 'AUTO',
+      direction: 'IN',
       descriptor: makeVec(3, 0.002),
       liveness: { passed: true, detail: 'Blink verified' },
       quality: { score: 92 },
@@ -144,13 +160,12 @@ async function runTests() {
     // Immediate re-scan -> Already Checked In (prevents accidental duplicate check-out!)
     const rAgain = await req('POST', '/api/v1/frs/recognize', {
       cameraId: 'LAPTOP-CAM-01',
-      direction: 'AUTO',
+      direction: 'IN',
       descriptor: makeVec(3, 0.002),
       liveness: { passed: true },
       quality: { score: 92 },
     });
     assert.equal(rAgain.data.outcome, 'ALREADY_CHECKED_IN');
-    assert.equal(rAgain.data.requiresConfirmation, true);
 
     // Confirm check-out -> CHECK_OUT
     const rOut = await req('POST', '/api/v1/frs/recognize', {
@@ -166,7 +181,7 @@ async function runTests() {
     // Post-completion scan -> ALREADY_COMPLETED (duplicate prevented)
     const rDone = await req('POST', '/api/v1/frs/recognize', {
       cameraId: 'LAPTOP-CAM-01',
-      direction: 'AUTO',
+      direction: 'OUT',
       descriptor: makeVec(3, 0.002),
       liveness: { passed: true },
       quality: { score: 92 },
@@ -177,6 +192,7 @@ async function runTests() {
     // 7. Unregistered Face & Anti-Spoof Rejection
     const rUnreg = await req('POST', '/api/v1/frs/recognize', {
       cameraId: 'LAPTOP-CAM-01',
+      direction: 'IN',
       descriptor: makeVec(99), // completely different face
       liveness: { passed: true },
       quality: { score: 88 },
@@ -186,6 +202,7 @@ async function runTests() {
 
     const rSpoof = await req('POST', '/api/v1/frs/recognize', {
       cameraId: 'LAPTOP-CAM-01',
+      direction: 'IN',
       descriptor: makeVec(3, 0.002),
       liveness: { passed: false, reason: 'Static printed photo suspected' },
       quality: { score: 88 },
