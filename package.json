@@ -8,7 +8,8 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "dev:client": "vite",
-    "server": "node server/index.mjs"
+    "server": "node server/index.mjs",
+    "test": "node scripts/test-rbac-and-ai.mjs && node scripts/test-attendance-state-machine.mjs && node scripts/test-frs.mjs"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",
